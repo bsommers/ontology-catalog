@@ -1,4 +1,4 @@
-# Checkpoint (2026-12-20)
+# Checkpoint (2026-12-22)
 
 ## Request
 
@@ -9,9 +9,9 @@ that we can have integrated semantics."
 
 ## State
 
-- Not a git repository. Nothing committed; the user has not asked for commits.
-- All files are new: `catalog.json`, `pyproject.toml`, `src/ontology_catalog/`, `ontologies/`,
-  `shapes/`, `mappings/`, `sources/game-factory/`, `vendor/`, `examples/`, `tests/`, `docs/`, `README.md`.
+- Git repo on `main`, pushed to https://github.com/bsommers/ontology-catalog (public).
+- GitHub Pages (workflow `pages.yml`) publishes each module at its IRI; verified that
+  `https://bsommers.github.io/ontology-catalog/tier3/game-core` and its `.ttl` return 200.
 - Last verified on the Linux build host: `uv run pytest` 44 passed (including HermiT),
   `ocat generate --check` clean, `ocat check` no findings. Locally `ocat check` takes about 2 s.
 - No background processes.
@@ -41,7 +41,7 @@ that we can have integrated semantics."
 - Fix fm prefix in game-factory-lines `schemas/flx.context.jsonld` (upstream repo).
 - Upstream packs map to CCO by label (`cco:PlannedAct`); `cco:Artifact` and `cco:ObjectAggregate`
   do not resolve in CCO 2.x.
-- Decide whether to commit / init git and publish under `https://bsommers.github.io/ontology-catalog/`.
+- Upstream issues in game-factory-lines not yet filed.
 
 ## Next command
 
