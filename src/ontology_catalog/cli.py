@@ -93,6 +93,14 @@ def _cmd_validate(cat: Catalog, args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def _cmd_site(cat: Catalog, args: argparse.Namespace) -> int:
+    from .site import build_site
+    out = Path(args.out)
+    written = build_site(cat, out)
+    print(f"wrote {len(written)} files to {out}")
+    return 0
+
+
 def _cmd_modules(cat: Catalog, args: argparse.Namespace) -> int:
     for m in cat.modules.values():
         flag = " (generated)" if m.generated else (" (vendored)" if m.vendored else "")
@@ -126,6 +134,9 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("validate", help="check Turtle instance files against the SHACL shapes")
     s.add_argument("files", nargs="+")
     s.set_defaults(fn=_cmd_validate)
+    s = sub.add_parser("site", help="build the GitHub Pages site that serves each module at its IRI")
+    s.add_argument("--out", default="output/site", help="directory to write (emptied first)")
+    s.set_defaults(fn=_cmd_site)
     return p
 
 

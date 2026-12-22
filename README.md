@@ -43,7 +43,7 @@ uv sync                      # rdflib, pyshacl; add --all-extras for the HermiT 
 uv run ocat modules          # list modules by tier
 uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 2 s)
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 44 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 46 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
@@ -59,6 +59,11 @@ to local files.
 | `ocat reason [--no-examples]` | Runs HermiT over the merged catalog. |
 | `ocat convert-game FILE [--base IRI] [--out F] [--validate]` | Converts a game's `*.ontology.json` (game-factory/ontology@1) to tier 4 Turtle. |
 | `ocat validate FILES` | Checks Turtle instance files against the SHACL shapes. |
+| `ocat site [--out DIR]` | Builds the static site that serves each module at its IRI (`<iri>.html` with one anchor per term, and `<iri>.ttl`). |
+
+Pushing to `main` runs `.github/workflows/pages.yml`, which runs `ocat check` and publishes the site
+to [bsommers.github.io/ontology-catalog](https://bsommers.github.io/ontology-catalog/), so the
+module and term IRIs resolve.
 
 Exit codes: 0 means passed, 1 means findings, and 2 means the command could not run (a missing input,
 or no Java).
