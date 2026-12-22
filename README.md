@@ -1,0 +1,86 @@
+# ontology-catalog
+
+Tiered OWL ontologies built on Basic Formal Ontology (BFO 2020) and the Common Core Ontologies (CCO 2.x).
+The first domain is games: the game designs, assets and production factories of the game-factory
+projects. Bridge modules align game-factory's own vocabularies with the catalog, so that data from
+both shares one set of meanings.
+
+## The stack
+
+| Tier | What | Modules |
+|---|---|---|
+| 1 upper | BFO 2020 | `vendor/bfo` |
+| 2 middle | CCO 2.x and the catalog's cross-domain extensions | `vendor/cco`, `information-asset` (`ia:`), `software-development` (`sd:`) |
+| 3 domain | games | `game-action` (`gact:`), `game-core` (`game:`), `game-asset` (`gasset:`), `game-production` (`gprod:`), `game-factory-lines` (the source packs) |
+| 4 instance | individual games and runs | `examples/tier4/` |
+| bridge | alignments | `bridge-game-factory-lines`, `bridge-action-catalog` |
+
+A module may only use terms from modules it imports, and never from a higher tier. `ocat check`
+enforces this. `catalog.json` is the registry of modules, files, prefixes and imports.
+
+```mermaid
+graph BT
+  bfo[BFO 2020] --> cco[CCO 2.x]
+  cco --> ia[information-asset]
+  ia --> sd[software-development]
+  sd --> gact[game-action]
+  gact --> game[game-core]
+  game --> gasset[game-asset]
+  gasset --> gprod[game-production]
+  cco --> lines[game-factory-lines packs]
+  gprod --> b1[bridge: game-factory-lines]
+  lines --> b1
+  game --> b2[bridge: action catalog]
+  lines --> b2
+```
+
+## Quick start
+
+Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/). The reasoner also needs Java.
+
+```bash
+uv sync                      # rdflib, pyshacl; add --all-extras for the HermiT reasoner
+uv run ocat modules          # list modules by tier
+uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 2 s)
+uv run ocat reason           # HermiT: consistency and unsatisfiable classes
+uv run pytest                # 44 tests; -m "not reasoner" skips the Java ones
+```
+
+Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
+to local files.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `ocat import-game-factory --source ~/src/fun` | Snapshots the game-factory inputs into `sources/game-factory/` and records the commit and SHA-256 of each in `sources.lock.json`. |
+| `ocat generate [--check]` | Rebuilds the generated modules, both bridges, the Protégé catalog, the knights example and `docs/reports/game-factory-alignment.md`. With `--check`, lists stale files and exits 1. |
+| `ocat check [--json]` | Runs every structural check and validates `examples/tier4/` against `shapes/game.shacl.ttl`. |
+| `ocat reason [--no-examples]` | Runs HermiT over the merged catalog. |
+| `ocat convert-game FILE [--base IRI] [--out F] [--validate]` | Converts a game's `*.ontology.json` (game-factory/ontology@1) to tier 4 Turtle. |
+| `ocat validate FILES` | Checks Turtle instance files against the SHACL shapes. |
+
+Exit codes: 0 means passed, 1 means findings, and 2 means the command could not run (a missing input,
+or no Java).
+
+## What is generated and what is hand-written
+
+Hand-written: `ontologies/meta.ttl`, `ontologies/tier2/*`, `game-core`, `game-asset`,
+`game-production`, `shapes/`, and `mappings/game-factory-lines.json` (the alignment table).
+
+Generated (do not edit them; edit the inputs and run `ocat generate`): `game-action.ttl` (from the
+action catalog), `game-factory-lines.ttl` (from the vocabulary packs), both bridges,
+`examples/tier4/knights.ttl`, `catalog-v001.xml` and the alignment report. `ocat check` fails when any
+of them is stale.
+
+## Further reading
+
+- [docs/modeling-decisions.md](docs/modeling-decisions.md): why things sit where they do in BFO and CCO.
+- [docs/architecture.md](docs/architecture.md): the tooling, the generation pipeline and the checks.
+- [docs/reports/game-factory-alignment.md](docs/reports/game-factory-alignment.md): every
+  game-factory term, where it lands, and why.
+- [vendor/README.md](vendor/README.md): pinned BFO and CCO versions.
+
+## Licence
+
+The catalog's own modules are Apache-2.0. BFO is CC BY 4.0 and CCO is BSD-3-Clause; see `vendor/`.

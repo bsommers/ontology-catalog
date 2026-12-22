@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "repo": "game-factory-action-catalog",
+      "path": "spec/ontology/actions.json",
+      "snapshot": "sources/game-factory/action-catalog/actions.json",
+      "sha256": "a77e2acbdd25687ff18f910cc2d001fe1e31c6ed7353ed05c5dbd0c38ebbec23",
+      "commit": "cfcdf2bedc59657a2514d2b62df1557f126a42fc",
+      "branch": "feat/action-catalog",
+      "tracked": true,
+      "modified": false
+    },
+    {
+      "repo": "game-factory-action-catalog",
+      "path": "spec/ontology/kinds.json",
+      "snapshot": "sources/game-factory/action-catalog/kinds.json",
+      "sha256": "474c0b27afb1df78d6a213ad4190c83e8501e19ae53de8dd4e326aaf777f4241",
+      "commit": "cfcdf2bedc59657a2514d2b62df1557f126a42fc",
+      "branch": "feat/action-catalog",
+      "tracked": true,
+      "modified": false
+    },
+    {
+      "repo": "game-factory-action-catalog",
+      "path": "spec/v4/examples/ontology/knights.ontology.json",
+      "snapshot": "sources/game-factory/action-catalog/examples/knights.ontology.json",
+      "sha256": "fddea55fc63bf7368af8f8f7755e0cc14b950d8fbf69fc4a6a43498e393327a6",
+      "commit": "cfcdf2bedc59657a2514d2b62df1557f126a42fc",
+      "branch": "feat/action-catalog",
+      "tracked": true,
+      "modified": false
+    },
+    {
+      "repo": "game-factory-lines",
+      "path": "schemas/flx.context.jsonld",
+      "snapshot": "sources/game-factory/lines/flx.context.jsonld",
+      "sha256": "5cbb5268f50a9990f0e31e33ae01ff318dfed689f898375c80998b41a0b32951",
+      "commit": "f40eb36056d62af8e0c3f0134cd18afac4941770",
+      "branch": "main",
+      "tracked": true,
+      "modified": false
+    },
+    {
+      "repo": "game-factory-lines",
+      "path": "vocab/aa.vocab.json",
+      "snapshot": "sources/game-factory/lines/vocab/aa.vocab.json",
+      "sha256": "42b2b17bb648801960f3666ea2058695ae2bd4564a48081dead1bbd82281129d",
+      "commit": "f40eb36056d62af8e0c3f0134cd18afac4941770",
+      "branch": "main",
+      "tracked": true,
+      "modified": false
+    },
+    {
+      "repo": "game-factory-lines",
+      "path": "vocab/ab.vocab.json",
+      "snapshot": "sources/game-factory/lines/vocab/ab.vocab.json",
+      "sha256": "d99ee103012b90b992cf2ab43f7ec4201d8675f358a68ca4c82e98643c4a014e",
+      "commit": "f40eb36056d62af8e0c3f0134cd18afac4941770",
+      "branch": "main",
+      "tracked": true,
+      "modified": false
+    },
+    {
+      "repo": "game-factory-lines",
+      "path": "vocab/flx.vocab.json",
+      "snapshot": "sources/game-factory/lines/vocab/flx.vocab.json",
+      "sha256": "0027c3a91a5a5787263720620da17a588f027e63a65db2382d3ca42b1217935d",
+      "commit": "f40eb36056d62af8e0c3f0134cd18afac4941770",
+      "branch": "main",
+      "tracked": true,
+      "modified": false
+    },
+    {
+      "repo": "game-factory-lines",
+      "path": "vocab/fm.vocab.json",
+      "snapshot": "sources/game-factory/lines/vocab/fm.vocab.json",
+      "sha256": "d63855bdb887f15b0395449f77bc0eedad63c1bd2e19713fba3fd6af61baf43c",
+      "commit": "f40eb36056d62af8e0c3f0134cd18afac4941770",
+      "branch": "main",
+      "tracked": true,
+      "modified": false
+    },
+    {
+      "repo": "game-factory-lines",
+      "path": "vocab/gf.vocab.json",
+      "snapshot": "sources/game-factory/lines/vocab/gf.vocab.json",
+      "sha256": "1f620826fc3dcb5d3c65c13913df82a4f57da46956f30e7b371f97612bd4caa0",
+      "commit": "f40eb36056d62af8e0c3f0134cd18afac4941770",
+      "branch": "main",
+      "tracked": true,
+      "modified": false
+    },
+    {
+      "repo": "game-factory-lines",
+      "path": "vocab/gm.vocab.json",
+      "snapshot": "sources/game-factory/lines/vocab/gm.vocab.json",
+      "sha256": "f3d36f9d0eb75aa80e90ccc63b4e01c2b6179772c8b30a29daa41c809f0845a1",
+      "commit": "f40eb36056d62af8e0c3f0134cd18afac4941770",
+      "branch": "main",
+      "tracked": true,
+      "modified": false
+    },
+    {
+      "repo": "game-factory-lines",
+      "path": "vocab/gp.vocab.json",
+      "snapshot": "sources/game-factory/lines/vocab/gp.vocab.json",
+      "sha256": "d0fdd001c95ea1d67bcf0975626ea5225f605305d80e4f4144ea966284255393",
+      "commit": "f40eb36056d62af8e0c3f0134cd18afac4941770",
+      "branch": "main",
+      "tracked": true,
+      "modified": false
+    },
+    {
+      "repo": "game-factory-lines",
+      "path": "vocab/gw.vocab.json",
+      "snapshot": "sources/game-factory/lines/vocab/gw.vocab.json",
+      "sha256": "7980985b88535d8689b1cf3e325310e3faa781e89086a7bdddc8773b66c59fc4",
+      "commit": "f40eb36056d62af8e0c3f0134cd18afac4941770",
+      "branch": "main",
+      "tracked": true,
+      "modified": false
+    }
+  ]
+}

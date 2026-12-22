@@ -1,0 +1,80 @@
+# Tier 4: the knights-example game design, converted from sources/game-factory/action-catalog/examples/knights.ontology.json by `ocat convert-game`.
+@prefix : <https://bsommers.github.io/ontology-catalog/data/knights-example/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix gact: <https://bsommers.github.io/ontology-catalog/tier3/game-action#> .
+@prefix game: <https://bsommers.github.io/ontology-catalog/tier3/game-core#> .
+@prefix gasset: <https://bsommers.github.io/ontology-catalog/tier3/game-asset#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://bsommers.github.io/ontology-catalog/data/knights-example/> a game:GameDesign ;
+    rdfs:label "knights-example" ;
+    dcterms:source "sources/game-factory/action-catalog/examples/knights.ontology.json" ;
+    game:hasElement :action.defense.block ,
+        :action.offense.melee-attack ,
+        :character.hero ,
+        :character.red-knight ,
+        :faction.crown ,
+        :faction.red-order ,
+        :item.longsword ,
+        :move.sword-slash ,
+        :place.courtyard ,
+        :status.slow .
+
+:action.defense.block a game:Ability ;
+    rdfs:label "Block" ;
+    game:abilityOfType gact:defense.block .
+
+:action.offense.melee-attack a game:Ability ;
+    rdfs:label "Sword swing" ;
+    game:abilityOfType gact:offense.melee-attack .
+
+:asset.knight-model a gasset:GameAsset ;
+    rdfs:label "Knight model" ;
+    ia:hasPath <https://bsommers.github.io/ontology-catalog/data/knights-example/asset.knight-model/path/0> .
+
+<https://bsommers.github.io/ontology-catalog/data/knights-example/asset.knight-model/path/0> a ia:FilePath ;
+    ia:identifierText "assets/models/knight.glb" .
+
+:character.hero a game:Character ;
+    rdfs:label "Hero" ;
+    game:canPerform gact:offense.melee-attack ;
+    game:hasAbility :action.offense.melee-attack ;
+    game:memberOfFaction :faction.crown ;
+    gasset:presentedBy <https://bsommers.github.io/ontology-catalog/data/library/library.hero-knight> .
+
+:character.red-knight a game:Enemy ;
+    rdfs:label "Red Knight" ;
+    game:canPerform gact:defense.block , gact:offense.melee-attack ;
+    game:hasAbility :action.defense.block , :action.offense.melee-attack ;
+    game:locatedIn :place.courtyard ;
+    game:memberOfFaction :faction.red-order ;
+    game:wields :item.longsword ;
+    gasset:presentedBy :asset.knight-model .
+
+:faction.crown a game:Faction ;
+    rdfs:label "The Crown" ;
+    game:hostileTo :faction.red-order .
+
+:faction.red-order a game:Faction ;
+    rdfs:label "Red Order" ;
+    game:hostileTo :faction.crown .
+
+:item.longsword a game:Item ;
+    rdfs:label "Longsword" ;
+    game:locatedIn :place.courtyard .
+
+:move.sword-slash a game:Move ;
+    rdfs:label "Sword slash" ;
+    game:implementsAction gact:offense.melee-attack ;
+    game:dataPath "data/combat/hero.json" .
+
+:place.courtyard a game:GamePlace ;
+    rdfs:label "Courtyard" .
+
+:status.slow a game:StatusCondition ;
+    rdfs:label "Slow" .
+
+<https://bsommers.github.io/ontology-catalog/data/library/library.hero-knight> a gasset:GameAsset ;
+    rdfs:label "library.hero-knight" ;
+    rdfs:comment "An asset from a game-factory asset library, named by its library id." .

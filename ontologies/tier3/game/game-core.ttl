@@ -1,0 +1,374 @@
+# Tier 3: game core. What a game contains and how people play it.
+#
+# Two sides, kept apart on purpose:
+# - Real: the video game (software), its design, the people who play it, play sessions, the running
+#   game on a computer, and records of what happened.
+# - In-game: characters, items, places, factions, abilities and rules. These do not exist as material
+#   things, so they are modelled as parts of the game design: prescriptive information that
+#   prescribes the game state the software builds when it runs. A red knight is not a person, its
+#   sword is not a weapon in the CCO sense, and its faction is not an organization.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix gact: <https://bsommers.github.io/ontology-catalog/tier3/game-action#> .
+@prefix game: <https://bsommers.github.io/ontology-catalog/tier3/game-core#> .
+
+<https://bsommers.github.io/ontology-catalog/tier3/game-core> a owl:Ontology ;
+    rdfs:label "game core ontology"@en ;
+    skos:definition "Video games, their designs and in-game contents, players, play sessions and gameplay records."@en ;
+    owl:imports <https://bsommers.github.io/ontology-catalog/tier3/game-action> ;
+    ocat:tier "3" ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
+    owl:versionInfo "0.1.0" .
+
+### The game as software and design
+
+game:VideoGame a owl:Class ;
+    rdfs:subClassOf sd:Software ;
+    rdfs:label "video game"@en ;
+    skos:definition "Software whose execution affords play: it presents a game world, accepts a player's input and evaluates that input against the game's rules."@en .
+
+game:GameDesign a owl:Class ;
+    rdfs:subClassOf cco:ont00000319 ;
+    rdfs:label "game design"@en ;
+    skos:definition "An Artifact Design that prescribes a video game: its modes, levels, entities, abilities, rules and objectives."@en ;
+    skos:scopeNote "The parts of a game design are game elements. A design document, a data folder and the code's built-in definitions can all concretize parts of one design."@en .
+
+game:GameElement a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "game element"@en ;
+    skos:definition "A Prescriptive Information Content Entity that is part of a game design and prescribes some structure or behaviour of the game state while the game runs."@en ;
+    skos:scopeNote "Every in-game thing is a game element. Relations between game elements (located in, member of, wields) hold inside the fiction and are not the BFO or CCO relations of the same name."@en .
+
+### Game entities
+
+game:GameEntity a owl:Class ;
+    rdfs:subClassOf game:GameElement ;
+    rdfs:label "game entity"@en ;
+    skos:definition "A Game Element that prescribes a thing the game world contains."@en .
+
+game:Character a owl:Class ;
+    rdfs:subClassOf game:GameEntity ;
+    rdfs:label "character"@en ;
+    skos:definition "A Game Entity that the game presents as an agent: it has abilities, holds resources and acts, under player or AI control."@en .
+
+game:PlayerCharacter a owl:Class ;
+    rdfs:subClassOf game:Character ;
+    rdfs:label "player character"@en ;
+    skos:definition "A Character that a player controls."@en .
+
+game:NonPlayerCharacter a owl:Class ;
+    rdfs:subClassOf game:Character ;
+    rdfs:label "non-player character"@en ;
+    skos:altLabel "NPC"@en ;
+    skos:definition "A Character that the game controls and that is not hostile to the player by default."@en .
+
+game:Enemy a owl:Class ;
+    rdfs:subClassOf game:Character ;
+    rdfs:label "enemy"@en ;
+    skos:definition "A Character that the game controls and that is hostile to the player."@en .
+
+game:Boss a owl:Class ;
+    rdfs:subClassOf game:Enemy ;
+    rdfs:label "boss"@en ;
+    skos:definition "An Enemy that is a major obstacle, typically with several phases or parts, at the climax of a level or mode."@en .
+
+game:Item a owl:Class ;
+    rdfs:subClassOf game:GameEntity ;
+    rdfs:label "item"@en ;
+    skos:definition "A Game Entity that a character can carry, use or collect: a weapon, tool, key, potion, ingredient or currency."@en .
+
+game:WeaponItem a owl:Class ;
+    rdfs:subClassOf game:Item ;
+    rdfs:label "weapon item"@en ;
+    skos:definition "An Item that a character wields to deal damage."@en ;
+    skos:scopeNote "Not a cco:ont00000445 (Weapon): that class is for material artifacts."@en .
+
+game:Prop a owl:Class ;
+    rdfs:subClassOf game:GameEntity ;
+    rdfs:label "prop"@en ;
+    skos:definition "A Game Entity that is scenery with some effect on play: cover, a ladder, a platform, a breakable crate."@en .
+
+game:Hazard a owl:Class ;
+    rdfs:subClassOf game:GameEntity ;
+    rdfs:label "hazard"@en ;
+    skos:definition "A Game Entity that harms characters that touch or enter it: a rolling drum, a spark, a fall zone."@en .
+
+game:Projectile a owl:Class ;
+    rdfs:subClassOf game:GameEntity ;
+    rdfs:label "projectile"@en ;
+    skos:definition "A Game Entity that is spawned by an action and moves on its own path until it hits something or expires: straight, arcing or homing."@en .
+
+game:Faction a owl:Class ;
+    rdfs:subClassOf game:GameEntity ;
+    rdfs:label "faction"@en ;
+    skos:definition "A Game Entity that groups characters who share loyalties and enmities."@en ;
+    skos:scopeNote "Not a cco:ont00001180 (Organization); its hostility is not cco:ont00000279 (Enemy Role)."@en .
+
+game:GamePlace a owl:Class ;
+    rdfs:subClassOf game:GameEntity ;
+    rdfs:label "game place"@en ;
+    skos:definition "A Game Entity that is a location in the game world which other game entities can be in: a level, district, room or arena."@en .
+
+game:Level a owl:Class ;
+    rdfs:subClassOf game:GamePlace ;
+    rdfs:label "level"@en ;
+    skos:definition "A Game Place that is a playable stage loaded and played as a unit."@en .
+
+[] a owl:AllDisjointClasses ;
+    owl:members ( game:Character game:Item game:Prop game:Hazard game:Projectile game:Faction game:GamePlace ) .
+
+### Abilities, moves, statuses, resources
+
+game:Ability a owl:Class ;
+    rdfs:subClassOf game:GameElement ;
+    rdfs:label "ability"@en ;
+    skos:definition "A Game Element that prescribes something a game entity can do, of some action type: a jump, a block, a fireball."@en .
+
+game:Move a owl:Class ;
+    rdfs:subClassOf game:GameElement ;
+    rdfs:label "move"@en ;
+    skos:definition "A Game Element that prescribes one concrete performance of an action type in a module's terms, with its timing and effects, such as a fighter normal with frame data."@en .
+
+game:StatusCondition a owl:Class ;
+    rdfs:subClassOf game:GameElement ;
+    rdfs:label "status condition"@en ;
+    skos:definition "A Game Element that prescribes a timed condition of a game entity that changes how it behaves or is affected: poison, burn, slow, stun."@en .
+
+game:GameResource a owl:Class ;
+    rdfs:subClassOf game:GameElement ;
+    rdfs:label "game resource"@en ;
+    skos:definition "A Game Element that prescribes a quantity a game entity holds and spends: health, stamina, ammunition, score, alert level."@en .
+
+game:GameRule a owl:Class ;
+    rdfs:subClassOf game:GameElement ;
+    rdfs:label "game rule"@en ;
+    skos:definition "A Game Element that prescribes a constraint on play or a consequence of a game state: falling below a height fails the level; a ladder is a safe zone."@en .
+
+game:GameMode a owl:Class ;
+    rdfs:subClassOf game:GameElement ;
+    rdfs:label "game mode"@en ;
+    skos:definition "A Game Element that prescribes one way to play the game, with its own rules and objectives: a story mission, a versus match, an arcade climb."@en .
+
+game:GameObjective a owl:Class ;
+    rdfs:subClassOf game:GameElement , cco:ont00000476 ;
+    rdfs:label "game objective"@en ;
+    skos:definition "A Game Element that prescribes a game state the player aims to bring about: gather, deliver, reach, survive, defeat, extract or solve."@en .
+
+game:Dialogue a owl:Class ;
+    rdfs:subClassOf game:GameElement ;
+    rdfs:label "dialogue"@en ;
+    skos:definition "A Game Element that prescribes a conversation between characters, possibly branching on the player's choices and on game state."@en .
+
+[] a owl:AllDisjointClasses ;
+    owl:members ( game:GameEntity game:Ability game:Move game:StatusCondition game:GameResource game:GameRule game:GameMode game:GameObjective game:Dialogue ) .
+
+### The real side: players, sessions, executions, records
+
+game:PlayerRole a owl:Class ;
+    rdfs:subClassOf obo:BFO_0000023 ;
+    rdfs:label "player role"@en ;
+    skos:definition "A Role borne by a person that is realized when the person plays a video game."@en ;
+    skos:scopeNote "A player is a person bearing this role, not a kind of person; the player character is a game element the person controls."@en .
+
+game:PlaySession a owl:Class ;
+    rdfs:subClassOf cco:ont00001144 ;
+    rdfs:label "play session"@en ;
+    skos:definition "An Act of Entertainment in which one or more persons play a video game from the time it starts until they stop."@en .
+
+game:GameExecution a owl:Class ;
+    rdfs:subClassOf sd:SoftwareExecution ;
+    rdfs:label "game execution"@en ;
+    skos:definition "A Software Execution of a video game, in which a computer builds and updates the game state its design prescribes."@en .
+
+game:GameplayRecord a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "gameplay record"@en ;
+    skos:definition "A Descriptive Information Content Entity that describes what happened in the game state during a play session or a game execution."@en .
+
+game:GameplayEventRecord a owl:Class ;
+    rdfs:subClassOf game:GameplayRecord ;
+    rdfs:label "gameplay event record"@en ;
+    skos:definition "A Gameplay Record of one happening in the game state at one game time: a hit, a block, a detection, a pickup, a win."@en ;
+    skos:scopeNote "In-game happenings are not BFO processes. What exists is the record, and the game execution it describes."@en .
+
+### Object properties: design structure
+
+game:hasElement a owl:ObjectProperty ;
+    rdfs:subPropertyOf ia:hasPart ;
+    rdfs:label "has element"@en ;
+    skos:definition "x has element y iff the game element y is a part of the game design x."@en ;
+    rdfs:domain game:GameDesign ;
+    rdfs:range game:GameElement .
+
+game:hasMode a owl:ObjectProperty ;
+    rdfs:subPropertyOf game:hasElement ;
+    rdfs:label "has mode"@en ;
+    skos:definition "x has mode y iff y is a game mode of the game design x."@en ;
+    rdfs:range game:GameMode .
+
+game:hasLevel a owl:ObjectProperty ;
+    rdfs:subPropertyOf game:hasElement ;
+    rdfs:label "has level"@en ;
+    skos:definition "x has level y iff y is a level of the game design x."@en ;
+    rdfs:range game:Level .
+
+game:designOf a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001942 ;
+    rdfs:label "design of"@en ;
+    skos:definition "x design of y iff the game design x prescribes the video game y."@en ;
+    rdfs:domain game:GameDesign ;
+    rdfs:range game:VideoGame .
+
+game:hasGenre a owl:ObjectProperty ;
+    rdfs:label "has genre"@en ;
+    skos:definition "x has genre y iff the game design x belongs to the genre named by the concept y."@en ;
+    rdfs:domain game:GameDesign ;
+    rdfs:range skos:Concept .
+
+### Object properties: inside the fiction
+
+game:canPerform a owl:ObjectProperty ;
+    rdfs:label "can perform"@en ;
+    skos:definition "x can perform y iff the design lets the character x perform actions of the action type y."@en ;
+    rdfs:domain game:Character ;
+    rdfs:range gact:ActionType .
+
+game:hasAbility a owl:ObjectProperty ;
+    rdfs:label "has ability"@en ;
+    skos:definition "x has ability y iff the design gives the game entity x the ability y."@en ;
+    rdfs:domain game:GameEntity ;
+    rdfs:range game:Ability .
+
+game:abilityOfType a owl:ObjectProperty ;
+    rdfs:label "ability of type"@en ;
+    skos:definition "x ability of type y iff performing the ability x is an action of the action type y."@en ;
+    rdfs:domain game:Ability ;
+    rdfs:range gact:ActionType .
+
+game:implementsAction a owl:ObjectProperty ;
+    rdfs:label "implements action"@en ;
+    skos:definition "x implements action y iff the move x is a concrete way to perform an action of the action type y."@en ;
+    rdfs:domain game:Move ;
+    rdfs:range gact:ActionType .
+
+game:hasEffectType a owl:ObjectProperty ;
+    rdfs:label "has effect type"@en ;
+    skos:definition "x has effect type y iff using the ability or move x causes a change of the kind named by the concept y, such as damage, heal, stun or knockback."@en ;
+    rdfs:range skos:Concept .
+
+game:counteredBy a owl:ObjectProperty ;
+    rdfs:label "countered by"@en ;
+    skos:definition "x countered by y iff the design makes the ability y defeat or negate the ability x."@en ;
+    rdfs:domain game:Ability ;
+    rdfs:range game:Ability .
+
+game:consumesResource a owl:ObjectProperty ;
+    rdfs:label "consumes resource"@en ;
+    skos:definition "x consumes resource y iff using the ability x spends some of the game resource y."@en ;
+    rdfs:domain game:Ability ;
+    rdfs:range game:GameResource .
+
+game:inflictsStatus a owl:ObjectProperty ;
+    rdfs:label "inflicts status"@en ;
+    skos:definition "x inflicts status y iff the ability or move x puts its target in the status condition y."@en ;
+    rdfs:range game:StatusCondition .
+
+game:holdsResource a owl:ObjectProperty ;
+    rdfs:label "holds resource"@en ;
+    skos:definition "x holds resource y iff the game entity x has a quantity of the game resource y."@en ;
+    rdfs:domain game:GameEntity ;
+    rdfs:range game:GameResource .
+
+game:locatedIn a owl:ObjectProperty , owl:TransitiveProperty ;
+    rdfs:label "located in (game world)"@en ;
+    skos:definition "x located in y iff the design places the game entity x inside the game place y."@en ;
+    skos:scopeNote "A relation inside the fiction; not obo:BFO_0000171 (located in)."@en ;
+    rdfs:domain game:GameEntity ;
+    rdfs:range game:GamePlace .
+
+game:memberOfFaction a owl:ObjectProperty ;
+    rdfs:label "member of faction"@en ;
+    skos:definition "x member of faction y iff the character x belongs to the faction y."@en ;
+    rdfs:domain game:Character ;
+    rdfs:range game:Faction .
+
+game:hostileTo a owl:ObjectProperty ;
+    rdfs:label "hostile to"@en ;
+    skos:definition "x hostile to y iff members of the faction x treat members of the faction y as enemies. Directional."@en ;
+    rdfs:domain game:Faction ;
+    rdfs:range game:Faction .
+
+game:alliedWith a owl:ObjectProperty , owl:SymmetricProperty ;
+    rdfs:label "allied with"@en ;
+    skos:definition "x allied with y iff members of the factions x and y treat each other as allies."@en ;
+    rdfs:domain game:Faction ;
+    rdfs:range game:Faction .
+
+game:wields a owl:ObjectProperty ;
+    rdfs:label "wields"@en ;
+    skos:definition "x wields y iff the character x carries or uses the item y."@en ;
+    rdfs:domain game:Character ;
+    rdfs:range game:Item .
+
+game:pursues a owl:ObjectProperty ;
+    rdfs:label "pursues"@en ;
+    skos:definition "x pursues y iff the game objective y is one the player aims at in the game mode x."@en ;
+    rdfs:domain game:GameMode ;
+    rdfs:range game:GameObjective .
+
+game:governedBy a owl:ObjectProperty ;
+    rdfs:label "governed by"@en ;
+    skos:definition "x governed by y iff the game rule y applies in the game mode or game place x."@en ;
+    rdfs:domain game:GameElement ;
+    rdfs:range game:GameRule .
+
+### Object properties: the real side
+
+game:hasGameExecution a owl:ObjectProperty ;
+    rdfs:subPropertyOf obo:BFO_0000117 ;
+    rdfs:label "has game execution"@en ;
+    skos:definition "x has game execution y iff the game execution y is a part of the play session x."@en ;
+    rdfs:domain game:PlaySession ;
+    rdfs:range game:GameExecution .
+
+game:recordOf a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001982 ;
+    rdfs:label "record of"@en ;
+    skos:definition "x record of y iff the gameplay record x describes the play session or game execution y."@en ;
+    rdfs:domain game:GameplayRecord ;
+    rdfs:range obo:BFO_0000015 .
+
+game:mentionsElement a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "mentions element"@en ;
+    skos:definition "x mentions element y iff the gameplay record x is about the game state that the game element y prescribes, such as the character that was hit."@en ;
+    rdfs:domain game:GameplayRecord ;
+    rdfs:range game:GameElement .
+
+game:eventType a owl:ObjectProperty ;
+    rdfs:label "event type"@en ;
+    skos:definition "x event type y iff the gameplay event record x reports a happening of the kind named by the concept y."@en ;
+    rdfs:domain game:GameplayEventRecord ;
+    rdfs:range skos:Concept .
+
+### Datatype properties
+
+game:dataPath a owl:DatatypeProperty ;
+    rdfs:label "data path"@en ;
+    skos:definition "A project-relative path to a file that holds data for a game element."@en ;
+    rdfs:domain game:GameElement ;
+    rdfs:range xsd:string .
+
+game:gameTime a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "game time"@en ;
+    skos:definition "The time in seconds since the start of a game execution at which a gameplay event happened in the game state."@en ;
+    rdfs:domain game:GameplayEventRecord ;
+    rdfs:range xsd:decimal .

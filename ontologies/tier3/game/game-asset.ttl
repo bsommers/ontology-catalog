@@ -1,0 +1,213 @@
+# Tier 3: game assets. The models, images, sounds and data files a game presents or uses, the
+# reference art and prompts they are made from, and the libraries that share them between games.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix game: <https://bsommers.github.io/ontology-catalog/tier3/game-core#> .
+@prefix gasset: <https://bsommers.github.io/ontology-catalog/tier3/game-asset#> .
+
+<https://bsommers.github.io/ontology-catalog/tier3/game-asset> a owl:Ontology ;
+    rdfs:label "game asset ontology"@en ;
+    skos:definition "Game assets by medium, the reference art and generation prompts they come from, and asset libraries."@en ;
+    owl:imports <https://bsommers.github.io/ontology-catalog/tier3/game-core> ;
+    ocat:tier "3" ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
+    owl:versionInfo "0.1.0" .
+
+gasset:GameAsset a owl:Class ;
+    rdfs:subClassOf ia:InformationAsset ;
+    rdfs:label "game asset"@en ;
+    skos:definition "An Information Asset that a video game presents or loads while it runs: a model, image, animation, sound, video or level data file."@en .
+
+### Images
+
+gasset:ImageAsset a owl:Class ;
+    rdfs:subClassOf gasset:GameAsset , cco:ont00002004 ;
+    rdfs:label "image asset"@en ;
+    skos:definition "A Game Asset that is an Image."@en .
+
+gasset:Texture a owl:Class ;
+    rdfs:subClassOf gasset:ImageAsset ;
+    rdfs:label "texture"@en ;
+    skos:definition "An Image Asset that a renderer maps onto the surface of a 3D model: colour, normal, roughness or other material maps."@en .
+
+gasset:Sprite a owl:Class ;
+    rdfs:subClassOf gasset:ImageAsset ;
+    rdfs:label "sprite"@en ;
+    skos:definition "An Image Asset drawn as a whole into a 2D scene or onto a camera-facing quad."@en .
+
+gasset:SpriteSheet a owl:Class ;
+    rdfs:subClassOf gasset:ImageAsset ;
+    rdfs:label "sprite sheet"@en ;
+    skos:definition "An Image Asset that packs many sprites or animation frames into one image, with a layout that locates each."@en .
+
+gasset:Billboard a owl:Class ;
+    rdfs:subClassOf gasset:Sprite ;
+    rdfs:label "billboard"@en ;
+    skos:definition "A Sprite that a 3D scene always turns toward the camera, standing in for a model."@en .
+
+gasset:Icon a owl:Class ;
+    rdfs:subClassOf gasset:ImageAsset ;
+    rdfs:label "icon"@en ;
+    skos:definition "An Image Asset shown in a user interface to stand for an item, ability or action."@en .
+
+### Models and animation
+
+gasset:ModelAsset a owl:Class ;
+    rdfs:subClassOf gasset:GameAsset , ia:ThreeDModelContent ;
+    rdfs:label "model asset"@en ;
+    skos:definition "A Game Asset that is 3D Model Content."@en .
+
+gasset:RiggedModel a owl:Class ;
+    rdfs:subClassOf gasset:ModelAsset ;
+    rdfs:label "rigged model"@en ;
+    skos:definition "A Model Asset with a skeleton whose bones deform the mesh, so that animation clips can pose it."@en .
+
+gasset:AnimationClip a owl:Class ;
+    rdfs:subClassOf gasset:GameAsset ;
+    rdfs:label "animation clip"@en ;
+    skos:definition "A Game Asset that gives the poses of a rig or the transforms of model parts over time, for one motion such as a walk cycle or an attack."@en .
+
+gasset:ModularKit a owl:Class ;
+    rdfs:subClassOf gasset:GameAsset ;
+    rdfs:label "modular kit"@en ;
+    skos:definition "A Game Asset made of model pieces designed to snap together on a grid, with a manifest of their sockets, used to build structures such as buildings."@en .
+
+### Audio
+
+gasset:AudioAsset a owl:Class ;
+    rdfs:subClassOf gasset:GameAsset , ia:AudioContent ;
+    rdfs:label "audio asset"@en ;
+    skos:definition "A Game Asset that is Audio Content."@en .
+
+gasset:MusicTrack a owl:Class ;
+    rdfs:subClassOf gasset:AudioAsset ;
+    rdfs:label "music track"@en ;
+    skos:definition "An Audio Asset that is music played behind play or in menus, as a whole song or a loop."@en .
+
+gasset:Stinger a owl:Class ;
+    rdfs:subClassOf gasset:MusicTrack ;
+    rdfs:label "stinger"@en ;
+    skos:definition "A Music Track a few seconds long, played once to mark an event such as a win, a death or a discovery."@en .
+
+gasset:MusicStem a owl:Class ;
+    rdfs:subClassOf gasset:AudioAsset ;
+    rdfs:label "music stem"@en ;
+    skos:definition "An Audio Asset that is one layer of a music track (drums, bass, melody, ambient), aligned sample for sample with the other layers so that the game can mix them."@en .
+
+gasset:SoundEffect a owl:Class ;
+    rdfs:subClassOf gasset:AudioAsset ;
+    rdfs:label "sound effect"@en ;
+    skos:definition "An Audio Asset that is a short non-musical sound played when something happens in the game."@en .
+
+gasset:Ambience a owl:Class ;
+    rdfs:subClassOf gasset:AudioAsset ;
+    rdfs:label "ambience"@en ;
+    skos:definition "An Audio Asset that is a background sound bed for a place, such as wind, a crowd or machinery."@en .
+
+gasset:SpeechClip a owl:Class ;
+    rdfs:subClassOf gasset:AudioAsset ;
+    rdfs:label "speech clip"@en ;
+    skos:definition "An Audio Asset that is spoken words, such as a dialogue line or a narrator's line."@en .
+
+### Video, level data, design references
+
+gasset:VideoAsset a owl:Class ;
+    rdfs:subClassOf gasset:GameAsset , cco:ont00002009 ;
+    rdfs:label "video asset"@en ;
+    skos:definition "A Game Asset that is a Video, such as a cutscene or a trailer."@en .
+
+gasset:LevelData a owl:Class ;
+    rdfs:subClassOf gasset:GameAsset ;
+    rdfs:label "level data"@en ;
+    skos:definition "A Game Asset that lays out a level: its geometry, spawns, props, hazards and triggers, in a format the game loads."@en .
+
+gasset:ReferenceArt a owl:Class ;
+    rdfs:subClassOf ia:InformationAsset , cco:ont00002004 ;
+    rdfs:label "reference art"@en ;
+    skos:definition "An Information Asset that is an Image used to guide the making of game assets, not shown in the game: a turnaround sheet, a concept painting, a mood board."@en .
+
+gasset:TurnaroundSheet a owl:Class ;
+    rdfs:subClassOf gasset:ReferenceArt ;
+    rdfs:label "turnaround sheet"@en ;
+    skos:definition "Reference Art that shows one character from several fixed angles, so that models and sprites stay consistent."@en .
+
+gasset:CharacterBible a owl:Class ;
+    rdfs:subClassOf ia:InformationAsset , cco:ont00002039 ;
+    rdfs:label "character bible"@en ;
+    skos:definition "An Information Asset that is a document describing a character's look, personality, voice and history, as a reference for everyone who makes the character's assets and dialogue."@en .
+
+gasset:GenerationPrompt a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "generation prompt"@en ;
+    skos:definition "A Prescriptive Information Content Entity that prescribes what a generative model should produce, written as text and optionally with reference images."@en .
+
+### Libraries
+
+gasset:GameAssetLibrary a owl:Class ;
+    rdfs:subClassOf ia:AssetLibrary ;
+    rdfs:label "game asset library"@en ;
+    skos:definition "An Asset Library whose assets are game assets and reference material, published for reuse across games."@en ;
+    skos:example "character-library, in the game-factory asset-library format."@en .
+
+[] a owl:AllDisjointClasses ;
+    owl:members ( gasset:ImageAsset gasset:ModelAsset gasset:AnimationClip gasset:AudioAsset gasset:VideoAsset gasset:LevelData ) .
+
+### Object properties
+
+gasset:depicts a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "depicts"@en ;
+    skos:definition "x depicts y iff the asset x is used to present the game element y to the player, or is reference material for presenting it."@en ;
+    rdfs:range game:GameElement .
+
+gasset:presentedBy a owl:ObjectProperty ;
+    owl:inverseOf gasset:depicts ;
+    rdfs:label "presented by"@en ;
+    skos:definition "x presented by y iff y depicts x."@en ;
+    rdfs:domain game:GameElement .
+
+gasset:generatedFrom a owl:ObjectProperty ;
+    rdfs:label "generated from"@en ;
+    skos:definition "x generated from y iff a generation process that output the asset x had the prompt or reference art y as input."@en ;
+    rdfs:domain ia:InformationAsset ;
+    rdfs:range cco:ont00000958 .
+
+gasset:animates a owl:ObjectProperty ;
+    rdfs:label "animates"@en ;
+    skos:definition "x animates y iff the animation clip x is made for the rig of the rigged model y."@en ;
+    rdfs:domain gasset:AnimationClip ;
+    rdfs:range gasset:RiggedModel .
+
+gasset:usesAsset a owl:ObjectProperty ;
+    rdfs:label "uses asset"@en ;
+    skos:definition "x uses asset y iff the video game x loads the game asset y while it runs."@en ;
+    rdfs:domain game:VideoGame ;
+    rdfs:range gasset:GameAsset .
+
+### Datatype properties
+
+gasset:durationSeconds a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "duration in seconds"@en ;
+    skos:definition "The playing time of an audio, video or animation asset, in seconds."@en ;
+    rdfs:domain gasset:GameAsset ;
+    rdfs:range xsd:decimal .
+
+gasset:sampleRateHz a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "sample rate in hertz"@en ;
+    skos:definition "The number of audio samples per second per channel of an audio asset."@en ;
+    rdfs:domain gasset:AudioAsset ;
+    rdfs:range xsd:positiveInteger .
+
+gasset:triangleCount a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "triangle count"@en ;
+    skos:definition "The number of triangles in the meshes of a model asset."@en ;
+    rdfs:domain gasset:ModelAsset ;
+    rdfs:range xsd:nonNegativeInteger .

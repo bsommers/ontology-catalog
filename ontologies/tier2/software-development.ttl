@@ -1,0 +1,267 @@
+# Tier 2: software development. CCO 2.x has no software classes (CCO 1.x placed Software under
+# Directive Information Content Entity, now named Prescriptive). This module restores that placement
+# and adds the repositories, revisions, builds, specifications and executions that any software
+# team shares. Not specific to games.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+
+<https://bsommers.github.io/ontology-catalog/tier2/software-development> a owl:Ontology ;
+    rdfs:label "software development ontology"@en ;
+    skos:definition "Software, its source, specifications, repositories, revisions, builds and releases, the executions that run it and the acts that develop it, as extensions of the Common Core Ontologies."@en ;
+    owl:imports <https://bsommers.github.io/ontology-catalog/tier2/information-asset> ;
+    ocat:tier "2" ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
+    owl:versionInfo "0.1.0" .
+
+### Software
+
+sd:Software a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "software"@en ;
+    skos:definition "A Prescriptive Information Content Entity that prescribes the operations a computer performs when a concretization of it is executed."@en ;
+    skos:scopeNote "Software is content. The running program is a process (sd:SoftwareExecution); the computer that runs it is a material artifact (cco:ont00000420)."@en .
+
+sd:SourceCode a owl:Class ;
+    rdfs:subClassOf sd:Software ;
+    rdfs:label "source code"@en ;
+    skos:definition "Software written in a programming language in a form people read and edit."@en .
+
+sd:ExecutableProgram a owl:Class ;
+    rdfs:subClassOf sd:Software ;
+    rdfs:label "executable program"@en ;
+    skos:definition "Software in a form a computer or runtime loads and executes directly, such as a compiled binary or a bundled script."@en .
+
+sd:SoftwareModule a owl:Class ;
+    rdfs:subClassOf sd:Software ;
+    rdfs:label "software module"@en ;
+    skos:definition "Software that is a separately named part of a larger software system and offers a declared interface to the rest of it: a package, plugin, kit or engine module."@en .
+
+sd:InvocableOperation a owl:Class ;
+    rdfs:subClassOf sd:Software ;
+    rdfs:label "invocable operation"@en ;
+    skos:definition "Software that callers start by name through a declared interface, passing typed input and receiving typed output: a command-line command, an HTTP endpoint or an MCP tool."@en .
+
+sd:AgentSoftware a owl:Class ;
+    rdfs:subClassOf sd:Software ;
+    rdfs:label "agent software"@en ;
+    skos:definition "Software that, when executed, selects and performs actions toward an objective without step-by-step direction from a person, such as an AI coding agent or a bot."@en ;
+    skos:scopeNote "CCO Agents are material entities. An AI agent's software is not an Agent in the CCO sense; the computer executing it participates in processes, and the person or organization that directs it is the agent."@en .
+
+sd:TestCase a owl:Class ;
+    rdfs:subClassOf sd:SourceCode ;
+    rdfs:label "test case"@en ;
+    skos:definition "Source code that, when executed, exercises other software and reports whether its observed behaviour matches an expected behaviour."@en .
+
+sd:ProgrammingLanguage a owl:Class ;
+    rdfs:subClassOf cco:ont00001175 ;
+    rdfs:label "programming language"@en ;
+    skos:definition "A Language that prescribes the canonical format of source code."@en .
+
+### Specifications and plans
+
+sd:SoftwareSpecification a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "software specification"@en ;
+    skos:definition "A Prescriptive Information Content Entity that prescribes what some software must do or what form its data must take."@en .
+
+sd:Requirement a owl:Class ;
+    rdfs:subClassOf sd:SoftwareSpecification ;
+    rdfs:label "requirement"@en ;
+    skos:definition "A Software Specification that states one condition the software must satisfy, phrased so that it can be checked."@en .
+
+sd:DataSchema a owl:Class ;
+    rdfs:subClassOf sd:SoftwareSpecification ;
+    rdfs:label "data schema"@en ;
+    skos:definition "A Software Specification that prescribes the structure and allowed values of a kind of data document or message."@en ;
+    skos:example "A JSON Schema, a SHACL shapes graph, a database schema."@en .
+
+sd:InterfaceSpecification a owl:Class ;
+    rdfs:subClassOf sd:SoftwareSpecification ;
+    rdfs:label "interface specification"@en ;
+    skos:definition "A Software Specification that prescribes the operations a piece of software offers to callers, with their inputs, outputs and errors."@en ;
+    skos:example "An OpenAPI document, an MCP tool list, a CLI help contract."@en .
+
+sd:WorkItem a owl:Class ;
+    rdfs:subClassOf cco:ont00000974 ;
+    rdfs:label "work item"@en ;
+    skos:definition "A Plan that prescribes one bounded piece of development work and the condition under which it is done: an issue, a task or a ticket."@en .
+
+sd:PipelineDefinition a owl:Class ;
+    rdfs:subClassOf cco:ont00000974 ;
+    rdfs:label "pipeline definition"@en ;
+    skos:definition "A Plan that prescribes the steps of an automated build, test or production pipeline, their inputs and outputs, and the order they run in."@en .
+
+### Repositories, revisions, builds, releases
+
+sd:SoftwareRepository a owl:Class ;
+    rdfs:subClassOf ia:InformationAsset ;
+    rdfs:label "software repository"@en ;
+    skos:definition "An Information Asset that holds the files of a software project together with the history of their revisions."@en .
+
+sd:Revision a owl:Class ;
+    rdfs:subClassOf ia:InformationAsset ;
+    rdfs:label "revision"@en ;
+    skos:definition "An Information Asset that is one recorded state of a software repository, identified by a revision identifier."@en ;
+    skos:example "A git commit."@en .
+
+sd:RevisionIdentifier a owl:Class ;
+    rdfs:subClassOf cco:ont00000077 ;
+    rdfs:label "revision identifier"@en ;
+    skos:definition "A Code Identifier that designates one revision of a software repository, such as a git commit hash."@en .
+
+sd:BuildProduct a owl:Class ;
+    rdfs:subClassOf ia:InformationAsset ;
+    rdfs:label "build product"@en ;
+    skos:definition "An Information Asset that is the output of a build run: a binary, a package, a web bundle or a game export."@en .
+
+sd:SoftwareRelease a owl:Class ;
+    rdfs:subClassOf ia:InformationAsset ;
+    rdfs:label "software release"@en ;
+    skos:definition "An Information Asset that is a version of some software published for use, together with its build products and notes."@en .
+
+### Processes
+
+sd:SoftwareExecution a owl:Class ;
+    rdfs:subClassOf obo:BFO_0000015 ;
+    rdfs:label "software execution"@en ;
+    skos:definition "A Process in which a computer performs the operations that some software prescribes, by running a concretization of it."@en ;
+    skos:scopeNote "Not a cco:Act: the computer is not an Agent. When a person or organization starts the execution, their act has it as a part."@en .
+
+sd:BuildRun a owl:Class ;
+    rdfs:subClassOf sd:SoftwareExecution ;
+    rdfs:label "build run"@en ;
+    skos:definition "A Software Execution that turns source code and other inputs into build products."@en .
+
+sd:TestRun a owl:Class ;
+    rdfs:subClassOf sd:SoftwareExecution ;
+    rdfs:label "test run"@en ;
+    skos:definition "A Software Execution that executes test cases and outputs a report of which passed."@en .
+
+sd:PipelineRun a owl:Class ;
+    rdfs:subClassOf sd:SoftwareExecution ;
+    rdfs:label "pipeline run"@en ;
+    skos:definition "A Software Execution that follows a pipeline definition, running its steps as parts of itself."@en .
+
+sd:OperationInvocation a owl:Class ;
+    rdfs:subClassOf sd:SoftwareExecution ;
+    rdfs:label "operation invocation"@en ;
+    skos:definition "A Software Execution of one invocable operation, from the call to its result or error."@en .
+
+sd:ActOfSoftwareDevelopment a owl:Class ;
+    rdfs:subClassOf cco:ont00000366 ;
+    rdfs:label "act of software development"@en ;
+    skos:definition "An Act of Information Processing in which an agent creates or changes software, its specifications or its tests."@en .
+
+sd:ActOfCodeReview a owl:Class ;
+    rdfs:subClassOf cco:ont00000366 ;
+    rdfs:label "act of code review"@en ;
+    skos:definition "An Act of Information Processing in which an agent examines a proposed change to software and decides whether to accept it."@en .
+
+sd:ActOfReleasing a owl:Class ;
+    rdfs:subClassOf cco:ont00000366 ;
+    rdfs:label "act of releasing"@en ;
+    skos:definition "An Act of Information Processing in which an agent publishes a software release for use."@en .
+
+sd:DeveloperRole a owl:Class ;
+    rdfs:subClassOf obo:BFO_0000023 ;
+    rdfs:label "developer role"@en ;
+    skos:definition "A Role borne by a person or organization that is realized in acts of software development."@en .
+
+### Object properties
+
+sd:executesSoftware a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001921 ;
+    rdfs:label "executes software"@en ;
+    skos:definition "x executes software y iff x is a software execution whose operations are those y prescribes."@en ;
+    rdfs:domain sd:SoftwareExecution ;
+    rdfs:range sd:Software .
+
+sd:executedOn a owl:ObjectProperty ;
+    rdfs:subPropertyOf obo:BFO_0000057 ;
+    rdfs:label "executed on"@en ;
+    skos:definition "x executed on y iff y is an information processing artifact that performs the operations of the software execution x."@en ;
+    rdfs:domain sd:SoftwareExecution ;
+    rdfs:range cco:ont00000117 .
+
+sd:producesProduct a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001986 ;
+    rdfs:label "produces product"@en ;
+    skos:definition "x produces product y iff y is an information asset that the software execution x outputs."@en ;
+    rdfs:domain sd:SoftwareExecution ;
+    rdfs:range ia:InformationAsset .
+
+sd:writtenIn a owl:ObjectProperty ;
+    rdfs:label "written in"@en ;
+    skos:definition "x written in y iff the source code x has the format the programming language y prescribes."@en ;
+    rdfs:domain sd:SourceCode ;
+    rdfs:range sd:ProgrammingLanguage .
+
+sd:hasModule a owl:ObjectProperty ;
+    rdfs:subPropertyOf ia:hasPart ;
+    rdfs:label "has module"@en ;
+    skos:definition "x has module y iff the software module y is a part of the software x."@en ;
+    rdfs:domain sd:Software ;
+    rdfs:range sd:SoftwareModule .
+
+sd:dependsOnSoftware a owl:ObjectProperty ;
+    rdfs:label "depends on software"@en ;
+    skos:definition "x depends on software y iff x cannot be executed as intended unless y is also present."@en ;
+    rdfs:domain sd:Software ;
+    rdfs:range sd:Software .
+
+sd:conformsTo a owl:ObjectProperty ;
+    rdfs:label "conforms to"@en ;
+    skos:definition "x conforms to y iff the software or data x satisfies the software specification y."@en ;
+    rdfs:domain cco:ont00000958 ;
+    rdfs:range sd:SoftwareSpecification .
+
+sd:hasInputSchema a owl:ObjectProperty ;
+    rdfs:label "has input schema"@en ;
+    skos:definition "x has input schema y iff the input that callers pass to the invocable operation x must conform to the data schema y."@en ;
+    rdfs:domain sd:InvocableOperation ;
+    rdfs:range sd:DataSchema .
+
+sd:hasOutputSchema a owl:ObjectProperty ;
+    rdfs:label "has output schema"@en ;
+    skos:definition "x has output schema y iff the result the invocable operation x returns conforms to the data schema y."@en ;
+    rdfs:domain sd:InvocableOperation ;
+    rdfs:range sd:DataSchema .
+
+sd:inRepository a owl:ObjectProperty ;
+    rdfs:label "in repository"@en ;
+    skos:definition "x in repository y iff the revision x is a recorded state of the software repository y."@en ;
+    rdfs:domain sd:Revision ;
+    rdfs:range sd:SoftwareRepository .
+
+sd:hasRevisionIdentifier a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001879 ;
+    rdfs:label "has revision identifier"@en ;
+    skos:definition "x has revision identifier y iff y designates the revision x."@en ;
+    rdfs:domain sd:Revision ;
+    rdfs:range sd:RevisionIdentifier .
+
+sd:builtFrom a owl:ObjectProperty ;
+    rdfs:label "built from"@en ;
+    skos:definition "x built from y iff the build product x is output by a build run whose input is the revision y."@en ;
+    rdfs:domain sd:BuildProduct ;
+    rdfs:range sd:Revision .
+
+sd:releaseOf a owl:ObjectProperty ;
+    rdfs:label "release of"@en ;
+    skos:definition "x release of y iff the software release x publishes a version of the software y."@en ;
+    rdfs:domain sd:SoftwareRelease ;
+    rdfs:range sd:Software .
+
+sd:addressesWorkItem a owl:ObjectProperty ;
+    rdfs:label "addresses work item"@en ;
+    skos:definition "x addresses work item y iff the revision x makes changes that the work item y prescribes."@en ;
+    rdfs:domain sd:Revision ;
+    rdfs:range sd:WorkItem .

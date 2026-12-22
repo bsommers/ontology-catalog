@@ -1,0 +1,143 @@
+"""ocat: build and check the ontology catalog.
+
+Exit codes: 0 ok, 1 findings (checks failed, data does not conform, ontology inconsistent),
+2 could not run (bad arguments, missing files or tools).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from rdflib import Graph
+
+from .catalog import Catalog, CatalogError
+
+
+def _cmd_import(cat: Catalog, args: argparse.Namespace) -> int:
+    from .sources import import_game_factory
+    lock = import_game_factory(Path(args.source), cat)
+    for e in lock["entries"]:
+        state = "modified" if e["modified"] else ("untracked" if not e["tracked"] else "clean")
+        commit = (e["commit"] or "no commit")[:12]
+        print(f"{e['snapshot']}  {e['repo']}@{commit} ({e['branch']}, {state})")
+    print("next: ocat generate")
+    return 0
+
+
+def _cmd_generate(cat: Catalog, args: argparse.Namespace) -> int:
+    from .generate import stale_outputs, write_outputs
+    if args.check:
+        stale = stale_outputs(cat)
+        for p in stale:
+            print(f"stale: {p}")
+        return 1 if stale else 0
+    for p in write_outputs(cat):
+        print(f"wrote {p}")
+    return 0
+
+
+def _cmd_check(cat: Catalog, args: argparse.Namespace) -> int:
+    from .checks import run_all
+    findings = run_all(cat)
+    if args.json:
+        print(json.dumps({"ok": not findings, "findings": [f.__dict__ for f in findings]}, indent=2))
+    else:
+        for f in findings:
+            print(f)
+        print("no findings" if not findings else f"{len(findings)} findings")
+    return 1 if findings else 0
+
+
+def _cmd_reason(cat: Catalog, args: argparse.Namespace) -> int:
+    from .reason import reason
+    r = reason(cat, with_examples=not args.no_examples)
+    if r.error and not r.unsatisfiable and not r.consistent:
+        print(f"error: {r.error}", file=sys.stderr)
+        return 2 if "not installed" in r.error or "Java" in r.error or "FileNotFound" in r.error else 1
+    for c in r.unsatisfiable:
+        print(f"unsatisfiable: {c}")
+    print("consistent, no unsatisfiable catalog classes" if r.consistent else "inconsistent")
+    return 0 if r.consistent else 1
+
+
+def _cmd_convert(cat: Catalog, args: argparse.Namespace) -> int:
+    from .checks import shacl_validate
+    from .convert import convert_file
+    text, errors = convert_file(cat, Path(args.file), base=args.base)
+    if errors:
+        for e in errors:
+            print(f"error: {e}", file=sys.stderr)
+        return 1
+    if args.validate:
+        ok, report = shacl_validate(cat, Graph().parse(data=text, format="turtle"))
+        if not ok:
+            print(report, file=sys.stderr)
+            return 1
+    if args.out:
+        Path(args.out).write_text(text)
+        print(f"wrote {args.out}")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+def _cmd_validate(cat: Catalog, args: argparse.Namespace) -> int:
+    from .checks import shacl_validate
+    data = Graph()
+    for f in args.files:
+        data.parse(f, format="turtle")
+    ok, report = shacl_validate(cat, data)
+    print(report.strip())
+    return 0 if ok else 1
+
+
+def _cmd_modules(cat: Catalog, args: argparse.Namespace) -> int:
+    for m in cat.modules.values():
+        flag = " (generated)" if m.generated else (" (vendored)" if m.vendored else "")
+        print(f"tier {m.tier:<6} {m.id:<26} {m.file}{flag}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="ocat", description="Build and check the tiered BFO/CCO ontology catalog.")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("modules", help="list modules by tier")
+    s.set_defaults(fn=_cmd_modules)
+    s = sub.add_parser("import-game-factory", help="snapshot game-factory inputs into sources/")
+    s.add_argument("--source", required=True, help="directory holding the game-factory-* checkouts")
+    s.set_defaults(fn=_cmd_import)
+    s = sub.add_parser("generate", help="write the generated modules, Protégé catalog and alignment report")
+    s.add_argument("--check", action="store_true", help="only report stale files; exit 1 if any")
+    s.set_defaults(fn=_cmd_generate)
+    s = sub.add_parser("check", help="run the structural checks and SHACL over the examples")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=_cmd_check)
+    s = sub.add_parser("reason", help="run HermiT for consistency and unsatisfiable classes (needs Java)")
+    s.add_argument("--no-examples", action="store_true", help="leave out examples/tier4")
+    s.set_defaults(fn=_cmd_reason)
+    s = sub.add_parser("convert-game", help="convert a game's ontology.json to tier 4 Turtle")
+    s.add_argument("file")
+    s.add_argument("--base", help="IRI prefix for the game's entities (default: catalog base + data/<game>/)")
+    s.add_argument("--out", help="write here instead of standard output")
+    s.add_argument("--validate", action="store_true", help="also check the result against the SHACL shapes")
+    s.set_defaults(fn=_cmd_convert)
+    s = sub.add_parser("validate", help="check Turtle instance files against the SHACL shapes")
+    s.add_argument("files", nargs="+")
+    s.set_defaults(fn=_cmd_validate)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        cat = Catalog()
+        return args.fn(cat, args)
+    except (CatalogError, FileNotFoundError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

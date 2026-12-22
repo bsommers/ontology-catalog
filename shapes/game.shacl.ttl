@@ -1,0 +1,136 @@
+# Rules for tier 4 game data. Violations fail validation; warnings are reported but pass.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix gact: <https://bsommers.github.io/ontology-catalog/tier3/game-action#> .
+@prefix game: <https://bsommers.github.io/ontology-catalog/tier3/game-core#> .
+@prefix gasset: <https://bsommers.github.io/ontology-catalog/tier3/game-asset#> .
+@prefix gprod: <https://bsommers.github.io/ontology-catalog/tier3/game-production#> .
+@prefix gs: <https://bsommers.github.io/ontology-catalog/shapes/game#> .
+
+gs:GameElementShape a sh:NodeShape ;
+    sh:targetClass game:GameElement ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:message "A game element needs a name (rdfs:label)." ] .
+
+gs:GameDesignShape a sh:NodeShape ;
+    sh:targetClass game:GameDesign ;
+    sh:property [
+        sh:path game:hasElement ;
+        sh:class game:GameElement ;
+        sh:message "A game design's elements must be game elements." ] .
+
+gs:CharacterShape a sh:NodeShape ;
+    sh:targetClass game:Character ;
+    sh:property [
+        sh:path game:canPerform ;
+        sh:class gact:ActionType ;
+        sh:message "game:canPerform must name an action type from the action catalog." ] ,
+    [
+        sh:path game:memberOfFaction ;
+        sh:class game:Faction ;
+        sh:message "game:memberOfFaction must point to a faction." ] ,
+    [
+        sh:path game:wields ;
+        sh:class game:Item ;
+        sh:message "game:wields must point to an item." ] .
+
+gs:LocatedInShape a sh:NodeShape ;
+    sh:targetSubjectsOf game:locatedIn ;
+    sh:property [
+        sh:path game:locatedIn ;
+        sh:class game:GamePlace ;
+        sh:message "game:locatedIn must point to a game place." ] .
+
+gs:FactionShape a sh:NodeShape ;
+    sh:targetClass game:Faction ;
+    sh:property [
+        sh:path game:hostileTo ;
+        sh:class game:Faction ;
+        sh:message "game:hostileTo must point to a faction." ] ;
+    sh:sparql [
+        sh:message "A faction cannot be hostile to itself." ;
+        sh:select """
+            SELECT $this WHERE { $this <https://bsommers.github.io/ontology-catalog/tier3/game-core#hostileTo> $this . }
+        """ ] .
+
+gs:MoveShape a sh:NodeShape ;
+    sh:targetClass game:Move ;
+    sh:property [
+        sh:path game:implementsAction ;
+        sh:class gact:ActionType ;
+        sh:minCount 1 ;
+        sh:message "A move must implement at least one catalog action type." ] .
+
+gs:AbilityShape a sh:NodeShape ;
+    sh:targetClass game:Ability ;
+    sh:property [
+        sh:path game:abilityOfType ;
+        sh:class gact:ActionType ;
+        sh:maxCount 1 ;
+        sh:message "An ability has at most one action type from the catalog." ] .
+
+gs:PresentedByShape a sh:NodeShape ;
+    sh:targetSubjectsOf gasset:presentedBy ;
+    sh:property [
+        sh:path gasset:presentedBy ;
+        sh:class gasset:GameAsset ;
+        sh:message "gasset:presentedBy must point to a game asset." ] .
+
+gs:UnimplementedActionShape a sh:NodeShape ;
+    sh:targetSubjectsOf game:canPerform ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "Uses action type {?action}, which no factory module fully implements ({?status})." ;
+        sh:select """
+            SELECT $this ?action ?status WHERE {
+                $this <https://bsommers.github.io/ontology-catalog/tier3/game-core#canPerform> ?action .
+                ?action <https://bsommers.github.io/ontology-catalog/meta#implementationStatus> ?status .
+                FILTER (STR(?status) != "implemented")
+            }
+        """ ] .
+
+gs:ProductionEventReportShape a sh:NodeShape ;
+    sh:targetClass gprod:ProductionEventReport ;
+    sh:property [
+        sh:path gprod:reportedAt ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A production event report has exactly one time (xsd:dateTime)." ] ;
+    sh:sparql [
+        sh:message "A production event report's time must have a timezone." ;
+        sh:select """
+            SELECT $this WHERE {
+                $this <https://bsommers.github.io/ontology-catalog/tier3/game-production#reportedAt> ?t .
+                FILTER (STR(TZ(?t)) = "")
+            }
+        """ ] .
+
+gs:StationExecutionShape a sh:NodeShape ;
+    sh:targetClass gprod:StationExecution ;
+    sh:property [
+        sh:path gprod:executesStation ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class gprod:Station ;
+        sh:message "A station execution carries out exactly one station." ] ,
+    [
+        sh:path gprod:partOfRun ;
+        sh:minCount 1 ;
+        sh:class gprod:ProductionRun ;
+        sh:message "A station execution is part of a production run." ] .
+
+gs:FilePathShape a sh:NodeShape ;
+    sh:targetClass ia:FilePath ;
+    sh:property [
+        sh:path ia:identifierText ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "A file path has exactly one text value." ] .

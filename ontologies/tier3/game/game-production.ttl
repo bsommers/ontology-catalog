@@ -1,0 +1,454 @@
+# Tier 3: game production. How a game factory makes a game: the factory plan with its lines,
+# stations and ports; the tools stations are bound to; the runs and station executions that carry
+# the plan out; the reports they emit; and the register of operations, pitfalls and decisions.
+#
+# The factory, its lines and stations are plans (prescriptive information), not facilities or
+# material aggregates: in a game factory every station is a call to software or a request to a
+# person, and the "factory" exists as the plan those calls follow.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix game: <https://bsommers.github.io/ontology-catalog/tier3/game-core#> .
+@prefix gasset: <https://bsommers.github.io/ontology-catalog/tier3/game-asset#> .
+@prefix gprod: <https://bsommers.github.io/ontology-catalog/tier3/game-production#> .
+
+<https://bsommers.github.io/ontology-catalog/tier3/game-production> a owl:Ontology ;
+    rdfs:label "game production ontology"@en ;
+    skos:definition "Game factories as plans of lines and stations, the tools they bind, the runs that execute them, and the reports and register records they leave."@en ;
+    owl:imports <https://bsommers.github.io/ontology-catalog/tier3/game-asset> ;
+    ocat:tier "3" ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
+    owl:versionInfo "0.1.0" .
+
+### The factory plan
+
+gprod:GameFactory a owl:Class ;
+    rdfs:subClassOf sd:PipelineDefinition ;
+    rdfs:label "game factory"@en ;
+    skos:definition "A Pipeline Definition that prescribes how one game is produced: its production lines, their stations, the tools the stations are bound to, and how artifacts flow between them."@en .
+
+gprod:ProductionLine a owl:Class ;
+    rdfs:subClassOf sd:PipelineDefinition ;
+    rdfs:label "production line"@en ;
+    skos:definition "A Pipeline Definition that is part of a game factory and prescribes the stations that yield one family of artifacts: art, audio, levels, code, builds, QA or marketing."@en .
+
+gprod:Station a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "station"@en ;
+    skos:definition "A Prescriptive Information Content Entity that is part of a production line and prescribes one step: the tool that performs it, the inputs it takes and the artifacts it outputs."@en .
+
+gprod:PipelineStage a owl:Class ;
+    rdfs:subClassOf gprod:Station ;
+    rdfs:label "pipeline stage"@en ;
+    skos:definition "A Station declared in a game-pipeline manifest, with a node type, inputs, outputs and optional feature gate or loop."@en .
+
+gprod:Port a owl:Class ;
+    rdfs:subClassOf sd:InterfaceSpecification ;
+    rdfs:label "port"@en ;
+    skos:definition "An Interface Specification that prescribes one named input or output slot of a station and the kind of artifact it accepts or yields."@en .
+
+### Tools
+
+gprod:ProductionTool a owl:Class ;
+    rdfs:subClassOf sd:Software ;
+    rdfs:label "production tool"@en ;
+    skos:definition "Software that stations are bound to so that it performs their step: a factory capability, a command-line tool, a generation service or a model."@en .
+
+gprod:FactoryCapability a owl:Class ;
+    rdfs:subClassOf gprod:ProductionTool , sd:InvocableOperation ;
+    rdfs:label "factory capability"@en ;
+    skos:definition "A Production Tool that is a registered invocable operation of a factory, with a name, summary, input and output schemas, offered the same way on the command line, over HTTP and over MCP."@en .
+
+gprod:CodeKit a owl:Class ;
+    rdfs:subClassOf gprod:ProductionTool , sd:SoftwareModule ;
+    rdfs:label "code kit"@en ;
+    skos:definition "A Production Tool that is a reusable software module copied or installed into game projects, such as an effects kit."@en .
+
+gprod:AgentSkill a owl:Class ;
+    rdfs:subClassOf gprod:ProductionTool ;
+    rdfs:label "agent skill"@en ;
+    skos:definition "A Production Tool written as natural-language instructions, with optional scripts, that prescribes how an AI agent performs one kind of task."@en ;
+    skos:scopeNote "Classed as software because an agent executes it the way a runtime executes code; it is also a cco:ont00000974 (Plan) in spirit, and nothing here rules that out."@en .
+
+gprod:GenerationProvider a owl:Class ;
+    rdfs:subClassOf gprod:ProductionTool ;
+    rdfs:label "generation provider"@en ;
+    skos:definition "A Production Tool that generates assets on request: a vendor service, a local procedural generator, or a fake that returns placeholders for tests."@en .
+
+gprod:GenerativeModel a owl:Class ;
+    rdfs:subClassOf gprod:ProductionTool ;
+    rdfs:label "generative model"@en ;
+    skos:definition "A Production Tool that is a trained machine-learning model which outputs images, meshes, audio, speech or text from a prompt."@en .
+
+gprod:GatewayService a owl:Class ;
+    rdfs:subClassOf gprod:ProductionTool ;
+    rdfs:label "gateway service"@en ;
+    skos:definition "A Production Tool that is a factory subsystem registered behind a gateway, which routes station calls to it."@en .
+
+gprod:GatewayRoute a owl:Class ;
+    rdfs:subClassOf sd:SoftwareSpecification ;
+    rdfs:label "gateway route"@en ;
+    skos:definition "A Software Specification that prescribes which gateway service capability handles calls from a station."@en .
+
+gprod:SwarmAgent a owl:Class ;
+    rdfs:subClassOf sd:AgentSoftware ;
+    rdfs:label "swarm agent"@en ;
+    skos:definition "Agent Software listed in a swarm roster, assigned work items and reporting progress to the swarm tracker."@en .
+
+gprod:ProductionActor a owl:Class ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:unionOf ( cco:ont00001262 cco:ont00001180 sd:Software cco:ont00000117 ) ] ;
+    rdfs:label "production actor"@en ;
+    skos:definition "A person, organization, software or information processing artifact that performs station executions or writes production reports and records."@en ;
+    skos:scopeNote "A union, not a kind: it groups what factory records name as an actor (a human, an AI agent, an IDE, a CI job, a service) without claiming they share a nature."@en .
+
+gprod:Machinery a owl:Class ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:unionOf ( gprod:ProductionTool sd:SoftwareRepository game:VideoGame sd:SoftwareRelease ) ] ;
+    rdfs:label "machinery"@en ;
+    skos:definition "A production tool, software repository, video game or software release that a factory's register tracks as something the factory is built from or produces."@en ;
+    skos:scopeNote "A union, not a kind: repositories and releases are information assets, tools and games are software."@en .
+
+gprod:PersonaRole a owl:Class ;
+    rdfs:subClassOf obo:BFO_0000023 ;
+    rdfs:label "persona role"@en ;
+    skos:definition "A Role borne by a person, or by a computer running agent software, in virtue of being assigned a named duty in a game factory, such as foreman, builder or reviewer."@en .
+
+### Artifacts
+
+gprod:ProductionArtifact a owl:Class ;
+    rdfs:subClassOf ia:InformationAsset ;
+    rdfs:label "production artifact"@en ;
+    skos:definition "An Information Asset output by some station execution: an image, mesh, audio clip, level file or build."@en .
+
+### Runs
+
+gprod:ProductionRun a owl:Class ;
+    rdfs:subClassOf obo:BFO_0000015 ;
+    rdfs:label "production run"@en ;
+    skos:definition "A Process that carries out part or all of a game factory's plan, from its start until it finishes or is abandoned."@en ;
+    skos:scopeNote "Not a cco:Act or sd:SoftwareExecution as a whole: a run can contain both software executions and acts of review by people."@en .
+
+gprod:StationExecution a owl:Class ;
+    rdfs:subClassOf obo:BFO_0000015 ;
+    rdfs:label "station execution"@en ;
+    skos:definition "A Process that is part of a production run and carries out one station once."@en .
+
+gprod:GatewayJob a owl:Class ;
+    rdfs:subClassOf gprod:ProductionRun ;
+    rdfs:label "gateway job"@en ;
+    skos:definition "A Production Run that a gateway dispatches, spanning one or more station executions under one policy and budget."@en .
+
+gprod:CapabilityCall a owl:Class ;
+    rdfs:subClassOf sd:OperationInvocation ;
+    rdfs:label "capability call"@en ;
+    skos:definition "An Operation Invocation of a factory capability."@en .
+
+### Reports, records, policies
+
+gprod:ProductionEventReport a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "production event report"@en ;
+    skos:definition "A Descriptive Information Content Entity that reports one thing that happened at one time during production: a run started, a station changed state, an artifact was produced, a cost was incurred."@en ;
+    skos:scopeNote "Immutable once written. The happening it reports is a process or process boundary; the report is information about it."@en .
+
+gprod:ExecutionStatusValue a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "execution status value"@en ;
+    skos:definition "A Descriptive Information Content Entity that describes how far a station execution has got: planned, queued, blocked, running, succeeded, cached, skipped, failed or cancelled."@en ;
+    skos:scopeNote "BFO qualities inhere in independent continuants, so the state of a process is recorded as information about it."@en .
+
+gprod:RegisterRecord a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "register record"@en ;
+    skos:definition "A Descriptive Information Content Entity that is an entry in a factory's register, describing an operation, problem, lesson, change, decision, incident, measurement or review."@en .
+
+gprod:OperationRecord a owl:Class ;
+    rdfs:subClassOf gprod:RegisterRecord ;
+    rdfs:label "operation record"@en ;
+    skos:definition "A Register Record of a routine operation performed on the factory: a run, a deploy, a key rotation, a clean-up."@en .
+
+gprod:PitfallRecord a owl:Class ;
+    rdfs:subClassOf gprod:RegisterRecord ;
+    rdfs:label "pitfall record"@en ;
+    skos:definition "A Register Record of a recurring trap: what went wrong or nearly did, and how to recognise it."@en .
+
+gprod:LearningRecord a owl:Class ;
+    rdfs:subClassOf gprod:RegisterRecord ;
+    rdfs:label "learning record"@en ;
+    skos:definition "A Register Record of a reusable lesson drawn from operations or incidents."@en .
+
+gprod:ImprovementRecord a owl:Class ;
+    rdfs:subClassOf gprod:RegisterRecord ;
+    rdfs:label "improvement record"@en ;
+    skos:definition "A Register Record of a proposed or applied change to tooling, process or machinery."@en .
+
+gprod:DecisionRecord a owl:Class ;
+    rdfs:subClassOf gprod:RegisterRecord ;
+    rdfs:label "decision record"@en ;
+    skos:definition "A Register Record of a decision with its context, options and consequences."@en .
+
+gprod:IncidentRecord a owl:Class ;
+    rdfs:subClassOf gprod:RegisterRecord ;
+    rdfs:label "incident record"@en ;
+    skos:definition "A Register Record of an unplanned interruption or quality escape and its impact."@en .
+
+gprod:MetricRecord a owl:Class ;
+    rdfs:subClassOf gprod:RegisterRecord ;
+    rdfs:label "metric record"@en ;
+    skos:definition "A Register Record of a measurement or indicator at a time, such as cost per asset, lead time or failure rate."@en .
+
+gprod:ReviewRecord a owl:Class ;
+    rdfs:subClassOf gprod:RegisterRecord ;
+    rdfs:label "review record"@en ;
+    skos:definition "A Register Record of a periodic review that summarises other records."@en .
+
+gprod:Register a owl:Class ;
+    rdfs:subClassOf ia:InformationAsset ;
+    rdfs:label "register"@en ;
+    skos:definition "An Information Asset that is the append-only collection of a game factory's register records."@en .
+
+gprod:ProductionPolicy a owl:Class ;
+    rdfs:subClassOf cco:ont00001324 ;
+    rdfs:label "production policy"@en ;
+    skos:definition "A Process Regulation that requires, forbids or limits station executions by risk, cost, budget or need for approval."@en .
+
+gprod:Approval a owl:Class ;
+    rdfs:subClassOf cco:ont00000751 ;
+    rdfs:label "approval"@en ;
+    skos:definition "An Action Permission that a person grants for one station execution or gateway job that a production policy holds for approval."@en .
+
+### Object properties: the plan
+
+gprod:forGame a owl:ObjectProperty ;
+    rdfs:label "for game"@en ;
+    skos:definition "x for game y iff the game factory x prescribes the production of the video game y."@en ;
+    rdfs:domain gprod:GameFactory ;
+    rdfs:range game:VideoGame .
+
+gprod:hasLine a owl:ObjectProperty ;
+    rdfs:subPropertyOf ia:hasPart ;
+    rdfs:label "has line"@en ;
+    skos:definition "x has line y iff the production line y is part of the game factory x."@en ;
+    rdfs:domain gprod:GameFactory ;
+    rdfs:range gprod:ProductionLine .
+
+gprod:hasStation a owl:ObjectProperty ;
+    rdfs:subPropertyOf ia:hasPart ;
+    rdfs:label "has station"@en ;
+    skos:definition "x has station y iff the station y is part of the production line x."@en ;
+    rdfs:domain gprod:ProductionLine ;
+    rdfs:range gprod:Station .
+
+gprod:hasPort a owl:ObjectProperty ;
+    rdfs:subPropertyOf ia:hasPart ;
+    rdfs:label "has port"@en ;
+    skos:definition "x has port y iff the port y is an input or output slot of the station x."@en ;
+    rdfs:domain gprod:Station ;
+    rdfs:range gprod:Port .
+
+gprod:boundTo a owl:ObjectProperty ;
+    rdfs:label "bound to"@en ;
+    skos:definition "x bound to y iff the station x prescribes that the production tool y performs its step."@en ;
+    rdfs:domain gprod:Station ;
+    rdfs:range gprod:ProductionTool .
+
+gprod:riskClass a owl:ObjectProperty ;
+    rdfs:label "risk class"@en ;
+    skos:definition "x risk class y iff the production tool x is declared to carry the risk named by the concept y: read, write, execute or network."@en ;
+    rdfs:domain gprod:ProductionTool ;
+    rdfs:range skos:Concept .
+
+gprod:precedesStation a owl:ObjectProperty , owl:TransitiveProperty ;
+    rdfs:label "precedes station"@en ;
+    skos:definition "x precedes station y iff the plan requires an execution of the station x to finish before an execution of the station y starts."@en ;
+    skos:scopeNote "Between plans, so not obo:BFO_0000063 (precedes), which relates occurrents."@en ;
+    rdfs:domain gprod:Station ;
+    rdfs:range gprod:Station .
+
+gprod:stationOutputs a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001942 ;
+    rdfs:label "station outputs"@en ;
+    skos:definition "x station outputs y iff the station x prescribes that its executions output the information asset y."@en ;
+    rdfs:domain gprod:Station ;
+    rdfs:range ia:InformationAsset .
+
+gprod:governs a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001942 ;
+    rdfs:label "governs"@en ;
+    skos:definition "x governs y iff the production policy x applies to executions of the station, line or tool y."@en ;
+    rdfs:domain gprod:ProductionPolicy .
+
+### Object properties: execution
+
+gprod:executesStation a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001920 ;
+    rdfs:label "executes station"@en ;
+    skos:definition "x executes station y iff the station execution x carries out the step that the station y prescribes."@en ;
+    rdfs:domain gprod:StationExecution ;
+    rdfs:range gprod:Station .
+
+gprod:runOf a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001920 ;
+    rdfs:label "run of"@en ;
+    skos:definition "x run of y iff the production run x carries out part or all of the game factory y."@en ;
+    rdfs:domain gprod:ProductionRun ;
+    rdfs:range gprod:GameFactory .
+
+gprod:partOfRun a owl:ObjectProperty ;
+    rdfs:subPropertyOf obo:BFO_0000132 ;
+    rdfs:label "part of run"@en ;
+    skos:definition "x part of run y iff the station execution x is a part of the production run y."@en ;
+    rdfs:domain gprod:StationExecution ;
+    rdfs:range gprod:ProductionRun .
+
+gprod:performedBy a owl:ObjectProperty ;
+    rdfs:subPropertyOf obo:BFO_0000057 ;
+    rdfs:label "performed by"@en ;
+    skos:definition "x performed by y iff the production actor y carries out the station execution x, or for software, is executed in it."@en ;
+    skos:scopeNote "A sub-property of has participant, not cco:ont00001833 (has agent): software is not a CCO Agent."@en ;
+    rdfs:domain gprod:StationExecution ;
+    rdfs:range gprod:ProductionActor .
+
+gprod:outputsArtifact a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001986 ;
+    rdfs:label "outputs artifact"@en ;
+    skos:definition "x outputs artifact y iff the information asset y is an output of the station execution x."@en ;
+    rdfs:domain gprod:StationExecution ;
+    rdfs:range ia:InformationAsset .
+
+gprod:takesInput a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001921 ;
+    rdfs:label "takes input"@en ;
+    skos:definition "x takes input y iff the information content entity y is an input of the station execution x."@en ;
+    rdfs:domain gprod:StationExecution ;
+    rdfs:range cco:ont00000958 .
+
+gprod:approves a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001942 ;
+    rdfs:label "approves"@en ;
+    skos:definition "x approves y iff the approval x permits the station execution or gateway job y."@en ;
+    rdfs:domain gprod:Approval ;
+    rdfs:range obo:BFO_0000015 .
+
+### Object properties: reports and records
+
+gprod:reportsOn a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001982 ;
+    rdfs:label "reports on"@en ;
+    skos:definition "x reports on y iff the production event report x describes the occurrent y."@en ;
+    rdfs:domain gprod:ProductionEventReport ;
+    rdfs:range obo:BFO_0000003 .
+
+gprod:reportInRun a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "report in run"@en ;
+    skos:definition "x report in run y iff the production event report x is about a happening within the production run y."@en ;
+    rdfs:domain gprod:ProductionEventReport ;
+    rdfs:range gprod:ProductionRun .
+
+gprod:reportAtStation a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "report at station"@en ;
+    skos:definition "x report at station y iff the production event report x is about an execution of the station y."@en ;
+    rdfs:domain gprod:ProductionEventReport ;
+    rdfs:range gprod:Station .
+
+gprod:reportedBy a owl:ObjectProperty ;
+    rdfs:label "reported by"@en ;
+    skos:definition "x reported by y iff the production actor y wrote the report or record x."@en ;
+    rdfs:domain cco:ont00000853 ;
+    rdfs:range gprod:ProductionActor .
+
+gprod:hasStatus a owl:ObjectProperty ;
+    rdfs:label "has status"@en ;
+    skos:definition "x has status y iff the report or record x states the status named by the concept y."@en ;
+    rdfs:domain cco:ont00000853 ;
+    rdfs:range skos:Concept .
+
+gprod:recordAbout a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001982 ;
+    rdfs:label "record about"@en ;
+    skos:definition "x record about y iff the register record x describes the entity y."@en ;
+    rdfs:domain gprod:RegisterRecord .
+
+gprod:inRegister a owl:ObjectProperty ;
+    rdfs:label "in register"@en ;
+    skos:definition "x in register y iff the register record x is an entry of the register y."@en ;
+    rdfs:domain gprod:RegisterRecord ;
+    rdfs:range gprod:Register .
+
+gprod:supersedesRecord a owl:ObjectProperty ;
+    rdfs:label "supersedes record"@en ;
+    skos:definition "x supersedes record y iff the register record x replaces the register record y as the current account of the same matter."@en ;
+    rdfs:domain gprod:RegisterRecord ;
+    rdfs:range gprod:RegisterRecord .
+
+gprod:citesCause a owl:ObjectProperty ;
+    rdfs:label "cites cause"@en ;
+    skos:definition "x cites cause y iff the register record x states that what the register record y describes caused what x describes."@en ;
+    rdfs:domain gprod:RegisterRecord ;
+    rdfs:range gprod:RegisterRecord .
+
+gprod:resolvesRecord a owl:ObjectProperty ;
+    rdfs:label "resolves record"@en ;
+    skos:definition "x resolves record y iff the register record x describes a change or operation that addresses the pitfall or incident that the register record y describes."@en ;
+    rdfs:domain gprod:RegisterRecord ;
+    rdfs:range gprod:RegisterRecord .
+
+gprod:accountableRole a owl:ObjectProperty ;
+    rdfs:label "accountable role"@en ;
+    skos:definition "x accountable role y iff whoever bears the persona role y is accountable for the machinery x."@en ;
+    rdfs:domain gprod:Machinery ;
+    rdfs:range gprod:PersonaRole .
+
+gprod:detectionMethod a owl:ObjectProperty ;
+    rdfs:label "detection method"@en ;
+    skos:definition "x detection method y iff the register record x states that what it describes was found in the way named by the concept y, such as a test, a review or a user report."@en ;
+    rdfs:domain gprod:RegisterRecord ;
+    rdfs:range skos:Concept .
+
+gprod:severity a owl:ObjectProperty ;
+    rdfs:label "severity"@en ;
+    skos:definition "x severity y iff the register record x rates what it describes at the severity named by the concept y."@en ;
+    rdfs:domain gprod:RegisterRecord ;
+    rdfs:range skos:Concept .
+
+### Datatype properties
+
+gprod:costUsd a owl:DatatypeProperty ;
+    rdfs:label "cost in US dollars"@en ;
+    skos:definition "The money a report says was spent, in US dollars."@en ;
+    rdfs:domain gprod:ProductionEventReport ;
+    rdfs:range xsd:decimal .
+
+gprod:costCredits a owl:DatatypeProperty ;
+    rdfs:label "cost in credits"@en ;
+    skos:definition "The vendor credits a report says were spent."@en ;
+    rdfs:domain gprod:ProductionEventReport ;
+    rdfs:range xsd:decimal .
+
+gprod:tokensIn a owl:DatatypeProperty ;
+    rdfs:label "input tokens"@en ;
+    skos:definition "The number of model input tokens a report says were used."@en ;
+    rdfs:domain gprod:ProductionEventReport ;
+    rdfs:range xsd:nonNegativeInteger .
+
+gprod:tokensOut a owl:DatatypeProperty ;
+    rdfs:label "output tokens"@en ;
+    skos:definition "The number of model output tokens a report says were used."@en ;
+    rdfs:domain gprod:ProductionEventReport ;
+    rdfs:range xsd:nonNegativeInteger .
+
+gprod:reportedAt a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "reported at"@en ;
+    skos:definition "The time, with a timezone, at which a report says its happening took place."@en ;
+    rdfs:domain gprod:ProductionEventReport ;
+    rdfs:range xsd:dateTime .

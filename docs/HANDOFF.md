@@ -1,0 +1,26 @@
+# Handoff
+
+Read `docs/CHECKPOINT.md` first and verify its claims (`uv run ocat check`, `uv run pytest -q`).
+
+## Where things are
+
+- Registry: `catalog.json`. Hand-written modules: `ontologies/meta.ttl`, `ontologies/tier2/`,
+  `ontologies/tier3/game/game-{core,asset,production}.ttl`. Alignment table:
+  `mappings/game-factory-lines.json`. Shapes: `shapes/game.shacl.ttl`.
+- Generated (never edit): `game-action.ttl`, `game-factory-lines.ttl`, `ontologies/bridges/`,
+  `examples/tier4/knights.ttl`, `catalog-v001.xml`, `docs/reports/game-factory-alignment.md`.
+- Docs: `README.md`, `docs/modeling-decisions.md`, `docs/architecture.md`, `vendor/README.md`.
+
+## Common tasks
+
+- New game-factory inputs: `uv run ocat import-game-factory --source ~/src/fun && uv run ocat generate`.
+  If a pack adds terms, `ocat generate` lists them under "Unmapped source terms" in the report; add
+  rows to `mappings/game-factory-lines.json`. If a pack changes namespace, generation stops until
+  `catalog.json` matches.
+- Convert a game: `uv run ocat convert-game path/to/x.ontology.json --out examples/tier4/x.ttl --validate`.
+
+## Possible next work
+
+- More tier 3 modules (game economy, narrative, multiplayer) or tier 4 data for real games.
+- A PROV-O or DCAT bridge for `ia`/`sd`, if outside tools need it.
+- Upstream fixes in game-factory-lines (fm context prefix, CCO label mappings).

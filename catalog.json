@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "base": "https://bsommers.github.io/ontology-catalog/",
+  "tiers": {
+    "1": "upper: Basic Formal Ontology 2020 (ISO/IEC 21838-2)",
+    "2": "middle: Common Core Ontologies and this catalog's cross-domain extensions",
+    "3": "domain: one module per field of work",
+    "4": "instance: individual games, assets and production runs",
+    "bridge": "alignment between modules of this catalog and outside vocabularies; may reference any tier"
+  },
+  "modules": [
+    {
+      "id": "bfo",
+      "tier": 1,
+      "iri": "http://purl.obolibrary.org/obo/bfo/2020/bfo-core.ttl",
+      "file": "vendor/bfo/bfo-core.ttl",
+      "prefixes": {"obo": "http://purl.obolibrary.org/obo/"},
+      "vendored": true,
+      "load": false,
+      "note": "Bundled inside the CCO merged file; kept for Protégé imports and term checks."
+    },
+    {
+      "id": "cco",
+      "tier": 2,
+      "iri": "https://www.commoncoreontologies.org/CommonCoreOntologiesMerged",
+      "file": "vendor/cco/CommonCoreOntologiesMerged.ttl",
+      "prefixes": {"cco": "https://www.commoncoreontologies.org/"},
+      "vendored": true,
+      "imports": ["bfo"]
+    },
+    {
+      "id": "meta",
+      "tier": "meta",
+      "iri": "https://bsommers.github.io/ontology-catalog/meta",
+      "file": "ontologies/meta.ttl",
+      "prefixes": {"ocat": "https://bsommers.github.io/ontology-catalog/meta#"}
+    },
+    {
+      "id": "information-asset",
+      "tier": 2,
+      "iri": "https://bsommers.github.io/ontology-catalog/tier2/information-asset",
+      "file": "ontologies/tier2/information-asset.ttl",
+      "prefixes": {"ia": "https://bsommers.github.io/ontology-catalog/tier2/information-asset#"},
+      "imports": ["cco", "meta"]
+    },
+    {
+      "id": "software-development",
+      "tier": 2,
+      "iri": "https://bsommers.github.io/ontology-catalog/tier2/software-development",
+      "file": "ontologies/tier2/software-development.ttl",
+      "prefixes": {"sd": "https://bsommers.github.io/ontology-catalog/tier2/software-development#"},
+      "imports": ["information-asset"]
+    },
+    {
+      "id": "game-action",
+      "tier": 3,
+      "iri": "https://bsommers.github.io/ontology-catalog/tier3/game-action",
+      "file": "ontologies/tier3/game/game-action.ttl",
+      "prefixes": {"gact": "https://bsommers.github.io/ontology-catalog/tier3/game-action#"},
+      "imports": ["software-development"],
+      "generated": "ocat generate (from sources/game-factory/action-catalog/actions.json)"
+    },
+    {
+      "id": "game-core",
+      "tier": 3,
+      "iri": "https://bsommers.github.io/ontology-catalog/tier3/game-core",
+      "file": "ontologies/tier3/game/game-core.ttl",
+      "prefixes": {"game": "https://bsommers.github.io/ontology-catalog/tier3/game-core#"},
+      "imports": ["game-action"]
+    },
+    {
+      "id": "game-asset",
+      "tier": 3,
+      "iri": "https://bsommers.github.io/ontology-catalog/tier3/game-asset",
+      "file": "ontologies/tier3/game/game-asset.ttl",
+      "prefixes": {"gasset": "https://bsommers.github.io/ontology-catalog/tier3/game-asset#"},
+      "imports": ["game-core"]
+    },
+    {
+      "id": "game-production",
+      "tier": 3,
+      "iri": "https://bsommers.github.io/ontology-catalog/tier3/game-production",
+      "file": "ontologies/tier3/game/game-production.ttl",
+      "prefixes": {"gprod": "https://bsommers.github.io/ontology-catalog/tier3/game-production#"},
+      "imports": ["game-asset"]
+    },
+    {
+      "id": "game-factory-lines",
+      "tier": 3,
+      "iri": "https://bsommers.github.io/ontology-catalog/tier3/game-factory-lines",
+      "file": "ontologies/tier3/game/game-factory-lines.ttl",
+      "prefixes": {
+        "flx": "https://bsommers.github.io/game-factory-lines/vocab/flx#",
+        "gm": "https://bsommers.github.io/game-factory-lines/vocab/gm#",
+        "gf": "https://bsommers.github.io/game-factory-lines/vocab/gf#",
+        "gp": "https://bsommers.github.io/game-factory-lines/vocab/gp#",
+        "gw": "https://bsommers.github.io/game-factory-lines/vocab/gw#",
+        "fm": "https://bsommers.github.io/game-factory-foreman/vocab/fm#",
+        "aa": "https://bsommers.github.io/game-factory-lines/vocab/aa#",
+        "ab": "https://bsommers.github.io/game-factory-lines/vocab/ab#"
+      },
+      "imports": ["cco", "meta"],
+      "generated": "ocat generate (from sources/game-factory/lines/vocab/*.vocab.json)",
+      "note": "The game-factory-lines vocabulary packs rendered as RDF under their own published IRIs. Their declared BFO placements are kept as annotations; the bridge asserts the alignment."
+    },
+    {
+      "id": "bridge-game-factory-lines",
+      "tier": "bridge",
+      "iri": "https://bsommers.github.io/ontology-catalog/bridge/game-factory-lines",
+      "file": "ontologies/bridges/game-factory-lines-bridge.ttl",
+      "prefixes": {},
+      "imports": ["game-production", "game-factory-lines"],
+      "generated": "ocat generate (from mappings/game-factory-lines.json)"
+    },
+    {
+      "id": "bridge-action-catalog",
+      "tier": "bridge",
+      "iri": "https://bsommers.github.io/ontology-catalog/bridge/action-catalog",
+      "file": "ontologies/bridges/action-catalog-bridge.ttl",
+      "prefixes": {},
+      "imports": ["game-core", "game-factory-lines"],
+      "generated": "ocat generate (action catalog and gm:ActionType, matched by id)"
+    }
+  ]
+}

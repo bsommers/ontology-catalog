@@ -1,0 +1,187 @@
+# Tier 2: information assets. Extends CCO's Information Entity Ontology with the managed,
+# identified, versioned and licensed information that any organization stores: files, assets,
+# libraries, manifests and licenses. Not specific to games.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+
+<https://bsommers.github.io/ontology-catalog/tier2/information-asset> a owl:Ontology ;
+    rdfs:label "information asset ontology"@en ;
+    skos:definition "Managed information: assets, files, content hashes, paths, versions, licenses, libraries and manifests, as extensions of the Common Core Ontologies."@en ;
+    owl:imports <https://www.commoncoreontologies.org/CommonCoreOntologiesMerged> ,
+        <https://bsommers.github.io/ontology-catalog/meta> ;
+    ocat:tier "2" ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
+    owl:versionInfo "0.1.0" .
+
+### Classes
+
+ia:InformationAsset a owl:Class ;
+    rdfs:subClassOf cco:ont00000958 ;
+    rdfs:label "information asset"@en ;
+    skos:definition "An Information Content Entity that some agent manages as having value: it is identified, may be versioned and licensed, and is stored as one or more files."@en ;
+    skos:scopeNote "The asset is the content, not any one copy. Identical bytes on two disks are one asset with two concretizations; the copies are borne by cco:ont00001179 (Digital Storage Device)."@en .
+
+ia:DigitalFile a owl:Class ;
+    rdfs:subClassOf cco:ont00000958 ;
+    rdfs:label "digital file"@en ;
+    skos:definition "An Information Content Entity that is a named sequence of bytes, identified by a content hash and stored at one or more paths."@en ;
+    skos:scopeNote "Two files with the same content hash are the same file content, whatever their paths."@en .
+
+ia:AudioContent a owl:Class ;
+    rdfs:subClassOf cco:ont00002001 ;
+    rdfs:label "audio content"@en ;
+    skos:definition "A Media Content Entity presented as sound in a canonical audio format such as WAV, OGG or MP3."@en ;
+    skos:scopeNote "CCO defines Image and Video media content but no audio counterpart."@en .
+
+ia:ThreeDModelContent a owl:Class ;
+    rdfs:subClassOf cco:ont00002001 ;
+    rdfs:label "3D model content"@en ;
+    skos:definition "A Media Content Entity that gives the geometry of a three-dimensional shape, and optionally its materials, rig and animation, in a canonical format such as glTF, OBJ or STL."@en .
+
+ia:AssetDescriptor a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "asset descriptor"@en ;
+    skos:definition "A Descriptive Information Content Entity that describes one information asset: its identifier, type, version, license, author, files with their hashes, and dependencies."@en ;
+    skos:example "An asset.json file in a game-factory asset library."@en .
+
+ia:Manifest a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "manifest"@en ;
+    skos:definition "A Descriptive Information Content Entity that lists the members of a collection of information assets, with enough detail to find and check each one."@en .
+
+ia:LockManifest a owl:Class ;
+    rdfs:subClassOf ia:Manifest ;
+    rdfs:label "lock manifest"@en ;
+    skos:definition "A Manifest that records the exact versions and content hashes of the assets installed in a project, so that a later install yields the same bytes."@en ;
+    skos:example "assets.lock.json, uv.lock, package-lock.json."@en .
+
+ia:AssetLibrary a owl:Class ;
+    rdfs:subClassOf cco:ont00000958 ;
+    rdfs:label "asset library"@en ;
+    skos:definition "An Information Content Entity whose parts are information assets, their descriptors and a manifest, published together for reuse."@en .
+
+ia:License a owl:Class ;
+    rdfs:subClassOf cco:ont00000751 ;
+    rdfs:label "license"@en ;
+    skos:definition "An Action Permission that permits copying, changing or distributing some information asset, under stated conditions."@en .
+
+ia:LicenseIdentifier a owl:Class ;
+    rdfs:subClassOf cco:ont00000077 ;
+    rdfs:label "license identifier"@en ;
+    skos:definition "A Code Identifier that designates a license, such as an SPDX expression."@en ;
+    skos:example "CC0-1.0, Apache-2.0, CC-BY-4.0."@en .
+
+ia:ContentHash a owl:Class ;
+    rdfs:subClassOf cco:ont00000077 ;
+    rdfs:label "content hash"@en ;
+    skos:definition "A Code Identifier computed from the bytes of a digital file by a named hash algorithm, so that any change to the bytes changes the identifier."@en .
+
+ia:FilePath a owl:Class ;
+    rdfs:subClassOf cco:ont00000649 ;
+    rdfs:label "file path"@en ;
+    skos:definition "A Non-Name Identifier that designates a location of a digital file within a file system or repository."@en .
+
+ia:VersionIdentifier a owl:Class ;
+    rdfs:subClassOf cco:ont00000649 ;
+    rdfs:label "version identifier"@en ;
+    skos:definition "A Non-Name Identifier that designates one version of an information asset among its versions, such as a semantic version string."@en .
+
+ia:AssetIdentifier a owl:Class ;
+    rdfs:subClassOf cco:ont00000649 ;
+    rdfs:label "asset identifier"@en ;
+    skos:definition "A Non-Name Identifier that designates an information asset within a library or registry."@en .
+
+### Object properties
+
+ia:hasPart a owl:ObjectProperty , owl:TransitiveProperty ;
+    rdfs:label "has asset part"@en ;
+    skos:definition "x has asset part y iff y is an information content entity that is included in x as one of its components."@en ;
+    rdfs:domain cco:ont00000958 ;
+    rdfs:range cco:ont00000958 .
+
+ia:hasFile a owl:ObjectProperty ;
+    rdfs:label "has file"@en ;
+    skos:definition "x has file y iff the information asset x is stored as the digital file y, alone or with other files."@en ;
+    rdfs:domain ia:InformationAsset ;
+    rdfs:range ia:DigitalFile .
+
+ia:hasContentHash a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001879 ;
+    rdfs:label "has content hash"@en ;
+    skos:definition "x has content hash y iff y is a content hash computed from the bytes of x."@en ;
+    rdfs:domain ia:DigitalFile ;
+    rdfs:range ia:ContentHash .
+
+ia:hasPath a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001879 ;
+    rdfs:label "has path"@en ;
+    skos:definition "x has path y iff y is a file path at which x is stored."@en ;
+    rdfs:domain cco:ont00000958 ;
+    rdfs:range ia:FilePath .
+
+ia:hasVersion a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001879 ;
+    rdfs:label "has version"@en ;
+    rdfs:domain cco:ont00000958 ;
+    rdfs:range ia:VersionIdentifier ;
+    skos:definition "x has version y iff y designates which version of its asset x is."@en .
+
+ia:hasLicense a owl:ObjectProperty ;
+    rdfs:label "has license"@en ;
+    skos:definition "x has license y iff y is a license that permits uses of the information asset x."@en ;
+    rdfs:domain ia:InformationAsset ;
+    rdfs:range ia:License .
+
+ia:describesAsset a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001982 ;
+    rdfs:label "describes asset"@en ;
+    skos:definition "x describes asset y iff x is an asset descriptor whose entries are about the information asset y."@en ;
+    rdfs:domain ia:AssetDescriptor ;
+    rdfs:range ia:InformationAsset .
+
+ia:dependsOnAsset a owl:ObjectProperty ;
+    rdfs:label "depends on asset"@en ;
+    skos:definition "x depends on asset y iff x cannot be used as intended unless y is also present."@en ;
+    rdfs:domain ia:InformationAsset ;
+    rdfs:range ia:InformationAsset .
+
+ia:listsAsset a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001982 ;
+    rdfs:label "lists asset"@en ;
+    skos:definition "x lists asset y iff x is a manifest with an entry for the information asset y."@en ;
+    rdfs:domain ia:Manifest ;
+    rdfs:range ia:InformationAsset .
+
+### Datatype properties
+
+ia:identifierText a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "identifier text"@en ;
+    skos:definition "The character string of a designative information content entity."@en ;
+    skos:scopeNote "CCO's has text value (cco:ont00001765) applies to information bearing entities, so it does not fit an identifier that is itself content."@en ;
+    rdfs:domain cco:ont00000686 ;
+    rdfs:range xsd:string .
+
+ia:hashAlgorithm a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "hash algorithm"@en ;
+    skos:definition "The name of the algorithm that computed a content hash, such as sha256."@en ;
+    rdfs:domain ia:ContentHash ;
+    rdfs:range xsd:string .
+
+ia:mediaType a owl:DatatypeProperty ;
+    rdfs:label "media type"@en ;
+    skos:definition "The IANA media type of a digital file, such as model/gltf-binary or audio/wav."@en ;
+    rdfs:domain ia:DigitalFile ;
+    rdfs:range xsd:string .
+
+ia:byteSize a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "byte size"@en ;
+    skos:definition "The length of a digital file in bytes."@en ;
+    rdfs:domain ia:DigitalFile ;
+    rdfs:range xsd:nonNegativeInteger .

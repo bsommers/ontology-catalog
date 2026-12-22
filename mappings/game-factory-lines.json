@@ -1,0 +1,535 @@
+{
+  "version": 1,
+  "description": "How the game-factory-lines vocabulary packs align with this catalog. `ocat generate` turns this into ontologies/bridges/game-factory-lines-bridge.ttl and checks each source class's declared BFO parent against the target's.",
+  "relations": {
+    "equivalentClass": "the source and target classes have the same instances",
+    "subClassOf": "every instance of the source class is an instance of the target",
+    "equivalentProperty": "the source and target properties relate the same pairs",
+    "subPropertyOf": "every pair the source property relates, the target relates",
+    "unaligned": "no logical axiom; the note says why and what to use instead"
+  },
+  "classes": [
+    {
+      "term": "flx:Factory",
+      "rel": "equivalentClass",
+      "target": "gprod:GameFactory",
+      "note": "Declared an independent continuant (close to cco:Facility). Everything a factory has (lines, stations, bindings, edges) is a plan its runs follow, so the catalog makes it a pipeline definition."
+    },
+    {
+      "term": "flx:Line",
+      "rel": "equivalentClass",
+      "target": "gprod:ProductionLine",
+      "note": "Declared a BFO object aggregate, whose members must be material objects; stations are not. A line is part of the factory plan."
+    },
+    {
+      "term": "flx:Station",
+      "rel": "equivalentClass",
+      "target": "gprod:Station",
+      "note": "Declared a BFO function, which needs a material bearer. A station prescribes a step and is bound to software, so it is prescriptive information."
+    },
+    {
+      "term": "flx:Machine",
+      "rel": "equivalentClass",
+      "target": "gprod:Machinery",
+      "note": "Declared an independent continuant (close to cco:Artifact). Machines bound to stations are software, and the foreman pack widens the term to repositories and products, so the catalog makes it a union of production tools, repositories, games and releases."
+    },
+    {
+      "term": "flx:Port",
+      "rel": "equivalentClass",
+      "target": "gprod:Port",
+      "note": "Declared a specifically dependent continuant of its station; a station is information, which cannot bear one. A port is part of the station's interface."
+    },
+    {
+      "term": "flx:Artifact",
+      "rel": "equivalentClass",
+      "target": "gprod:ProductionArtifact"
+    },
+    {
+      "term": "flx:Run",
+      "rel": "equivalentClass",
+      "target": "gprod:ProductionRun"
+    },
+    {
+      "term": "flx:Actor",
+      "rel": "subClassOf",
+      "target": "gprod:ProductionActor",
+      "note": "Declared an independent continuant, but actor kinds include AI agents, IDEs, CI and services, which are software. The catalog's production actor is a union of persons, organizations, software and computers."
+    },
+    {
+      "term": "flx:Event",
+      "rel": "equivalentClass",
+      "target": "gprod:ProductionEventReport"
+    },
+    {
+      "term": "flx:Record",
+      "rel": "equivalentClass",
+      "target": "gprod:RegisterRecord"
+    },
+    {
+      "term": "flx:ExecutionState",
+      "rel": "equivalentClass",
+      "target": "gprod:ExecutionStatusValue",
+      "note": "Declared a BFO quality of a station execution; qualities inhere in independent continuants, not processes. The state is recorded as information about the execution."
+    },
+    {
+      "term": "fm:Operation",
+      "rel": "equivalentClass",
+      "target": "gprod:OperationRecord"
+    },
+    {
+      "term": "fm:Pitfall",
+      "rel": "equivalentClass",
+      "target": "gprod:PitfallRecord"
+    },
+    {
+      "term": "fm:Learning",
+      "rel": "equivalentClass",
+      "target": "gprod:LearningRecord"
+    },
+    {
+      "term": "fm:Improvement",
+      "rel": "equivalentClass",
+      "target": "gprod:ImprovementRecord"
+    },
+    {
+      "term": "fm:Decision",
+      "rel": "equivalentClass",
+      "target": "gprod:DecisionRecord"
+    },
+    {
+      "term": "fm:Incident",
+      "rel": "equivalentClass",
+      "target": "gprod:IncidentRecord"
+    },
+    {
+      "term": "fm:Metric",
+      "rel": "equivalentClass",
+      "target": "gprod:MetricRecord"
+    },
+    {
+      "term": "fm:Review",
+      "rel": "equivalentClass",
+      "target": "gprod:ReviewRecord"
+    },
+    {
+      "term": "fm:Machinery",
+      "rel": "equivalentClass",
+      "target": "gprod:Machinery"
+    },
+    {
+      "term": "gf:Capability",
+      "rel": "equivalentClass",
+      "target": "gprod:FactoryCapability"
+    },
+    {
+      "term": "gf:Skill",
+      "rel": "equivalentClass",
+      "target": "gprod:AgentSkill"
+    },
+    {
+      "term": "gf:Kit",
+      "rel": "equivalentClass",
+      "target": "gprod:CodeKit"
+    },
+    {
+      "term": "gf:SwarmAgent",
+      "rel": "equivalentClass",
+      "target": "gprod:SwarmAgent"
+    },
+    {
+      "term": "gp:Stage",
+      "rel": "equivalentClass",
+      "target": "gprod:PipelineStage"
+    },
+    {
+      "term": "gp:Provider",
+      "rel": "equivalentClass",
+      "target": "gprod:GenerationProvider"
+    },
+    {
+      "term": "ab:Provider",
+      "rel": "subClassOf",
+      "target": "gprod:GenerationProvider"
+    },
+    {
+      "term": "ab:Asset",
+      "rel": "subClassOf",
+      "target": "gasset:AudioAsset"
+    },
+    {
+      "term": "aa:Track",
+      "rel": "subClassOf",
+      "target": "gasset:MusicTrack"
+    },
+    {
+      "term": "gw:Service",
+      "rel": "equivalentClass",
+      "target": "gprod:GatewayService"
+    },
+    {
+      "term": "gw:Route",
+      "rel": "subClassOf",
+      "target": "gprod:GatewayRoute",
+      "note": "The pack also makes a route a machine (gw:Route under flx:Machine); a route is configuration, not a tool. The two placements are compatible, but the catalog would drop the machine one."
+    },
+    {
+      "term": "gw:Policy",
+      "rel": "equivalentClass",
+      "target": "gprod:ProductionPolicy"
+    },
+    {
+      "term": "gw:Job",
+      "rel": "equivalentClass",
+      "target": "gprod:GatewayJob"
+    },
+    {
+      "term": "gw:Approval",
+      "rel": "equivalentClass",
+      "target": "gprod:Approval"
+    },
+    {
+      "term": "gm:Game",
+      "rel": "equivalentClass",
+      "target": "game:GameDesign"
+    },
+    {
+      "term": "gm:Mode",
+      "rel": "equivalentClass",
+      "target": "game:GameMode"
+    },
+    {
+      "term": "gm:Level",
+      "rel": "equivalentClass",
+      "target": "game:Level"
+    },
+    {
+      "term": "gm:Entity",
+      "rel": "equivalentClass",
+      "target": "game:GameEntity",
+      "note": "Declared an independent continuant. In-game entities are not material; the catalog models them as parts of the game design that prescribe game state."
+    },
+    {
+      "term": "gm:Character",
+      "rel": "equivalentClass",
+      "target": "game:Character"
+    },
+    {
+      "term": "gm:PlayerCharacter",
+      "rel": "equivalentClass",
+      "target": "game:PlayerCharacter"
+    },
+    {
+      "term": "gm:NPC",
+      "rel": "equivalentClass",
+      "target": "game:NonPlayerCharacter"
+    },
+    {
+      "term": "gm:Enemy",
+      "rel": "equivalentClass",
+      "target": "game:Enemy"
+    },
+    {
+      "term": "gm:Boss",
+      "rel": "equivalentClass",
+      "target": "game:Boss"
+    },
+    {
+      "term": "gm:Item",
+      "rel": "equivalentClass",
+      "target": "game:Item"
+    },
+    {
+      "term": "gm:Hazard",
+      "rel": "equivalentClass",
+      "target": "game:Hazard"
+    },
+    {
+      "term": "gm:Prop",
+      "rel": "equivalentClass",
+      "target": "game:Prop"
+    },
+    {
+      "term": "gm:Projectile",
+      "rel": "equivalentClass",
+      "target": "game:Projectile"
+    },
+    {
+      "term": "gm:Ability",
+      "rel": "equivalentClass",
+      "target": "game:Ability",
+      "note": "Declared a BFO realizable entity, which needs a material bearer. An in-game ability is part of the design."
+    },
+    {
+      "term": "gm:Resource",
+      "rel": "equivalentClass",
+      "target": "game:GameResource",
+      "note": "Declared a BFO quality. Health or ammunition in a game is a quantity in game state that the design prescribes, not a quality of a material thing."
+    },
+    {
+      "term": "gm:Rule",
+      "rel": "equivalentClass",
+      "target": "game:GameRule"
+    },
+    {
+      "term": "gm:Objective",
+      "rel": "equivalentClass",
+      "target": "game:GameObjective"
+    },
+    {
+      "term": "gm:Action",
+      "rel": "unaligned",
+      "closeMatch": "game:GameplayEventRecord",
+      "note": "Declared a BFO process. In-game happenings are not real processes; what exists is the game execution and records of it. Type the happening with a gm:ActionType concept on a game:GameplayEventRecord."
+    },
+    {
+      "term": "gm:Effect",
+      "rel": "unaligned",
+      "closeMatch": "game:StatusCondition",
+      "note": "Declared a BFO process. Use game:hasEffectType with a gm:EffectType concept, and game:StatusCondition for timed effects."
+    },
+    {
+      "term": "gm:Outcome",
+      "rel": "unaligned",
+      "closeMatch": "game:GameplayRecord",
+      "note": "Declared a BFO occurrent. An outcome is stated by a gameplay record of the session (use gprod:hasStatus or game:eventType with a concept)."
+    },
+    {
+      "term": "gm:GameplayEvent",
+      "rel": "unaligned",
+      "closeMatch": "game:GameplayEventRecord",
+      "note": "Declared a BFO process. The catalog records the happening as a game:GameplayEventRecord with game:eventType from gm:GameplayEventType."
+    },
+    {
+      "term": "fm:OperationalRecord",
+      "rel": "equivalentClass",
+      "target": "gprod:RegisterRecord",
+      "note": "The abstract parent of the eight foreman record types; it adds nothing to flx:Record."
+    },
+    {
+      "term": "fm:PersonaRole",
+      "rel": "equivalentClass",
+      "target": "gprod:PersonaRole"
+    },
+    {
+      "term": "fm:Repo",
+      "rel": "subClassOf",
+      "target": "sd:SoftwareRepository"
+    },
+    {
+      "term": "fm:Tool",
+      "rel": "subClassOf",
+      "target": "gprod:ProductionTool"
+    },
+    {
+      "term": "fm:Service",
+      "rel": "subClassOf",
+      "target": "gprod:ProductionTool"
+    },
+    {
+      "term": "fm:Product",
+      "rel": "subClassOf",
+      "target": "gprod:Machinery",
+      "note": "A game or other deliverable; instance data types it as game:VideoGame or sd:SoftwareRelease."
+    },
+    {
+      "term": "fm:Register",
+      "rel": "equivalentClass",
+      "target": "gprod:Register"
+    }
+  ],
+  "properties": [
+    {
+      "term": "flx:hasLine",
+      "rel": "equivalentProperty",
+      "target": "gprod:hasLine"
+    },
+    {
+      "term": "flx:hasStation",
+      "rel": "equivalentProperty",
+      "target": "gprod:hasStation"
+    },
+    {
+      "term": "flx:boundTo",
+      "rel": "equivalentProperty",
+      "target": "gprod:boundTo"
+    },
+    {
+      "term": "flx:hasPort",
+      "rel": "equivalentProperty",
+      "target": "gprod:hasPort"
+    },
+    {
+      "term": "flx:produces",
+      "rel": "equivalentProperty",
+      "target": "gprod:stationOutputs"
+    },
+    {
+      "term": "flx:inRun",
+      "rel": "equivalentProperty",
+      "target": "gprod:reportInRun"
+    },
+    {
+      "term": "flx:atStation",
+      "rel": "equivalentProperty",
+      "target": "gprod:reportAtStation"
+    },
+    {
+      "term": "flx:performedBy",
+      "rel": "subPropertyOf",
+      "target": "gprod:reportedBy"
+    },
+    {
+      "term": "flx:reportsOn",
+      "rel": "equivalentProperty",
+      "target": "gprod:reportsOn"
+    },
+    {
+      "term": "flx:inState",
+      "rel": "unaligned",
+      "closeMatch": "gprod:hasStatus",
+      "note": "Declared from a station to a state. A station is a plan step and has no state; its executions do. Put gprod:hasStatus on the production event report that states it."
+    },
+    {
+      "term": "flx:precedes",
+      "rel": "equivalentProperty",
+      "target": "gprod:precedesStation"
+    },
+    {
+      "term": "flx:recordAbout",
+      "rel": "equivalentProperty",
+      "target": "gprod:recordAbout"
+    },
+    {
+      "term": "gf:riskClass",
+      "rel": "equivalentProperty",
+      "target": "gprod:riskClass"
+    },
+    {
+      "term": "gm:hasAbility",
+      "rel": "equivalentProperty",
+      "target": "game:hasAbility"
+    },
+    {
+      "term": "gm:realizesAction",
+      "rel": "subPropertyOf",
+      "target": "game:abilityOfType",
+      "note": "Its declared range is gm:Action, but its description and use take a gm:ActionType concept."
+    },
+    {
+      "term": "gm:hasEffect",
+      "rel": "subPropertyOf",
+      "target": "game:hasEffectType"
+    },
+    {
+      "term": "gm:counteredBy",
+      "rel": "equivalentProperty",
+      "target": "game:counteredBy"
+    },
+    {
+      "term": "gm:consumes",
+      "rel": "equivalentProperty",
+      "target": "game:consumesResource"
+    },
+    {
+      "term": "gm:holdsResource",
+      "rel": "equivalentProperty",
+      "target": "game:holdsResource"
+    },
+    {
+      "term": "gm:pursues",
+      "rel": "equivalentProperty",
+      "target": "game:pursues"
+    },
+    {
+      "term": "gm:implementedBy",
+      "rel": "subPropertyOf",
+      "target": "gact:implementedByModule"
+    },
+    {
+      "term": "fm:affects",
+      "rel": "subPropertyOf",
+      "target": "gprod:recordAbout"
+    },
+    {
+      "term": "fm:supersedes",
+      "rel": "equivalentProperty",
+      "target": "gprod:supersedesRecord"
+    },
+    {
+      "term": "fm:causedBy",
+      "rel": "equivalentProperty",
+      "target": "gprod:citesCause",
+      "note": "Records do not cause each other; the record cites the record of the cause."
+    },
+    {
+      "term": "fm:fixes",
+      "rel": "equivalentProperty",
+      "target": "gprod:resolvesRecord"
+    },
+    {
+      "term": "fm:ownedBy",
+      "rel": "equivalentProperty",
+      "target": "gprod:accountableRole"
+    },
+    {
+      "term": "fm:writes",
+      "rel": "unaligned",
+      "closeMatch": "gprod:reportedBy",
+      "note": "Relates a persona to the record types it is expected to write, a statement about classes; the catalog records who wrote each record instead."
+    },
+    {
+      "term": "fm:detectedBy",
+      "rel": "equivalentProperty",
+      "target": "gprod:detectionMethod",
+      "note": "Declared range is a generically dependent continuant; the values are fm:Detection concepts."
+    }
+  ],
+  "schemeMembersTyped": [
+    {
+      "scheme": "flx:StationState",
+      "type": "gprod:ExecutionStatusValue"
+    },
+    {
+      "scheme": "gf:PrimitiveModule",
+      "exactMatchPattern": "gact:module.{id}"
+    }
+  ],
+  "schemeUsage": [
+    {
+      "scheme": "gm:Genre",
+      "property": "game:hasGenre"
+    },
+    {
+      "scheme": "gm:GameplayEventType",
+      "property": "game:eventType"
+    },
+    {
+      "scheme": "gm:EffectType",
+      "property": "game:hasEffectType"
+    },
+    {
+      "scheme": "gf:RiskClass",
+      "property": "gprod:riskClass"
+    },
+    {
+      "scheme": "flx:StationState",
+      "property": "gprod:hasStatus"
+    },
+    {
+      "scheme": "flx:RecordStatus",
+      "property": "gprod:hasStatus"
+    },
+    {
+      "scheme": "fm:Status",
+      "property": "gprod:hasStatus"
+    },
+    {
+      "scheme": "fm:Severity",
+      "property": "gprod:severity"
+    },
+    {
+      "scheme": "fm:Detection",
+      "property": "gprod:detectionMethod"
+    }
+  ]
+}

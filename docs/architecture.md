@@ -1,0 +1,73 @@
+# Architecture
+
+The catalog is Turtle files plus a small Python tool, `ocat` (`src/ontology_catalog/`), that
+generates some modules from game-factory sources and checks all of them.
+
+## Data flow
+
+```mermaid
+flowchart LR
+  subgraph game-factory checkouts
+    ac[game-factory-action-catalog<br/>actions.json, kinds.json, examples]
+    gl[game-factory-lines<br/>vocab/*.vocab.json, flx.context.jsonld]
+  end
+  ac -- ocat import-game-factory --> snap[sources/game-factory/<br/>+ sources.lock.json]
+  gl -- ocat import-game-factory --> snap
+  snap -- ocat generate --> gen[game-action.ttl<br/>game-factory-lines.ttl<br/>examples/tier4/*.ttl]
+  map[mappings/game-factory-lines.json] -- ocat generate --> br[bridges/*.ttl<br/>alignment report]
+  snap --> br
+  hand[hand-written modules<br/>tier2, game-core, game-asset, game-production] --> br
+  gen & br & hand -- ocat check / reason / pytest --> ok((findings))
+```
+
+Generation reads only the snapshot, never the live checkouts, so it is repeatable and
+`ocat generate --check` can say whether committed files are current. The lock file records, for each
+input, the repository commit, branch, whether the file is tracked and whether it had local changes.
+
+## Modules (`src/ontology_catalog/`)
+
+| File | Responsibility |
+|---|---|
+| `catalog.py` | Reads `catalog.json`: modules, tiers, prefixes, import closure (cycles are an error), which module owns an IRI, loading a closure into one graph. |
+| `turtle.py` | Deterministic Turtle writer: sorted, declares only the prefixes used, so generated files diff cleanly. |
+| `sources.py` | Snapshots the inputs and verifies them against the lock. |
+| `generate.py` | Builds the generated modules, the bridges, the Protégé catalog and the alignment report. Refuses to run if a pack's namespace differs from `catalog.json`. |
+| `convert.py` | Converts game-factory/ontology@1 JSON to tier 4 Turtle, with the same rules as game-factory's own validator. |
+| `checks.py` | The structural checks and SHACL validation. |
+| `reason.py` | Merges the catalog to RDF/XML and runs HermiT through owlready2. |
+| `cli.py` | The `ocat` command. |
+
+## Checks
+
+| Check | Fails when |
+|---|---|
+| parse | a module is missing or is not valid Turtle |
+| header | the `owl:Ontology` IRI, `owl:imports` or `ocat:tier` disagree with `catalog.json` |
+| tiers | a module uses a term from a module it does not import, or from a higher tier |
+| declared | a term in a known namespace is used but declared nowhere (a mistyped CCO number) |
+| documented | a catalog class or property lacks exactly one English label and definition |
+| grounded | a tier 2 or 3 class does not reach `bfo:entity` |
+| generated | the snapshot changed or a generated file is stale |
+| shacl | an example in `examples/tier4/` violates `shapes/game.shacl.ttl` |
+
+`ocat reason` adds what only a reasoner sees: inconsistency and unsatisfiable classes, almost always
+a placement that breaks a BFO or CCO disjointness.
+
+### SHACL and inference
+
+The shapes need the superclasses of each node's stated types (a `game:Boss` is a `game:Character`).
+pyshacl's built-in RDFS inference provides this but recomputes the closure of all of CCO on every
+call (about 80 s). `checks.rdfs_entail` adds the same triples directly (about 1 s): super-properties
+of each statement and the superclasses of each stated type, including types the ontology states for
+nodes the data mentions, such as catalog action types.
+
+It deliberately does **not** infer types from `rdfs:domain` or `rdfs:range`. Under RDFS,
+`game:canPerform`'s range would make any value an action type, and the `sh:class` check that exists
+to catch a wrong value could never fail. `tests/test_shacl.py` covers this case.
+
+## Tests
+
+`uv run pytest` runs everything; `-m "not reasoner"` skips the HermiT tests, which need Java.
+Negative tests copy the catalog to a temporary directory and break one thing (an import cycle, a
+wrong pack namespace, an unknown mapping term, a descriptive/prescriptive clash) to show each check
+fires.

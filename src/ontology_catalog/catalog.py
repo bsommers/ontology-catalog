@@ -1,0 +1,139 @@
+"""The module registry (catalog.json): files, IRIs, tiers, prefixes and import closures."""
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass, field
+from functools import cached_property
+from pathlib import Path
+
+from rdflib import Graph
+
+STANDARD_PREFIXES = {
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
+    "dcterms": "http://purl.org/dc/terms/",
+    "prov": "http://www.w3.org/ns/prov#",
+    "sh": "http://www.w3.org/ns/shacl#",
+}
+
+TIER_RANK = {"1": 1, "2": 2, "3": 3, "4": 4}
+
+
+class CatalogError(Exception):
+    pass
+
+
+def find_root(start: Path | None = None) -> Path:
+    """The repository root: OCAT_ROOT, else the nearest directory upward holding catalog.json."""
+    env = os.environ.get("OCAT_ROOT")
+    if env:
+        return Path(env).resolve()
+    for d in [(start or Path.cwd()).resolve(), *(start or Path.cwd()).resolve().parents]:
+        if (d / "catalog.json").is_file():
+            return d
+    here = Path(__file__).resolve().parents[2]
+    if (here / "catalog.json").is_file():
+        return here
+    raise CatalogError("no catalog.json found here or above; run from the repository or set OCAT_ROOT")
+
+
+@dataclass(frozen=True)
+class Module:
+    id: str
+    tier: str
+    iri: str
+    file: str
+    prefixes: dict[str, str] = field(default_factory=dict)
+    imports: tuple[str, ...] = ()
+    vendored: bool = False
+    load: bool = True
+    generated: str | None = None
+
+    @property
+    def rank(self) -> int | None:
+        return TIER_RANK.get(self.tier)
+
+
+class Catalog:
+    def __init__(self, root: Path | None = None):
+        self.root = root or find_root()
+        data = json.loads((self.root / "catalog.json").read_text())
+        self.base: str = data["base"]
+        self.modules: dict[str, Module] = {}
+        for m in data["modules"]:
+            mod = Module(
+                id=m["id"], tier=str(m["tier"]), iri=m["iri"], file=m["file"],
+                prefixes=m.get("prefixes", {}), imports=tuple(m.get("imports", [])),
+                vendored=m.get("vendored", False), load=m.get("load", True),
+                generated=m.get("generated"),
+            )
+            if mod.id in self.modules:
+                raise CatalogError(f"duplicate module id {mod.id}")
+            self.modules[mod.id] = mod
+        for mod in self.modules.values():
+            for dep in mod.imports:
+                if dep not in self.modules:
+                    raise CatalogError(f"{mod.id} imports unknown module {dep}")
+
+    def path(self, mod: Module | str) -> Path:
+        m = self.modules[mod] if isinstance(mod, str) else mod
+        return self.root / m.file
+
+    def closure(self, module_id: str) -> list[str]:
+        """Module ids in the import closure of module_id, itself included, dependencies first."""
+        seen: list[str] = []
+
+        def visit(mid: str, stack: tuple[str, ...]) -> None:
+            if mid in stack:
+                raise CatalogError("import cycle: " + " -> ".join((*stack, mid)))
+            if mid in seen:
+                return
+            for dep in self.modules[mid].imports:
+                visit(dep, (*stack, mid))
+            seen.append(mid)
+
+        visit(module_id, ())
+        return seen
+
+    @cached_property
+    def prefixes(self) -> dict[str, str]:
+        out = dict(STANDARD_PREFIXES)
+        for mod in self.modules.values():
+            out.update(mod.prefixes)
+        return out
+
+    def namespace_owner(self, iri: str) -> Module | None:
+        """The module whose declared prefix namespace contains iri (longest match)."""
+        best: tuple[int, Module] | None = None
+        for mod in self.modules.values():
+            for ns in mod.prefixes.values():
+                if iri.startswith(ns) and (best is None or len(ns) > best[0]):
+                    best = (len(ns), mod)
+        if best and best[1].id == "bfo" and not iri.startswith(best[1].prefixes["obo"] + "BFO_"):
+            return None
+        return best[1] if best else None
+
+    def expand(self, curie: str) -> str:
+        if curie.startswith("<") and curie.endswith(">"):
+            return curie[1:-1]
+        prefix, _, local = curie.partition(":")
+        if prefix not in self.prefixes:
+            raise CatalogError(f"unknown prefix in {curie!r}")
+        return self.prefixes[prefix] + local
+
+    def load(self, module_ids: list[str] | None = None) -> Graph:
+        """One graph holding the given modules (default: all loadable modules)."""
+        g = Graph()
+        ids = module_ids if module_ids is not None else list(self.modules)
+        for mid in ids:
+            mod = self.modules[mid]
+            if not mod.load:
+                continue
+            g.parse(self.path(mod), format="turtle")
+        for p, ns in self.prefixes.items():
+            g.bind(p, ns, override=True)
+        return g
