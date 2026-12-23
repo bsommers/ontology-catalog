@@ -40,6 +40,15 @@ def parse_modules(cat: Catalog) -> tuple[dict[str, Graph], list[Finding]]:
             findings.append(Finding("parse", mod.file, f"{type(exc).__name__}: {exc}"))
             continue
         graphs[mod.id] = g
+    for rel in cat.shape_files:
+        path = cat.root / rel
+        if not path.is_file():
+            findings.append(Finding("parse", rel, "file missing"))
+            continue
+        try:
+            Graph().parse(path, format="turtle")
+        except Exception as exc:
+            findings.append(Finding("parse", rel, f"{type(exc).__name__}: {exc}"))
     return graphs, findings
 
 
@@ -231,13 +240,21 @@ def rdfs_entail(data: Graph, ont: Graph) -> Graph:
     return out
 
 
-def shacl_validate(cat: Catalog, data: Graph, ontology: Graph | None = None) -> tuple[bool, str]:
+def shacl_report(cat: Catalog, data: Graph, ontology: Graph | None = None) -> tuple[bool, Graph, str]:
+    """Validate data against every shapes file the catalog declares: conforms, results graph, text."""
     from pyshacl import validate
-    shapes = Graph().parse(cat.root / "shapes/game.shacl.ttl", format="turtle")
+    shapes = Graph()
+    for rel in cat.shape_files:
+        shapes.parse(cat.root / rel, format="turtle")
     ont = ontology if ontology is not None else cat.load()
-    conforms, _, text = validate(rdfs_entail(data, ont), shacl_graph=shapes, ont_graph=ont,
-                                 inference="none", advanced=True, allow_warnings=True)
-    return bool(conforms), text
+    conforms, results, text = validate(rdfs_entail(data, ont), shacl_graph=shapes, ont_graph=ont,
+                                       inference="none", advanced=True, allow_warnings=True)
+    return bool(conforms), results, text
+
+
+def shacl_validate(cat: Catalog, data: Graph, ontology: Graph | None = None) -> tuple[bool, str]:
+    conforms, _, text = shacl_report(cat, data, ontology)
+    return conforms, text
 
 
 def check_examples(cat: Catalog, merged: Graph) -> list[Finding]:

@@ -52,6 +52,7 @@ class Module:
     vendored: bool = False
     load: bool = True
     generated: str | None = None
+    shapes: tuple[str, ...] = ()
 
     @property
     def rank(self) -> int | None:
@@ -69,7 +70,7 @@ class Catalog:
                 id=m["id"], tier=str(m["tier"]), iri=m["iri"], file=m["file"],
                 prefixes=m.get("prefixes", {}), imports=tuple(m.get("imports", [])),
                 vendored=m.get("vendored", False), load=m.get("load", True),
-                generated=m.get("generated"),
+                generated=m.get("generated"), shapes=tuple(m.get("shapes", [])),
             )
             if mod.id in self.modules:
                 raise CatalogError(f"duplicate module id {mod.id}")
@@ -82,6 +83,11 @@ class Catalog:
     def path(self, mod: Module | str) -> Path:
         m = self.modules[mod] if isinstance(mod, str) else mod
         return self.root / m.file
+
+    @property
+    def shape_files(self) -> list[str]:
+        """Repository-relative SHACL files the modules declare, in catalog order, without repeats."""
+        return list(dict.fromkeys(f for m in self.modules.values() for f in m.shapes))
 
     def closure(self, module_id: str) -> list[str]:
         """Module ids in the import closure of module_id, itself included, dependencies first."""

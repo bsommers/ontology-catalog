@@ -82,7 +82,8 @@
       "iri": "https://bsommers.github.io/ontology-catalog/tier3/game-production",
       "file": "ontologies/tier3/game/game-production.ttl",
       "prefixes": {"gprod": "https://bsommers.github.io/ontology-catalog/tier3/game-production#"},
-      "imports": ["game-asset"]
+      "imports": ["game-asset"],
+      "shapes": ["shapes/game.shacl.ttl"]
     },
     {
       "id": "game-factory-lines",

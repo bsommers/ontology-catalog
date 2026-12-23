@@ -116,7 +116,8 @@ def build_site(cat: Catalog, out: Path) -> list[str]:
         put(f"{rel}.ttl", text)
         put(f"{rel}.html", module_page(cat, mod, Graph().parse(data=text, format="turtle")))
     put("index.html", index_page(cat, published))
-    put("shapes/game.shacl.ttl", (cat.root / "shapes/game.shacl.ttl").read_text())
+    for rel in cat.shape_files:
+        put(rel, (cat.root / rel).read_text())
     put("reports/game-factory-alignment.md", (cat.root / "docs/reports/game-factory-alignment.md").read_text())
     put(".nojekyll", "")
     return written
