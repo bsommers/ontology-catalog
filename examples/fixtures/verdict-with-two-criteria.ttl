@@ -1,0 +1,12 @@
+# breaks: VerdictCriterion
+# A verdict against two criteria at once.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:criterion a assess:Criterion .
+ex:verdict a assess:Verdict ;
+    assess:hasSubject ex:thing ;
+    assess:againstCriterion ex:criterion , ex:other ;
+    assess:hasValue assess:inconclusive .
+ex:other a assess:Criterion .

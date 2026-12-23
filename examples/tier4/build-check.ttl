@@ -1,0 +1,48 @@
+# Invented example: the checks on one game build, by a smoke test and by a person.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/build-check/> .
+
+ex:build a sd:BuildProduct ; rdfs:label "example game web build" .
+ex:reviewer a cco:ont00001262 ; rdfs:label "example reviewer" .
+ex:smoke-test a sd:Software ; rdfs:label "example smoke test" .
+
+ex:release-checks a assess:CriterionSet ;
+    rdfs:label "release checks" ;
+    ia:hasPart ex:starts , ex:controls-respond , ex:runs-on-phone .
+ex:starts a assess:Criterion ; rdfs:label "the build starts without errors" .
+ex:controls-respond a assess:Criterion ; rdfs:label "every control responds" .
+ex:runs-on-phone a assess:Criterion ; rdfs:label "the build runs on a phone" .
+
+ex:smoke-run a assess:Assessment , sd:TestRun ;
+    rdfs:label "smoke test run" ;
+    sd:executesSoftware ex:smoke-test ;
+    cco:ont00001986 ex:starts-verdict , ex:phone-verdict .
+
+ex:play-through a assess:ActOfAssessment ;
+    rdfs:label "reviewer play-through" ;
+    cco:ont00001833 ex:reviewer ;
+    cco:ont00001986 ex:controls-verdict .
+
+ex:starts-verdict a assess:Verdict ;
+    assess:hasSubject ex:build ;
+    assess:againstCriterion ex:starts ;
+    assess:hasValue assess:met ;
+    assess:hasEvidence ex:smoke-log .
+
+ex:phone-verdict a assess:Verdict ;
+    assess:hasSubject ex:build ;
+    assess:againstCriterion ex:runs-on-phone ;
+    assess:hasValue assess:notAssessed ;
+    assess:reason "no phone was available to the test run" .
+
+ex:controls-verdict a assess:Verdict ;
+    assess:hasSubject ex:build ;
+    assess:againstCriterion ex:controls-respond ;
+    assess:hasValue assess:inconclusive .
+
+ex:smoke-log a ia:DigitalFile ; rdfs:label "smoke test log" .

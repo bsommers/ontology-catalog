@@ -1,0 +1,9 @@
+# breaks: SuppressionFinding
+# A suppression that suppresses nothing.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:criterion a assess:Criterion .
+ex:suppression a assess:Suppression ;
+    assess:reason "accepted" .

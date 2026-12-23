@@ -1,0 +1,11 @@
+# 5. For each set of criteria, how many results are of each value?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?set ?result (COUNT(DISTINCT ?v) AS ?count) WHERE {
+  ?s a assess:CriterionSet ; rdfs:label ?set ; ia:hasPart ?c .
+  ?v a assess:Verdict ; assess:againstCriterion ?c ; assess:hasValue/rdfs:label ?result .
+} GROUP BY ?set ?result ORDER BY ?set ?result

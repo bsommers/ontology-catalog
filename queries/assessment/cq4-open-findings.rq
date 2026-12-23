@@ -1,0 +1,18 @@
+# 4. At a given time, which findings are open, and which are suppressed, why and until when?
+# Change the time in VALUES to ask about another moment.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?finding ?state ?reason ?until WHERE {
+  VALUES ?now { "2027-01-01T00:00:00Z"^^xsd:dateTime }
+  ?f a assess:Finding ; rdfs:label ?finding .
+  OPTIONAL {
+    ?s a assess:Suppression ; assess:suppresses ?f ; assess:reason ?reason .
+    OPTIONAL { ?s assess:expiresAt ?until }
+    FILTER (!BOUND(?until) || ?until > ?now)
+  }
+  BIND(IF(BOUND(?reason), "suppressed", "open") AS ?state)
+} ORDER BY ?finding

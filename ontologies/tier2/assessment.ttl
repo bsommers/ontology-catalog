@@ -1,0 +1,136 @@
+# Tier 2: assessment. Something is examined against a criterion, and a record states the result and
+# its evidence. No term here belongs to one kind of assessment: scanning, control testing, AI
+# evaluation and equipment monitoring all specialize it.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+
+<https://bsommers.github.io/ontology-catalog/tier2/assessment> a owl:Ontology ;
+    rdfs:label "assessment ontology"@en ;
+    skos:definition "Examining something against a criterion, and the findings, verdicts, evidence and suppressions that record the result."@en ;
+    owl:imports <https://bsommers.github.io/ontology-catalog/tier2/information-asset> ;
+    ocat:tier "2" ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
+    owl:versionInfo "0.1.0" .
+
+### Processes
+
+assess:Assessment a owl:Class ;
+    rdfs:subClassOf obo:BFO_0000015 ;
+    rdfs:label "assessment"@en ;
+    skos:definition "A Process in which something is examined and findings or verdicts about it are output."@en ;
+    skos:scopeNote "Not a cco:Act, because software also assesses and a computer is not an Agent. An automated assessment can also be typed as a software execution."@en .
+
+assess:ActOfAssessment a owl:Class ;
+    rdfs:subClassOf assess:Assessment , cco:ont00000636 ;
+    rdfs:label "act of assessment"@en ;
+    skos:definition "An Assessment that is also an Act of Appraisal: a person or organization examines something and judges it."@en .
+
+### Criteria and suppressions (prescriptive)
+
+assess:Criterion a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "criterion"@en ;
+    skos:definition "A Prescriptive Information Content Entity that states one condition that a subject is examined against."@en .
+
+assess:CriterionSet a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "criterion set"@en ;
+    skos:definition "A Prescriptive Information Content Entity whose parts are criteria that are applied together, such as a rule set, a baseline or a checklist."@en .
+
+assess:Suppression a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "suppression"@en ;
+    skos:definition "A Prescriptive Information Content Entity that directs that a finding be set aside, for a stated reason and possibly until a stated time."@en ;
+    skos:scopeNote "The finding is not deleted or contradicted; it remains a record of what was noticed."@en .
+
+### Results (descriptive)
+
+assess:Finding a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "finding"@en ;
+    skos:definition "A Descriptive Information Content Entity that states something noticed about a subject."@en .
+
+assess:Verdict a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "verdict"@en ;
+    skos:definition "A Descriptive Information Content Entity that states whether a subject met a criterion."@en ;
+    skos:scopeNote "A record about the subject, never a quality of it: two assessments may give different verdicts on one subject."@en .
+
+assess:VerdictValue a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( assess:met assess:notMet assess:inconclusive assess:notAssessed ) ] ;
+    rdfs:label "verdict value"@en ;
+    skos:definition "A Descriptive Information Content Entity that names the outcome a verdict states."@en .
+
+assess:met a owl:NamedIndividual , assess:VerdictValue ;
+    rdfs:label "met"@en ;
+    skos:definition "The subject was examined and satisfies the criterion."@en .
+
+assess:notMet a owl:NamedIndividual , assess:VerdictValue ;
+    rdfs:label "not met"@en ;
+    skos:definition "The subject was examined and does not satisfy the criterion."@en .
+
+assess:inconclusive a owl:NamedIndividual , assess:VerdictValue ;
+    rdfs:label "inconclusive"@en ;
+    skos:definition "The subject was examined and it could not be decided whether it satisfies the criterion."@en .
+
+assess:notAssessed a owl:NamedIndividual , assess:VerdictValue ;
+    rdfs:label "not assessed"@en ;
+    skos:definition "The subject was not examined against the criterion."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( assess:met assess:notMet assess:inconclusive assess:notAssessed ) .
+
+### Object properties
+
+assess:hasSubject a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001982 ;
+    rdfs:label "has subject"@en ;
+    skos:definition "x has subject y iff x is a finding or verdict that describes y as the thing examined."@en .
+
+assess:againstCriterion a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "against criterion"@en ;
+    skos:definition "x against criterion y iff the verdict or finding x was reached by examining its subject against the criterion y."@en ;
+    rdfs:range assess:Criterion .
+
+assess:hasValue a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has verdict value"@en ;
+    skos:definition "x has verdict value y iff y names the outcome that the verdict x states."@en ;
+    rdfs:domain assess:Verdict ;
+    rdfs:range assess:VerdictValue .
+
+assess:hasEvidence a owl:ObjectProperty ;
+    rdfs:label "has evidence"@en ;
+    skos:definition "x has evidence y iff y is information that supports what the finding or verdict x states."@en ;
+    rdfs:domain cco:ont00000958 ;
+    rdfs:range cco:ont00000958 .
+
+assess:suppresses a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001942 ;
+    rdfs:label "suppresses"@en ;
+    skos:definition "x suppresses y iff the suppression x directs that the finding y be set aside."@en ;
+    rdfs:domain assess:Suppression ;
+    rdfs:range assess:Finding .
+
+### Datatype properties
+
+assess:reason a owl:DatatypeProperty ;
+    rdfs:label "reason"@en ;
+    skos:definition "The stated reason why a finding is suppressed or a subject was not assessed."@en ;
+    rdfs:domain cco:ont00000958 ;
+    rdfs:range xsd:string .
+
+assess:expiresAt a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "expires at"@en ;
+    skos:definition "The time from which a suppression no longer applies."@en ;
+    rdfs:domain assess:Suppression ;
+    rdfs:range xsd:dateTime .

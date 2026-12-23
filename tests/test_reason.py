@@ -29,3 +29,12 @@ def test_descriptive_and_prescriptive_clash_is_found(catalog_copy, tmp_path):
                     "cco:ont00000853 , cco:ont00000965 .\n")
     r = reason(Catalog(catalog_copy), with_examples=False, workdir=tmp_path)
     assert any(u.endswith("game-core#Clash") for u in r.unsatisfiable)
+
+
+def test_verdict_that_is_also_an_assessment_is_unsatisfiable(catalog_copy, tmp_path):
+    module = catalog_copy / "ontologies/tier2/assessment.ttl"
+    module.write_text(module.read_text() + "\nassess:Clash a owl:Class ; "
+                      "rdfs:subClassOf assess:Verdict , assess:Assessment .\n")
+    r = reason(Catalog(catalog_copy), with_examples=False, workdir=tmp_path)
+    assert r.error == ""
+    assert r.unsatisfiable == [Catalog(catalog_copy).prefixes["assess"] + "Clash"]

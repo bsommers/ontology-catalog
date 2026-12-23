@@ -1,0 +1,12 @@
+# breaks: SuppressionExpiry
+# An expiry with no time zone.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:criterion a assess:Criterion .
+ex:finding a assess:Finding .
+ex:suppression a assess:Suppression ;
+    assess:suppresses ex:finding ;
+    assess:reason "accepted" ;
+    assess:expiresAt "2027-01-01T00:00:00"^^xsd:dateTime .

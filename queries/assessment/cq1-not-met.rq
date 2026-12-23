@@ -1,0 +1,13 @@
+# 1. Which subjects did not meet which criterion, and on what evidence?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?subject ?criterion ?evidence WHERE {
+  ?v a assess:Verdict ; assess:hasValue assess:notMet ;
+     assess:hasSubject/rdfs:label ?subject ;
+     assess:againstCriterion/rdfs:label ?criterion ;
+     assess:hasEvidence/rdfs:label ?evidence .
+} ORDER BY ?subject ?criterion ?evidence

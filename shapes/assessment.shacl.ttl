@@ -1,0 +1,77 @@
+# Rules for assessment data. Each rule is a named shape, so a result says which rule was broken.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix as: <https://bsommers.github.io/ontology-catalog/shapes/assessment#> .
+
+as:VerdictShape a sh:NodeShape ;
+    sh:targetClass assess:Verdict ;
+    sh:property as:VerdictSubject , as:VerdictCriterion , as:VerdictValue .
+
+as:VerdictSubject a sh:PropertyShape ;
+    sh:path assess:hasSubject ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:message "A verdict needs exactly one subject (assess:hasSubject)." .
+
+as:VerdictCriterion a sh:PropertyShape ;
+    sh:path assess:againstCriterion ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class assess:Criterion ;
+    sh:message "A verdict needs exactly one criterion (assess:againstCriterion), typed assess:Criterion." .
+
+as:VerdictValue a sh:PropertyShape ;
+    sh:path assess:hasValue ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:in ( assess:met assess:notMet assess:inconclusive assess:notAssessed ) ;
+    sh:message "A verdict needs exactly one value: met, not met, inconclusive or not assessed." .
+
+as:VerdictEvidence a sh:NodeShape ;
+    sh:targetClass assess:Verdict ;
+    sh:sparql [
+        sh:message "A met or not met verdict needs evidence (assess:hasEvidence)." ;
+        sh:select """
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            SELECT DISTINCT $this WHERE {
+                $this assess:hasValue ?v .
+                FILTER (?v IN (assess:met, assess:notMet))
+                FILTER NOT EXISTS { $this assess:hasEvidence ?e }
+            }
+        """ ] .
+
+as:NotAssessedReason a sh:NodeShape ;
+    sh:targetClass assess:Verdict ;
+    sh:sparql [
+        sh:message "A not assessed verdict needs a reason (assess:reason)." ;
+        sh:select """
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            SELECT $this WHERE {
+                $this assess:hasValue assess:notAssessed .
+                FILTER NOT EXISTS { $this assess:reason ?r . FILTER (STRLEN(STR(?r)) > 0) }
+            }
+        """ ] .
+
+as:SuppressionShape a sh:NodeShape ;
+    sh:targetClass assess:Suppression ;
+    sh:property as:SuppressionReason , as:SuppressionFinding , as:SuppressionExpiry .
+
+as:SuppressionReason a sh:PropertyShape ;
+    sh:path assess:reason ;
+    sh:minCount 1 ;
+    sh:minLength 1 ;
+    sh:message "A suppression needs a reason (assess:reason)." .
+
+as:SuppressionFinding a sh:PropertyShape ;
+    sh:path assess:suppresses ;
+    sh:minCount 1 ;
+    sh:class assess:Finding ;
+    sh:message "A suppression must name the finding it suppresses (assess:suppresses)." .
+
+as:SuppressionExpiry a sh:PropertyShape ;
+    sh:path assess:expiresAt ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:dateTime ;
+    sh:pattern "(Z|[+-][0-9]{2}:[0-9]{2})$" ;
+    sh:message "A suppression has at most one expiry, a dateTime with a time zone." .

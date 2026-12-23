@@ -1,0 +1,14 @@
+# 3. Which assessment produced each result, and what carried it out?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?assessment ?kind ?performer (COUNT(?v) AS ?results) WHERE {
+  ?a a assess:Assessment ; rdfs:label ?assessment ; cco:ont00001986 ?v .
+  ?v a assess:Verdict .
+  { ?a sd:executesSoftware/rdfs:label ?performer BIND("software" AS ?kind) }
+  UNION
+  { ?a cco:ont00001833/rdfs:label ?performer BIND("person or organization" AS ?kind) }
+} GROUP BY ?assessment ?kind ?performer ORDER BY ?assessment

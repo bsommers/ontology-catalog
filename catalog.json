@@ -52,6 +52,15 @@
       "imports": ["information-asset"]
     },
     {
+      "id": "assessment",
+      "tier": 2,
+      "iri": "https://bsommers.github.io/ontology-catalog/tier2/assessment",
+      "file": "ontologies/tier2/assessment.ttl",
+      "prefixes": {"assess": "https://bsommers.github.io/ontology-catalog/tier2/assessment#"},
+      "imports": ["information-asset"],
+      "shapes": ["shapes/assessment.shacl.ttl"]
+    },
+    {
       "id": "game-action",
       "tier": 3,
       "iri": "https://bsommers.github.io/ontology-catalog/tier3/game-action",

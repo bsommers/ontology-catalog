@@ -1,0 +1,26 @@
+{
+  "cq1-not-met": [
+    ["settings.py", "debug mode is off", "debug mode is switched on"],
+    ["settings.py", "no secret is written into source code", "a string that looks like a key on line 12"]
+  ],
+  "cq2-subject-results": [
+    ["every control responds", "inconclusive", null],
+    ["the build runs on a phone", "not assessed", "no phone was available to the test run"],
+    ["the build starts without errors", "met", null]
+  ],
+  "cq3-performed-by": [
+    ["examplescan run", "software", "examplescan", "2"],
+    ["reviewer play-through", "person or organization", "example reviewer", "1"],
+    ["smoke test run", "software", "example smoke test", "2"]
+  ],
+  "cq4-open-findings": [
+    ["a string that looks like a key on line 12", "suppressed", "the string is a documented dummy key used by the tests", "2027-06-30T00:00:00+00:00"],
+    ["debug mode is switched on", "open", null, null]
+  ],
+  "cq5-results-by-set": [
+    ["examplescan rules", "not met", "2"],
+    ["release checks", "inconclusive", "1"],
+    ["release checks", "met", "1"],
+    ["release checks", "not assessed", "1"]
+  ]
+}

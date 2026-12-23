@@ -5,6 +5,7 @@
     <uri id="meta" name="https://bsommers.github.io/ontology-catalog/meta" uri="ontologies/meta.ttl"/>
     <uri id="information-asset" name="https://bsommers.github.io/ontology-catalog/tier2/information-asset" uri="ontologies/tier2/information-asset.ttl"/>
     <uri id="software-development" name="https://bsommers.github.io/ontology-catalog/tier2/software-development" uri="ontologies/tier2/software-development.ttl"/>
+    <uri id="assessment" name="https://bsommers.github.io/ontology-catalog/tier2/assessment" uri="ontologies/tier2/assessment.ttl"/>
     <uri id="game-action" name="https://bsommers.github.io/ontology-catalog/tier3/game-action" uri="ontologies/tier3/game/game-action.ttl"/>
     <uri id="game-core" name="https://bsommers.github.io/ontology-catalog/tier3/game-core" uri="ontologies/tier3/game/game-core.ttl"/>
     <uri id="game-asset" name="https://bsommers.github.io/ontology-catalog/tier3/game-asset" uri="ontologies/tier3/game/game-asset.ttl"/>

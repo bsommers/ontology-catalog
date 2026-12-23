@@ -1,0 +1,52 @@
+# Invented example: one run of a made-up code scanner, with one finding suppressed.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/code-scan/> .
+
+ex:scanner a sd:Software ; rdfs:label "examplescan" .
+ex:config-file a ia:DigitalFile ; rdfs:label "settings.py" .
+ex:scan-report a ia:DigitalFile ; rdfs:label "examplescan report" .
+
+ex:scan-rules a assess:CriterionSet ;
+    rdfs:label "examplescan rules" ;
+    ia:hasPart ex:no-literal-secret , ex:no-debug-mode .
+ex:no-literal-secret a assess:Criterion ; rdfs:label "no secret is written into source code" .
+ex:no-debug-mode a assess:Criterion ; rdfs:label "debug mode is off" .
+
+ex:scan a assess:Assessment , sd:SoftwareExecution ;
+    rdfs:label "examplescan run" ;
+    sd:executesSoftware ex:scanner ;
+    cco:ont00001986 ex:secret-finding , ex:debug-finding , ex:secret-verdict , ex:debug-verdict .
+
+ex:secret-finding a assess:Finding ;
+    rdfs:label "a string that looks like a key on line 12" ;
+    assess:hasSubject ex:config-file ;
+    assess:againstCriterion ex:no-literal-secret ;
+    assess:hasEvidence ex:scan-report .
+
+ex:debug-finding a assess:Finding ;
+    rdfs:label "debug mode is switched on" ;
+    assess:hasSubject ex:config-file ;
+    assess:againstCriterion ex:no-debug-mode ;
+    assess:hasEvidence ex:scan-report .
+
+ex:secret-verdict a assess:Verdict ;
+    assess:hasSubject ex:config-file ;
+    assess:againstCriterion ex:no-literal-secret ;
+    assess:hasValue assess:notMet ;
+    assess:hasEvidence ex:secret-finding .
+
+ex:debug-verdict a assess:Verdict ;
+    assess:hasSubject ex:config-file ;
+    assess:againstCriterion ex:no-debug-mode ;
+    assess:hasValue assess:notMet ;
+    assess:hasEvidence ex:debug-finding .
+
+ex:secret-suppression a assess:Suppression ;
+    assess:suppresses ex:secret-finding ;
+    assess:reason "the string is a documented dummy key used by the tests" ;
+    assess:expiresAt "2027-06-30T00:00:00Z"^^xsd:dateTime .
