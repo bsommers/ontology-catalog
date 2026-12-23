@@ -30,7 +30,7 @@ Module `ontologies/tier2/assessment.ttl`, prefix `assess:`. It imports `informat
 | `assess:VerdictValue` | Descriptive ICE | Exactly `met`, `notMet`, `inconclusive`, `notAssessed`. |
 
 Properties: `hasSubject` (under CCO describes), `againstCriterion` (under is about), `hasValue`,
-`hasEvidence`, `suppresses` (under prescribes), `reason`, `expiresAt`.
+`hasEvidence`, `suppresses` (under is about), `reason`, `expiresAt`.
 
 ## Using it
 

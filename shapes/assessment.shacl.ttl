@@ -53,6 +53,15 @@ as:NotAssessedReason a sh:NodeShape ;
             }
         """ ] .
 
+as:FindingShape a sh:NodeShape ;
+    sh:targetClass assess:Finding ;
+    sh:property as:FindingSubject .
+
+as:FindingSubject a sh:PropertyShape ;
+    sh:path assess:hasSubject ;
+    sh:minCount 1 ;
+    sh:message "A finding needs at least one subject (assess:hasSubject)." .
+
 as:SuppressionShape a sh:NodeShape ;
     sh:targetClass assess:Suppression ;
     sh:property as:SuppressionReason , as:SuppressionFinding , as:SuppressionExpiry .

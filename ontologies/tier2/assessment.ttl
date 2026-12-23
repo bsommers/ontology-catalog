@@ -115,7 +115,7 @@ assess:hasEvidence a owl:ObjectProperty ;
     rdfs:range cco:ont00000958 .
 
 assess:suppresses a owl:ObjectProperty ;
-    rdfs:subPropertyOf cco:ont00001942 ;
+    rdfs:subPropertyOf cco:ont00001808 ;
     rdfs:label "suppresses"@en ;
     skos:definition "x suppresses y iff the suppression x directs that the finding y be set aside."@en ;
     rdfs:domain assess:Suppression ;

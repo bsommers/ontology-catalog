@@ -1,0 +1,6 @@
+# breaks: FindingSubject
+# A finding that does not say what it is about.
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:finding a assess:Finding .

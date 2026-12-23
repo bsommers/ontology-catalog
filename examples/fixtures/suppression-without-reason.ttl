@@ -5,6 +5,7 @@
 @prefix ex: <https://example.org/fixture/> .
 
 ex:criterion a assess:Criterion .
-ex:finding a assess:Finding .
+ex:finding a assess:Finding ;
+    assess:hasSubject ex:file .
 ex:suppression a assess:Suppression ;
     assess:suppresses ex:finding .
