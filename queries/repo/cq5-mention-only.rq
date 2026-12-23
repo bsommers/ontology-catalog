@@ -1,0 +1,13 @@
+# 5. Which pairs of repositories are linked by nothing stronger than a mention?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX reco: <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#>
+SELECT ?from ?to (COUNT(?e) AS ?mentions) WHERE {
+  ?e a reco:RelationEvidence ;
+     assess:hasSubject ?src ;
+     reco:pointsAt ?dst ;
+     reco:hasEvidenceLevel/reco:levelRank ?rank .
+  ?src rdfs:label ?from .
+  ?dst rdfs:label ?to .
+} GROUP BY ?from ?to HAVING (MAX(?rank) = 0) ORDER BY ?from ?to

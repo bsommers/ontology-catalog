@@ -80,4 +80,6 @@ fires.
 
 `tests/test_assessment.py` checks that each file in `examples/fixtures/` breaks the one rule its first
 line names, that every rule has such a file, and that each query in `queries/assessment/` returns the
-answer in `expected.json`.
+answer in `expected.json`. `tests/test_repo_ecosystem.py` does the same for `examples/fixtures/repo/`
+and `queries/repo/`, and also checks that the lists in the shapes name exactly the relations and
+levels the module declares.

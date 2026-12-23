@@ -1,0 +1,12 @@
+# breaks: HostedSlug
+# A slug that gives the repository's name without its owner.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix reco: <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:widgets a reco:HostedRepository ;
+    rdfs:label "widgets" ;
+    reco:forgeHost "github.com" ;
+    reco:repositorySlug "widgets" .

@@ -1,0 +1,14 @@
+# 1. What does one repository depend on, refer to or link to, by which relation, on what evidence and how strong?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX reco: <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#>
+SELECT ?target ?relation ?level ?where ?detail WHERE {
+  ?e a reco:RelationEvidence ;
+     assess:hasSubject <https://github.com/acme/widgets> ;
+     reco:pointsAt/rdfs:label ?target ;
+     reco:supportsRelation/rdfs:label ?relation ;
+     reco:hasEvidenceLevel/rdfs:label ?level ;
+     rdfs:label ?where .
+  OPTIONAL { ?e reco:detailText ?detail }
+} ORDER BY ?target ?relation ?where

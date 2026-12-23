@@ -1,0 +1,287 @@
+# Tier 3: repository ecosystems. The repositories a person or team keeps on a forge and on their own
+# machines, the packages those repositories publish, the ways one repository depends on, refers to or
+# mentions another, and the evidence for each. Not specific to one forge or one language.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix reco: <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#> .
+
+<https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem> a owl:Ontology ;
+    rdfs:label "repository ecosystem ontology"@en ;
+    skos:definition "Hosted and local software repositories, their owners and the packages they publish, the relations by which one repository depends on, refers to or mentions another, and the findings that are the evidence for those relations."@en ;
+    owl:imports <https://bsommers.github.io/ontology-catalog/tier2/software-development> ,
+        <https://bsommers.github.io/ontology-catalog/tier2/assessment> ;
+    ocat:tier "3" ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
+    owl:versionInfo "0.1.0" .
+
+### Repositories and their owners
+
+reco:HostedRepository a owl:Class ;
+    rdfs:subClassOf sd:SoftwareRepository ;
+    owl:disjointWith reco:LocalRepository ;
+    rdfs:label "hosted repository"@en ;
+    skos:definition "A Software Repository that a forge keeps under the account of an owner and serves at a network address."@en ;
+    skos:scopeNote "A forge is a hosting service for repositories, such as GitHub, GitLab or a self-hosted Gitea. The forge's host name and the repository's slug together identify the repository."@en .
+
+reco:LocalRepository a owl:Class ;
+    rdfs:subClassOf sd:SoftwareRepository ;
+    rdfs:label "local repository"@en ;
+    skos:definition "A Software Repository that is kept in a directory of one computer's file system."@en ;
+    skos:scopeNote "A clone is a local repository with a reco:cloneOf relation to the repository it was copied from. It is a repository in its own right and not a second copy of the same asset: it has its own branches and may hold revisions the other lacks."@en .
+
+reco:RepositoryOwnerRole a owl:Class ;
+    rdfs:subClassOf obo:BFO_0000023 ;
+    rdfs:label "repository owner role"@en ;
+    skos:definition "A Role borne by a person or organization that is realized in deciding what a hosted repository holds and who may change it."@en .
+
+### Packages
+
+reco:Package a owl:Class ;
+    rdfs:subClassOf sd:SoftwareModule ;
+    rdfs:label "package"@en ;
+    skos:definition "A Software Module that is published under a name in a package ecosystem, so that other software can declare a dependency on it by that name."@en .
+
+reco:PackageEcosystem a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "package ecosystem"@en ;
+    skos:definition "A Prescriptive Information Content Entity that prescribes how packages of one kind are named, published and fetched."@en ;
+    skos:scopeNote "The four ecosystems named here are the ones a first tool reads. Others, such as Maven or RubyGems, are added as further individuals."@en .
+
+reco:pypi a owl:NamedIndividual , reco:PackageEcosystem ;
+    rdfs:label "PyPI"@en ;
+    skos:definition "The ecosystem of Python packages, named as the Python Package Index names them."@en .
+
+reco:npm a owl:NamedIndividual , reco:PackageEcosystem ;
+    rdfs:label "npm"@en ;
+    skos:definition "The ecosystem of JavaScript packages, named as the npm registry names them."@en .
+
+reco:cargo a owl:NamedIndividual , reco:PackageEcosystem ;
+    rdfs:label "Cargo"@en ;
+    skos:definition "The ecosystem of Rust crates, named as crates.io names them."@en .
+
+reco:goModules a owl:NamedIndividual , reco:PackageEcosystem ;
+    rdfs:label "Go modules"@en ;
+    skos:definition "The ecosystem of Go modules, each named by its module path."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( reco:pypi reco:npm reco:cargo reco:goModules ) .
+
+### Evidence
+
+reco:RelationEvidence a owl:Class ;
+    rdfs:subClassOf assess:Finding ;
+    rdfs:label "relation evidence"@en ;
+    skos:definition "A Finding that states that a file of its subject repository names another repository, or something that other repository provides."@en ;
+    skos:scopeNote "One piece of evidence is one place in one file. It supports one relation between its subject and the repository it points at; several pieces may support the same relation."@en .
+
+reco:EvidenceLevel a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( reco:mention reco:reference reco:manifest reco:declared ) ] ;
+    rdfs:label "evidence level"@en ;
+    skos:definition "A Descriptive Information Content Entity that names how directly a piece of relation evidence supports its relation."@en ;
+    skos:scopeNote "Ordered from weakest to strongest by reco:levelRank: mention, reference, manifest, declared."@en .
+
+reco:mention a owl:NamedIndividual , reco:EvidenceLevel ;
+    rdfs:label "mention"@en ;
+    skos:definition "A document, or a file that lists many repositories, names the other repository without using it."@en ;
+    reco:levelRank 0 .
+
+reco:reference a owl:NamedIndividual , reco:EvidenceLevel ;
+    rdfs:label "reference"@en ;
+    skos:definition "A script, a configuration file or an agent instruction file names a path inside the other repository."@en ;
+    reco:levelRank 1 .
+
+reco:manifest a owl:NamedIndividual , reco:EvidenceLevel ;
+    rdfs:label "manifest"@en ;
+    skos:definition "A file that tools read in order to fetch or build dependencies names the other repository or a package it provides."@en ;
+    reco:levelRank 2 .
+
+reco:declared a owl:NamedIndividual , reco:EvidenceLevel ;
+    rdfs:label "declared"@en ;
+    skos:definition "A person wrote, in a file kept for that purpose, that the subject repository depends on the other."@en ;
+    reco:levelRank 3 .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( reco:mention reco:reference reco:manifest reco:declared ) .
+
+### Relations between repositories
+
+reco:relatesToRepository a owl:ObjectProperty ;
+    rdfs:label "relates to repository"@en ;
+    skos:definition "x relates to repository y iff some file of the repository x names the repository y or something that y provides."@en ;
+    rdfs:domain sd:SoftwareRepository ;
+    rdfs:range sd:SoftwareRepository .
+
+reco:dependsOnRepository a owl:ObjectProperty ;
+    rdfs:subPropertyOf reco:relatesToRepository ;
+    rdfs:label "depends on repository"@en ;
+    skos:definition "x depends on repository y iff software held in the repository x cannot be built, tested, released or used as intended unless software held in the repository y is available."@en ;
+    skos:scopeNote "A shortcut between repositories for sd:dependsOnSoftware between the software they hold: evidence names repositories, not the software inside them."@en .
+
+reco:declaresDependencyOn a owl:ObjectProperty ;
+    rdfs:subPropertyOf reco:dependsOnRepository ;
+    rdfs:label "declares dependency on"@en ;
+    skos:definition "x declares dependency on y iff a file of the repository x that people keep for the purpose states that x depends on the repository y."@en ;
+    skos:example "A depends line in the frontmatter of a status document."@en .
+
+reco:dependsOnPackageOf a owl:ObjectProperty ;
+    rdfs:subPropertyOf reco:dependsOnRepository ;
+    rdfs:label "depends on package of"@en ;
+    skos:definition "x depends on package of y iff a package manifest of the repository x names a package that the repository y provides."@en .
+
+reco:dependsOnSourceOf a owl:ObjectProperty ;
+    rdfs:subPropertyOf reco:dependsOnRepository ;
+    rdfs:label "depends on source of"@en ;
+    skos:definition "x depends on source of y iff a package manifest of the repository x names the repository y itself, by its address, as the source of a dependency."@en .
+
+reco:includesSubmodule a owl:ObjectProperty ;
+    rdfs:subPropertyOf reco:dependsOnRepository ;
+    rdfs:label "includes submodule"@en ;
+    skos:definition "x includes submodule y iff the repository x records the repository y as a submodule, to be checked out inside it at a fixed revision."@en .
+
+reco:usesActionFrom a owl:ObjectProperty ;
+    rdfs:subPropertyOf reco:dependsOnRepository ;
+    rdfs:label "uses action from"@en ;
+    skos:definition "x uses action from y iff an automation workflow of the repository x runs an action or a workflow that the repository y holds."@en .
+
+reco:referencesPathIn a owl:ObjectProperty ;
+    rdfs:subPropertyOf reco:relatesToRepository ;
+    rdfs:label "references path in"@en ;
+    skos:definition "x references path in y iff a script, configuration file or agent instruction file of the repository x names a file system path that lies inside the repository y or a clone of it."@en ;
+    skos:scopeNote "Not a dependency by itself: the path may be an input, an example or an entry in a list."@en .
+
+reco:linksTo a owl:ObjectProperty ;
+    rdfs:subPropertyOf reco:relatesToRepository ;
+    rdfs:label "links to"@en ;
+    skos:definition "x links to y iff a document of the repository x gives the address of the repository y, or a path into it."@en .
+
+### Other object properties
+
+reco:cloneOf a owl:ObjectProperty ;
+    rdfs:label "clone of"@en ;
+    skos:definition "x clone of y iff the local repository x was made by copying the repository y and exchanges revisions with it."@en ;
+    rdfs:domain reco:LocalRepository ;
+    rdfs:range sd:SoftwareRepository .
+
+reco:hasOwner a owl:ObjectProperty ;
+    rdfs:label "has owner"@en ;
+    skos:definition "x has owner y iff y is the person or organization under whose account a forge keeps the hosted repository x."@en ;
+    skos:scopeNote "A shortcut for: y bears a reco:RepositoryOwnerRole that concerns x. The account name is the owner's label."@en ;
+    rdfs:domain reco:HostedRepository ;
+    rdfs:range obo:BFO_0000040 .
+
+reco:providesPackage a owl:ObjectProperty ;
+    rdfs:label "provides package"@en ;
+    skos:definition "x provides package y iff the repository x holds the source from which the package y is built and published."@en ;
+    rdfs:domain sd:SoftwareRepository ;
+    rdfs:range reco:Package .
+
+reco:inEcosystem a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "in ecosystem"@en ;
+    skos:definition "x in ecosystem y iff the package x is named, published and fetched as the package ecosystem y prescribes."@en ;
+    rdfs:domain reco:Package ;
+    rdfs:range reco:PackageEcosystem .
+
+reco:pointsAt a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "points at"@en ;
+    skos:definition "x points at y iff the relation evidence x records text in its subject that names the repository y or something that y provides."@en ;
+    rdfs:domain reco:RelationEvidence ;
+    rdfs:range sd:SoftwareRepository .
+
+reco:hasEvidenceLevel a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has evidence level"@en ;
+    skos:definition "x has evidence level y iff y names how directly the relation evidence x supports its relation."@en ;
+    rdfs:domain reco:RelationEvidence ;
+    rdfs:range reco:EvidenceLevel .
+
+### Annotation properties
+
+reco:supportsRelation a owl:AnnotationProperty ;
+    rdfs:label "supports relation"@en ;
+    skos:definition "x supports relation p iff the relation evidence x is evidence that its subject stands in the relation p to the repository x points at."@en ;
+    skos:scopeNote "An annotation property, so that data can give a property as a value without also making that property an individual."@en .
+
+### Datatype properties
+
+reco:forgeHost a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "forge host"@en ;
+    skos:definition "The host name of the forge that keeps a hosted repository, such as github.com."@en ;
+    rdfs:domain reco:HostedRepository ;
+    rdfs:range xsd:string .
+
+reco:repositorySlug a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "repository slug"@en ;
+    skos:definition "The owner's account name and the repository's name on its forge, joined by a slash."@en ;
+    rdfs:domain reco:HostedRepository ;
+    rdfs:range xsd:string .
+
+reco:isPrivate a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "is private"@en ;
+    skos:definition "True when the forge shows a hosted repository only to the accounts its owner has admitted."@en ;
+    rdfs:domain reco:HostedRepository ;
+    rdfs:range xsd:boolean .
+
+reco:isArchived a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "is archived"@en ;
+    skos:definition "True when the forge has been told to accept no further changes to a hosted repository."@en ;
+    rdfs:domain reco:HostedRepository ;
+    rdfs:range xsd:boolean .
+
+reco:isFork a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "is fork"@en ;
+    skos:definition "True when the forge created a hosted repository as a copy of another hosted repository."@en ;
+    rdfs:domain reco:HostedRepository ;
+    rdfs:range xsd:boolean .
+
+reco:directoryPath a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "directory path"@en ;
+    skos:definition "The path of the directory that holds a local repository. A path under the home directory of the user who keeps it is written from that directory, starting with a tilde."@en ;
+    skos:scopeNote "A shortcut for ia:hasPath to an ia:FilePath with this ia:identifierText, for data that lists many repositories."@en ;
+    rdfs:domain reco:LocalRepository ;
+    rdfs:range xsd:string .
+
+reco:checkedOutBranch a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "checked out branch"@en ;
+    skos:definition "The name of the branch whose latest revision the files of a local repository currently show."@en ;
+    rdfs:domain reco:LocalRepository ;
+    rdfs:range xsd:string .
+
+reco:packageName a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "package name"@en ;
+    skos:definition "The name under which a package is published in its ecosystem."@en ;
+    rdfs:domain reco:Package ;
+    rdfs:range xsd:string .
+
+reco:filePath a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "file path"@en ;
+    skos:definition "The path, from the top of the subject repository, of the file in which a piece of relation evidence was read."@en ;
+    rdfs:domain reco:RelationEvidence ;
+    rdfs:range xsd:string .
+
+reco:lineNumber a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "line number"@en ;
+    skos:definition "The line of its file, counted from 1, on which a piece of relation evidence was read."@en ;
+    rdfs:domain reco:RelationEvidence ;
+    rdfs:range xsd:integer .
+
+reco:detailText a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "detail text"@en ;
+    skos:definition "A short text that a piece of relation evidence read beside the name of the other repository: a version constraint, the name of a revision, or other context."@en ;
+    rdfs:domain reco:RelationEvidence ;
+    rdfs:range xsd:string .
+
+reco:levelRank a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "level rank"@en ;
+    skos:definition "The position of an evidence level in the order from weakest, 0, to strongest."@en ;
+    rdfs:domain reco:EvidenceLevel ;
+    rdfs:range xsd:integer .

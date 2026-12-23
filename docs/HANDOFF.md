@@ -9,6 +9,10 @@ Read `docs/CHECKPOINT.md` first and verify its claims (`uv run ocat check`, `uv 
   `mappings/game-factory-lines.json`. Shapes: `shapes/`, declared per module in `catalog.json`.
 - Assessment: `ontologies/tier2/assessment.ttl`, `examples/fixtures/`, `queries/assessment/`,
   `docs/assessment.md`.
+- Repository ecosystems: `ontologies/tier3/repo/repo-ecosystem.ttl`, `shapes/repo.shacl.ttl`,
+  `examples/tier4/repo-fleet.ttl`, `examples/fixtures/repo/`, `queries/repo/`,
+  `docs/repo-ecosystem.md`. The example is the output of an inventory tool for an invented
+  fleet; if that tool's output changes, replace the example and rerun the queries.
 - Generated (never edit): `game-action.ttl`, `game-factory-lines.ttl`, `ontologies/bridges/`,
   `examples/tier4/knights.ttl`, `catalog-v001.xml`, `docs/reports/game-factory-alignment.md`.
 - Docs: `README.md`, `docs/modeling-decisions.md`, `docs/architecture.md`, `vendor/README.md`.
@@ -25,5 +29,7 @@ Read `docs/CHECKPOINT.md` first and verify its claims (`uv run ocat check`, `uv 
 
 - More tier 3 modules (game economy, narrative, multiplayer) or tier 4 data for real games.
 - Align the `sd:` and `gprod:` terms listed in `docs/assessment.md` with `assess:`.
+- Repository ecosystems: terms for a repository's description, language and activity dates, and a
+  link from a clone to its head `sd:Revision`, when data needs them.
 - A PROV-O or DCAT bridge for `ia`/`sd`, if outside tools need it.
 - Upstream fixes in game-factory-lines (fm context prefix, CCO label mappings).

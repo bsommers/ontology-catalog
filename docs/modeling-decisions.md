@@ -97,3 +97,37 @@ Main revisions, all in the [alignment report](reports/game-factory-alignment.md)
 | `flx:Port` | dependent continuant of its station | interface specification | Information cannot bear a dependent continuant. |
 | `flx:ExecutionState` | quality of an execution | descriptive ICE | Processes do not bear qualities. |
 | `flx:Machine` | independent continuant | `gprod:Machinery` | Machines are software, repositories and products. |
+
+## Tier 3: repository ecosystems
+
+See [repo-ecosystem.md](repo-ecosystem.md).
+
+- **A clone is a repository, not a copy of one.** `reco:LocalRepository` covers a clone and a
+  repository that exists only on disk; `reco:cloneOf` tells them apart. A class for "a copy of a
+  repository" is ruled out: a clone has its own branches and may hold revisions the other lacks, so
+  it is not the same information in a second place.
+- **Relations hold between repositories.** Strictly it is the software that depends, and
+  `sd:dependsOnSoftware` says so. What a manifest names is a repository or a package, so
+  `reco:dependsOnRepository` is a shortcut, with a scope note, and data does not have to invent a
+  software individual for every repository.
+- **A reference or a link is not a dependency.** `reco:referencesPathIn` and `reco:linksTo` sit
+  under `reco:relatesToRepository` only. A query over `reco:dependsOnRepository+` therefore follows
+  what tools and people have stated, and never a link in a document.
+- **A relation stays a plain statement; its evidence is a finding.** Each link is one triple plus
+  one `reco:RelationEvidence` (an `assess:Finding`) per place it was read, and a rule requires the
+  triple to be there. A class of relation individuals between the two repositories is ruled out: it
+  would take property paths away from the most common question, what a change reaches.
+- **`reco:supportsRelation` is an annotation property.** Its value is one of the seven relations.
+  As an object property it would make each relation an individual as well as a property.
+- **The level of evidence is a described value**, one of four ranked individuals, like a verdict
+  value. It is not a quality of the relation and not a measurement, so the same relation can have
+  strong and weak evidence side by side, and a file that lists many repositories can lower the level
+  of what it says without changing what it says.
+- **An owner is a person or an organization**, and `reco:hasOwner` is a shortcut for bearing a
+  `reco:RepositoryOwnerRole`. Its range is BFO material entity because this CCO version has no class
+  that holds both; the shape narrows it to the two.
+- **Names and paths are literals.** `reco:repositorySlug`, `reco:directoryPath` and `reco:filePath`
+  are text on the thing they belong to, not `ia:FilePath` individuals. An identifier individual for
+  each would triple the size of fleet data and answer none of the competency questions; the scope
+  note on `reco:directoryPath` gives the long form.
+

@@ -95,6 +95,15 @@
       "shapes": ["shapes/game.shacl.ttl"]
     },
     {
+      "id": "repo-ecosystem",
+      "tier": 3,
+      "iri": "https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem",
+      "file": "ontologies/tier3/repo/repo-ecosystem.ttl",
+      "prefixes": {"reco": "https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#"},
+      "imports": ["software-development", "assessment"],
+      "shapes": ["shapes/repo.shacl.ttl"]
+    },
+    {
       "id": "game-factory-lines",
       "tier": 3,
       "iri": "https://bsommers.github.io/ontology-catalog/tier3/game-factory-lines",
