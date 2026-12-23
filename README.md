@@ -10,7 +10,7 @@ both shares one set of meanings.
 | Tier | What | Modules |
 |---|---|---|
 | 1 upper | BFO 2020 | `vendor/bfo` |
-| 2 middle | CCO 2.x and the catalog's cross-domain extensions | `vendor/cco`, `information-asset` (`ia:`), `software-development` (`sd:`) |
+| 2 middle | CCO 2.x and the catalog's cross-domain extensions | `vendor/cco`, `information-asset` (`ia:`), `software-development` (`sd:`), `assessment` (`assess:`) |
 | 3 domain | games | `game-action` (`gact:`), `game-core` (`game:`), `game-asset` (`gasset:`), `game-production` (`gprod:`), `game-factory-lines` (the source packs) |
 | 4 instance | individual games and runs | `examples/tier4/` |
 | bridge | alignments | `bridge-game-factory-lines`, `bridge-action-catalog` |
@@ -23,6 +23,7 @@ graph BT
   bfo[BFO 2020] --> cco[CCO 2.x]
   cco --> ia[information-asset]
   ia --> sd[software-development]
+  ia --> assess[assessment]
   sd --> gact[game-action]
   gact --> game[game-core]
   game --> gasset[game-asset]
@@ -42,8 +43,9 @@ Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/). The reasoner also needs
 uv sync                      # rdflib, pyshacl; add --all-extras for the HermiT reasoner
 uv run ocat modules          # list modules by tier
 uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 2 s)
+                             # shapes come from the modules that declare them in catalog.json
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 46 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 65 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
@@ -55,10 +57,10 @@ to local files.
 |---|---|
 | `ocat import-game-factory --source ~/src/fun` | Snapshots the game-factory inputs into `sources/game-factory/` and records the commit and SHA-256 of each in `sources.lock.json`. |
 | `ocat generate [--check]` | Rebuilds the generated modules, both bridges, the Protégé catalog, the knights example and `docs/reports/game-factory-alignment.md`. With `--check`, lists stale files and exits 1. |
-| `ocat check [--json]` | Runs every structural check and validates `examples/tier4/` against `shapes/game.shacl.ttl`. |
+| `ocat check [--json]` | Runs every structural check and validates `examples/tier4/` against every declared SHACL file. |
 | `ocat reason [--no-examples]` | Runs HermiT over the merged catalog. |
 | `ocat convert-game FILE [--base IRI] [--out F] [--validate]` | Converts a game's `*.ontology.json` (game-factory/ontology@1) to tier 4 Turtle. |
-| `ocat validate FILES` | Checks Turtle instance files against the SHACL shapes. |
+| `ocat validate FILES` | Checks Turtle instance files against every declared SHACL file. |
 | `ocat site [--out DIR]` | Builds the static site that serves each module at its IRI (`<iri>.html` with one anchor per term, and `<iri>.ttl`). |
 
 Pushing to `main` runs `.github/workflows/pages.yml`, which runs `ocat check` and publishes the site
@@ -71,7 +73,8 @@ or no Java).
 ## What is generated and what is hand-written
 
 Hand-written: `ontologies/meta.ttl`, `ontologies/tier2/*`, `game-core`, `game-asset`,
-`game-production`, `shapes/`, and `mappings/game-factory-lines.json` (the alignment table).
+`game-production`, `shapes/`, `examples/tier4/` other than `knights.ttl`, `examples/fixtures/`,
+`queries/`, and `mappings/game-factory-lines.json` (the alignment table).
 
 Generated (do not edit them; edit the inputs and run `ocat generate`): `game-action.ttl` (from the
 action catalog), `game-factory-lines.ttl` (from the vocabulary packs), both bridges,
@@ -80,6 +83,7 @@ of them is stale.
 
 ## Further reading
 
+- [docs/assessment.md](docs/assessment.md): the assessment module, its rules and competency questions.
 - [docs/modeling-decisions.md](docs/modeling-decisions.md): why things sit where they do in BFO and CCO.
 - [docs/architecture.md](docs/architecture.md): the tooling, the generation pipeline and the checks.
 - [docs/reports/game-factory-alignment.md](docs/reports/game-factory-alignment.md): every

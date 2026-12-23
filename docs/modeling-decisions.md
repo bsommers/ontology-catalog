@@ -17,6 +17,21 @@ whole stack keeps one upper ontology and one set of disjointness axioms.
   CCO Act, because CCO Acts need an Agent and a computer is not one. Repositories, revisions, builds
   and releases are information assets; work items and pipeline definitions are CCO Plans.
 
+## Tier 2: assessment
+
+- `assess:Assessment` is a BFO process and not a CCO Act, for the same reason as
+  `sd:SoftwareExecution`: software also assesses. A person's assessment is an
+  `assess:ActOfAssessment`, which is also a CCO Act of Appraisal.
+- A verdict is information about a subject (a Descriptive ICE), never a quality of it, so two
+  assessments can disagree without making the data inconsistent. It is not a CCO Measurement, which
+  would tie it to a measured quality.
+- The four verdict values are individuals of a closed, pairwise different set. A missing check is
+  stated (`notAssessed`, with a reason), so it cannot be mistaken for a pass.
+- Evidence is a relation, not a class: any information can serve.
+- A suppression is prescriptive: it directs how a finding is treated and leaves the finding in place.
+
+See [assessment.md](assessment.md).
+
 ## Tier 3: two sides of a game
 
 A game has an in-world side and a real-world side, and the catalog keeps them apart.

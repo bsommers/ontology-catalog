@@ -28,7 +28,7 @@ input, the repository commit, branch, whether the file is tracked and whether it
 
 | File | Responsibility |
 |---|---|
-| `catalog.py` | Reads `catalog.json`: modules, tiers, prefixes, import closure (cycles are an error), which module owns an IRI, loading a closure into one graph. |
+| `catalog.py` | Reads `catalog.json`: modules, tiers, prefixes, declared shapes, import closure (cycles are an error), which module owns an IRI, loading a closure into one graph. |
 | `turtle.py` | Deterministic Turtle writer: sorted, declares only the prefixes used, so generated files diff cleanly. |
 | `sources.py` | Snapshots the inputs and verifies them against the lock. |
 | `generate.py` | Builds the generated modules, the bridges, the Protégé catalog and the alignment report. Refuses to run if a pack's namespace differs from `catalog.json`. |
@@ -41,17 +41,23 @@ input, the repository commit, branch, whether the file is tracked and whether it
 
 | Check | Fails when |
 |---|---|
-| parse | a module is missing or is not valid Turtle |
+| parse | a module or declared shapes file is missing or is not valid Turtle |
 | header | the `owl:Ontology` IRI, `owl:imports` or `ocat:tier` disagree with `catalog.json` |
 | tiers | a module uses a term from a module it does not import, or from a higher tier |
 | declared | a term in a known namespace is used but declared nowhere (a mistyped CCO number) |
 | documented | a catalog class or property lacks exactly one English label and definition |
 | grounded | a tier 2 or 3 class does not reach `bfo:entity` |
 | generated | the snapshot changed or a generated file is stale |
-| shacl | an example in `examples/tier4/` violates `shapes/game.shacl.ttl` |
+| shacl | an example in `examples/tier4/` violates a declared shape |
 
 `ocat reason` adds what only a reasoner sees: inconsistency and unsatisfiable classes, almost always
 a placement that breaks a BFO or CCO disjointness.
+
+### Shapes
+
+A module lists its SHACL files under `"shapes"` in `catalog.json`. `ocat check`, `validate` and
+`convert-game --validate` load all of them together, and `ocat site` publishes them. Shapes target
+classes of their own module, so data that uses none of those terms is unaffected.
 
 ### SHACL and inference
 
@@ -71,3 +77,7 @@ to catch a wrong value could never fail. `tests/test_shacl.py` covers this case.
 Negative tests copy the catalog to a temporary directory and break one thing (an import cycle, a
 wrong pack namespace, an unknown mapping term, a descriptive/prescriptive clash) to show each check
 fires.
+
+`tests/test_assessment.py` checks that each file in `examples/fixtures/` breaks the one rule its first
+line names, that every rule has such a file, and that each query in `queries/assessment/` returns the
+answer in `expected.json`.

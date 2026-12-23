@@ -6,7 +6,9 @@ Read `docs/CHECKPOINT.md` first and verify its claims (`uv run ocat check`, `uv 
 
 - Registry: `catalog.json`. Hand-written modules: `ontologies/meta.ttl`, `ontologies/tier2/`,
   `ontologies/tier3/game/game-{core,asset,production}.ttl`. Alignment table:
-  `mappings/game-factory-lines.json`. Shapes: `shapes/game.shacl.ttl`.
+  `mappings/game-factory-lines.json`. Shapes: `shapes/`, declared per module in `catalog.json`.
+- Assessment: `ontologies/tier2/assessment.ttl`, `examples/fixtures/`, `queries/assessment/`,
+  `docs/assessment.md`.
 - Generated (never edit): `game-action.ttl`, `game-factory-lines.ttl`, `ontologies/bridges/`,
   `examples/tier4/knights.ttl`, `catalog-v001.xml`, `docs/reports/game-factory-alignment.md`.
 - Docs: `README.md`, `docs/modeling-decisions.md`, `docs/architecture.md`, `vendor/README.md`.
@@ -22,5 +24,6 @@ Read `docs/CHECKPOINT.md` first and verify its claims (`uv run ocat check`, `uv 
 ## Possible next work
 
 - More tier 3 modules (game economy, narrative, multiplayer) or tier 4 data for real games.
+- Align the `sd:` and `gprod:` terms listed in `docs/assessment.md` with `assess:`.
 - A PROV-O or DCAT bridge for `ia`/`sd`, if outside tools need it.
 - Upstream fixes in game-factory-lines (fm context prefix, CCO label mappings).
