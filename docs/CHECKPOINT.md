@@ -16,7 +16,7 @@ that we can have integrated semantics."
   `ocat generate --check` clean, `ocat check` no findings. Locally `ocat check` takes about 2 s.
 - No background processes.
 
-## Branch `feat/tier3-repo-ecosystem` (2026-12-23, local, not pushed)
+## Branch `feat/tier3-repo-ecosystem` (2026-12-23, pushed, pull request open)
 
 - Adds the tier 3 module `repo-ecosystem` (`reco:`): `ontologies/tier3/repo/repo-ecosystem.ttl`,
   `shapes/repo.shacl.ttl`, `examples/tier4/repo-fleet.ttl`, sixteen fixtures in
@@ -24,8 +24,8 @@ that we can have integrated semantics."
   `docs/repo-ecosystem.md`, and a section in `docs/modeling-decisions.md`.
 - Verified locally on this branch: `ocat check` no findings, `ocat generate --check` clean,
   `ocat reason` consistent with the examples, `uv run pytest` 97 passed (including HermiT).
-- The owner has not been asked about pushing it. Merging to `main` publishes the module through
-  the Pages workflow.
+- The owner approved pushing the branch and opening a pull request on 2026-12-23. Merging is
+  the owner's call: a merge to `main` publishes the module through the Pages workflow.
 
 ## Decisions
 
