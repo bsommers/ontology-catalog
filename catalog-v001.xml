@@ -12,6 +12,7 @@
     <uri id="game-production" name="https://bsommers.github.io/ontology-catalog/tier3/game-production" uri="ontologies/tier3/game/game-production.ttl"/>
     <uri id="repo-ecosystem" name="https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem" uri="ontologies/tier3/repo/repo-ecosystem.ttl"/>
     <uri id="code-mapping" name="https://bsommers.github.io/ontology-catalog/tier3/code-mapping" uri="ontologies/tier3/code-map/code-mapping.ttl"/>
+    <uri id="code-weakness" name="https://bsommers.github.io/ontology-catalog/tier3/code-weakness" uri="ontologies/tier3/security/code-weakness.ttl"/>
     <uri id="game-factory-lines" name="https://bsommers.github.io/ontology-catalog/tier3/game-factory-lines" uri="ontologies/tier3/game/game-factory-lines.ttl"/>
     <uri id="bridge-game-factory-lines" name="https://bsommers.github.io/ontology-catalog/bridge/game-factory-lines" uri="ontologies/bridges/game-factory-lines-bridge.ttl"/>
     <uri id="bridge-action-catalog" name="https://bsommers.github.io/ontology-catalog/bridge/action-catalog" uri="ontologies/bridges/action-catalog-bridge.ttl"/>

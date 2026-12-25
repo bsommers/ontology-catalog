@@ -1,0 +1,28 @@
+{
+  "cq1-scan-report": [
+    ["app/orders.py", "43", "CWE-89", "CWE-89", "high", "five-level severity scale", "mapped"],
+    ["app/orders.py", "43", "CWE-89", "CWE-89", "error", "result level scale", "as reported"],
+    ["app/render.py", "10", "CWE-79", "CWE-79", "medium", "five-level severity scale", "mapped"],
+    ["app/render.py", "10", "CWE-79", "CWE-79", "6.1", "security severity scale", "as reported"]
+  ],
+  "cq2-same-defect": [
+    ["app/orders.py", "alphascan", "request data reaches a query", "42", "betascan", "SQL text is built from a string", "44"],
+    ["app/orders.py", "alphascan", "request data reaches a query", "43", "betascan", "SQL text is built from a string", "44"]
+  ],
+  "cq3-flow-steps": [
+    ["0", "app/orders.py", "12", "the order number is read from the request"],
+    ["1", "app/orders.py", "30", "it is joined into the query text"],
+    ["2", "app/orders.py", "43", "the query is run"]
+  ],
+  "cq4-declared-and-missed": [
+    ["alphascan", "CWE-79", "samples/page_echo.py", "missed"],
+    ["alphascan", "CWE-79", "samples/query_built.py", "clean, as labelled"],
+    ["alphascan", "CWE-89", "samples/query_bound.py", "flagged though safe"],
+    ["alphascan", "CWE-89", "samples/query_built.py", "found"]
+  ],
+  "cq5-since-baseline": [
+    ["alphascan run 2", "gone", "request data chooses a file path"],
+    ["alphascan run 2", "new", "request data reaches a page"],
+    ["alphascan run 2", "still there", "request data reaches a query"]
+  ]
+}

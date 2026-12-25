@@ -1,0 +1,23 @@
+# 4. Which weakness types does a detector say it can find, and on samples whose answer is known,
+# which vulnerable ones did it miss and which safe ones did it flag?
+# Only what the detector claims is counted, in the language it claims it for, and only samples a
+# scan by that detector examined. A finding counts if it is of the labelled type and in the sample.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX cw: <https://bsommers.github.io/ontology-catalog/tier3/code-weakness#>
+SELECT ?detector ?weakness ?sample ?outcome WHERE {
+  ?claim a cw:DeclaredCapability ; cw:capabilityOf ?d ; cw:ofWeaknessType ?w .
+  ?d rdfs:label ?detector .
+  ?w cw:weaknessId ?weakness .
+  ?label a cw:GroundTruthLabel ; cw:labels ?s ; cw:ofWeaknessType ?w ; cw:isVulnerable ?vulnerable .
+  ?s rdfs:label ?sample .
+  ?scan sd:executesSoftware ?d ; cw:examinesFile ?s .
+  FILTER (NOT EXISTS { ?claim cw:forLanguage ?anyLanguage }
+          || EXISTS { ?claim cw:forLanguage ?language . ?s sd:writtenIn ?language })
+  BIND (EXISTS { ?scan cco:ont00001986 ?f . ?f cw:ofWeaknessType ?w ; assess:hasSubject/cw:inFile? ?s } AS ?reported)
+  BIND (IF(?vulnerable, IF(?reported, "found", "missed"),
+                        IF(?reported, "flagged though safe", "clean, as labelled")) AS ?outcome)
+} ORDER BY ?detector ?weakness ?sample

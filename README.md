@@ -4,7 +4,9 @@ Tiered OWL ontologies built on Basic Formal Ontology (BFO 2020) and the Common C
 The first domain is games: the game designs, assets and production factories of the game-factory
 projects. Bridge modules align game-factory's own vocabularies with the catalog, so that data from
 both shares one set of meanings. The second domain is repository ecosystems: repositories, their
-owners and packages, and the evidence for how they depend on one another.
+owners and packages, and the evidence for how they depend on one another. A third is
+code weakness: what detectors report about weaknesses in source code, and how a detector does on
+samples whose answer is known.
 
 ## The stack
 
@@ -14,7 +16,8 @@ owners and packages, and the evidence for how they depend on one another.
 | 2 middle | CCO 2.x and the catalog's cross-domain extensions | `vendor/cco`, `information-asset` (`ia:`), `software-development` (`sd:`), `assessment` (`assess:`) |
 | 3 domain | games | `game-action` (`gact:`), `game-core` (`game:`), `game-asset` (`gasset:`), `game-production` (`gprod:`), `game-factory-lines` (the source packs) |
 | 3 domain | repository ecosystems | `repo-ecosystem` (`reco:`) |
-| 4 instance | individual games, runs and fleets of repositories | `examples/tier4/` |
+| 3 domain | code weakness | `code-weakness` (`cw:`) |
+| 4 instance | individual games, runs, fleets of repositories and scans | `examples/tier4/` |
 | bridge | alignments | `bridge-game-factory-lines`, `bridge-action-catalog` |
 
 A module may only use terms from modules it imports, and never from a higher tier. `ocat check`
@@ -32,6 +35,8 @@ graph BT
   gasset --> gprod[game-production]
   sd --> reco[repo-ecosystem]
   assess --> reco
+  sd --> cw[code-weakness]
+  assess --> cw
   cco --> lines[game-factory-lines packs]
   gprod --> b1[bridge: game-factory-lines]
   lines --> b1
@@ -49,7 +54,7 @@ uv run ocat modules          # list modules by tier
 uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 2 s)
                              # shapes come from the modules that declare them in catalog.json
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 97 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 113 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
@@ -77,7 +82,7 @@ or no Java).
 ## What is generated and what is hand-written
 
 Hand-written: `ontologies/meta.ttl`, `ontologies/tier2/*`, `game-core`, `game-asset`,
-`game-production`, `repo-ecosystem`, `shapes/`, `examples/tier4/` other than `knights.ttl`, `examples/fixtures/`,
+`game-production`, `repo-ecosystem`, `code-weakness`, `shapes/`, `examples/tier4/` other than `knights.ttl`, `examples/fixtures/`,
 `queries/`, and `mappings/game-factory-lines.json` (the alignment table).
 
 Generated (do not edit them; edit the inputs and run `ocat generate`): `game-action.ttl` (from the
@@ -90,6 +95,8 @@ of them is stale.
 - [docs/assessment.md](docs/assessment.md): the assessment module, its rules and competency questions.
 - [docs/repo-ecosystem.md](docs/repo-ecosystem.md): the repository ecosystem module, its rules and
   competency questions.
+- [docs/code-weakness.md](docs/code-weakness.md): the code weakness module, its rules and competency
+  questions.
 - [docs/modeling-decisions.md](docs/modeling-decisions.md): why things sit where they do in BFO and CCO.
 - [docs/architecture.md](docs/architecture.md): the tooling, the generation pipeline and the checks.
 - [docs/reports/game-factory-alignment.md](docs/reports/game-factory-alignment.md): every

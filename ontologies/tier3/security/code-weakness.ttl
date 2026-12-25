@@ -1,0 +1,249 @@
+# Tier 3: code weakness. What detectors report about weaknesses in source code, how one defect is
+# recognised across detectors and scans, and how a detector does on samples whose answer is known.
+# Findings, rules, evidence, suppressions and severity come from the tier 2 assessment module.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix cw: <https://bsommers.github.io/ontology-catalog/tier3/code-weakness#> .
+
+<https://bsommers.github.io/ontology-catalog/tier3/code-weakness> a owl:Ontology ;
+    rdfs:label "code weakness ontology"@en ;
+    skos:definition "Weaknesses that detectors report in source code: scans, detection rules, weakness types, code regions, code flows and fingerprints, and the labels and declared capabilities by which a detector is judged."@en ;
+    owl:imports <https://bsommers.github.io/ontology-catalog/tier2/software-development> ,
+        <https://bsommers.github.io/ontology-catalog/tier2/assessment> ;
+    ocat:tier "3" ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
+    owl:versionInfo "0.1.0" .
+
+### Scanning
+
+cw:WeaknessScan a owl:Class ;
+    rdfs:subClassOf assess:Assessment , sd:SoftwareExecution ;
+    rdfs:label "weakness scan"@en ;
+    skos:definition "An Assessment that is a Software Execution in which a detector examines source code and outputs weakness findings."@en ;
+    skos:scopeNote "A review by a person is an assess:ActOfAssessment and can output weakness findings too."@en .
+
+cw:Detector a owl:Class ;
+    rdfs:subClassOf sd:Software ;
+    rdfs:label "detector"@en ;
+    skos:definition "Software that examines source code and reports the weaknesses it finds."@en .
+
+cw:DetectionRule a owl:Class ;
+    rdfs:subClassOf assess:Criterion ;
+    rdfs:label "detection rule"@en ;
+    skos:definition "A Criterion that a detector applies to source code, known by the detector's own rule identifier."@en ;
+    skos:scopeNote "A rule is not a weakness type. One detector uses the weakness identifier as its rule identifier and another uses its own, so the two are kept apart and linked with cw:ofWeaknessType."@en .
+
+### What is found
+
+cw:WeaknessType a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "weakness type"@en ;
+    skos:definition "A Descriptive Information Content Entity that describes one kind of flaw in software that can leave it open to attack, such as an entry of the Common Weakness Enumeration."@en ;
+    skos:scopeNote "An entry of a published list, used as an individual. The weakness itself is a feature of code, which is information, so it is not a disposition of a material thing."@en .
+
+cw:WeaknessFinding a owl:Class ;
+    rdfs:subClassOf assess:Finding ;
+    rdfs:label "weakness finding"@en ;
+    skos:definition "A Finding that states that some source code has a weakness."@en ;
+    skos:scopeNote "Its subject is a code region, or a whole file when no line is known."@en .
+
+cw:CodeRegion a owl:Class ;
+    rdfs:subClassOf cco:ont00000958 ;
+    rdfs:label "code region"@en ;
+    skos:definition "An Information Content Entity that is a run of consecutive lines of one digital file."@en .
+
+cw:CodeFlow a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "code flow"@en ;
+    skos:definition "A Descriptive Information Content Entity that describes one path through code, as ordered steps, by which data or control reaches the place a finding reports."@en .
+
+cw:FlowStep a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "flow step"@en ;
+    skos:definition "A Descriptive Information Content Entity that describes one place on a code flow and its position in the order."@en .
+
+cw:Fingerprint a owl:Class ;
+    rdfs:subClassOf cco:ont00000077 ;
+    rdfs:label "fingerprint"@en ;
+    skos:definition "A Code Identifier computed from the content of a finding by a named algorithm, so that the same defect gets the same identifier in another scan."@en ;
+    skos:scopeNote "Two fingerprints are the same when both the algorithm and the text are equal. Fingerprints of different algorithms are never compared."@en .
+
+### Judging a detector
+
+cw:GroundTruthLabel a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "ground truth label"@en ;
+    skos:definition "A Descriptive Information Content Entity that states whether a sample of code has a weakness of one type, where the answer is known because the sample was written that way or a fix confirmed it."@en ;
+    skos:scopeNote "Not a finding: nothing noticed it, and it cannot be suppressed."@en .
+
+cw:DeclaredCapability a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "declared capability"@en ;
+    skos:definition "A Descriptive Information Content Entity that states that a detector finds weaknesses of given types, possibly only in code of one programming language."@en ;
+    skos:scopeNote "A claim made for the detector before it is tested, so that a miss can be told from something it never set out to find."@en .
+
+### Severity scales used by detectors
+
+cw:resultLevelScale a owl:NamedIndividual , assess:SeverityScale ;
+    rdfs:label "result level scale"@en ;
+    skos:definition "The four result levels of the SARIF 2.1.0 format: none, note, warning, error."@en .
+
+cw:noneLevel a owl:NamedIndividual , assess:SeverityLevel ;
+    rdfs:label "none"@en ;
+    skos:definition "The result level none."@en ;
+    assess:onScale cw:resultLevelScale ;
+    assess:levelRank 0 .
+
+cw:noteLevel a owl:NamedIndividual , assess:SeverityLevel ;
+    rdfs:label "note"@en ;
+    skos:definition "The result level note."@en ;
+    assess:onScale cw:resultLevelScale ;
+    assess:levelRank 1 .
+
+cw:warningLevel a owl:NamedIndividual , assess:SeverityLevel ;
+    rdfs:label "warning"@en ;
+    skos:definition "The result level warning."@en ;
+    assess:onScale cw:resultLevelScale ;
+    assess:levelRank 2 .
+
+cw:errorLevel a owl:NamedIndividual , assess:SeverityLevel ;
+    rdfs:label "error"@en ;
+    skos:definition "The result level error."@en ;
+    assess:onScale cw:resultLevelScale ;
+    assess:levelRank 3 .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( cw:noneLevel cw:noteLevel cw:warningLevel cw:errorLevel ) .
+
+cw:securitySeverityScale a owl:NamedIndividual , assess:SeverityScale ;
+    rdfs:label "security severity scale"@en ;
+    skos:definition "The score from 0 to 10 that detectors write in a rule's security-severity property."@en .
+
+### Object properties
+
+cw:examinesFile a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001921 ;
+    rdfs:label "examines file"@en ;
+    skos:definition "x examines file y iff the weakness scan x reads the digital file y and looks for weaknesses in it."@en ;
+    skos:scopeNote "Stated for every file read, with or without findings. A file with no finding counts as clean only if the scan examined it."@en ;
+    rdfs:domain cw:WeaknessScan ;
+    rdfs:range ia:DigitalFile .
+
+cw:hasBaseline a owl:ObjectProperty ;
+    rdfs:label "has baseline"@en ;
+    skos:definition "x has baseline y iff the findings of the weakness scan x are compared with those of the earlier weakness scan y of the same code, to tell new findings from old ones."@en ;
+    rdfs:domain cw:WeaknessScan ;
+    rdfs:range cw:WeaknessScan .
+
+cw:ofWeaknessType a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "of weakness type"@en ;
+    skos:definition "x of weakness type y iff the finding, detection rule, ground truth label or declared capability x concerns weaknesses of the type y."@en ;
+    rdfs:range cw:WeaknessType .
+
+cw:inFile a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "in file"@en ;
+    skos:definition "x in file y iff the code region x is a part of the content of the digital file y."@en ;
+    rdfs:domain cw:CodeRegion ;
+    rdfs:range ia:DigitalFile .
+
+cw:hasCodeFlow a owl:ObjectProperty ;
+    rdfs:subPropertyOf assess:hasEvidence ;
+    rdfs:label "has code flow"@en ;
+    skos:definition "x has code flow y iff the code flow y is given as evidence for the weakness finding x."@en ;
+    rdfs:domain cw:WeaknessFinding ;
+    rdfs:range cw:CodeFlow .
+
+cw:hasStep a owl:ObjectProperty ;
+    rdfs:subPropertyOf ia:hasPart ;
+    rdfs:label "has step"@en ;
+    skos:definition "x has step y iff the flow step y is one of the steps of the code flow x."@en ;
+    rdfs:domain cw:CodeFlow ;
+    rdfs:range cw:FlowStep .
+
+cw:atRegion a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001982 ;
+    rdfs:label "at region"@en ;
+    skos:definition "x at region y iff the flow step x describes what happens at the code region y."@en ;
+    rdfs:domain cw:FlowStep ;
+    rdfs:range cw:CodeRegion .
+
+cw:hasFingerprint a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001879 ;
+    rdfs:label "has fingerprint"@en ;
+    skos:definition "x has fingerprint y iff the fingerprint y was computed from the content of the weakness finding x."@en ;
+    rdfs:domain cw:WeaknessFinding ;
+    rdfs:range cw:Fingerprint .
+
+cw:labels a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001982 ;
+    rdfs:label "labels"@en ;
+    skos:definition "x labels y iff the ground truth label x states whether the code y has a weakness."@en ;
+    rdfs:domain cw:GroundTruthLabel ;
+    rdfs:range cco:ont00000958 .
+
+cw:capabilityOf a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001982 ;
+    rdfs:label "capability of"@en ;
+    skos:definition "x capability of y iff the declared capability x states what the detector y finds."@en ;
+    rdfs:domain cw:DeclaredCapability ;
+    rdfs:range cw:Detector .
+
+cw:forLanguage a owl:ObjectProperty ;
+    rdfs:label "for language"@en ;
+    skos:definition "x for language y iff the declared capability x holds only for source code written in the programming language y."@en ;
+    rdfs:domain cw:DeclaredCapability ;
+    rdfs:range sd:ProgrammingLanguage .
+
+### Datatype properties
+
+cw:ruleId a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "rule identifier"@en ;
+    skos:definition "The identifier a detector gives to one of its detection rules."@en ;
+    rdfs:domain cw:DetectionRule ;
+    rdfs:range xsd:string .
+
+cw:weaknessId a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "weakness identifier"@en ;
+    skos:definition "The identifier of a weakness type in the list that publishes it, such as CWE-89."@en ;
+    skos:scopeNote "Written as the list writes it. A Common Weakness Enumeration identifier has no leading zeros: CWE-78, not CWE-078."@en ;
+    rdfs:domain cw:WeaknessType ;
+    rdfs:range xsd:string .
+
+cw:startLine a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "start line"@en ;
+    skos:definition "The number of the first line of a code region, counting the first line of the file as 1."@en ;
+    rdfs:domain cw:CodeRegion ;
+    rdfs:range xsd:positiveInteger .
+
+cw:endLine a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "end line"@en ;
+    skos:definition "The number of the last line of a code region. When it is not given, the region is the start line alone."@en ;
+    rdfs:domain cw:CodeRegion ;
+    rdfs:range xsd:positiveInteger .
+
+cw:stepIndex a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "step index"@en ;
+    skos:definition "The position of a flow step in its code flow, counted from 0 for the first step."@en ;
+    rdfs:domain cw:FlowStep ;
+    rdfs:range xsd:nonNegativeInteger .
+
+cw:fingerprintAlgorithm a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "fingerprint algorithm"@en ;
+    skos:definition "The name of the algorithm that computed a fingerprint."@en ;
+    rdfs:domain cw:Fingerprint ;
+    rdfs:range xsd:string .
+
+cw:isVulnerable a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "is vulnerable"@en ;
+    skos:definition "True when a ground truth label states that the code has the weakness, false when it states that the code is free of it."@en ;
+    rdfs:domain cw:GroundTruthLabel ;
+    rdfs:range xsd:boolean .

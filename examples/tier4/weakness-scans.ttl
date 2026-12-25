@@ -1,0 +1,202 @@
+# Invented example: two made-up detectors scan the same two files, one of them twice, and one of
+# them is tested on four samples whose answer is known.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix cw: <https://bsommers.github.io/ontology-catalog/tier3/code-weakness#> .
+@prefix ex: <https://example.org/weakness-scans/> .
+
+### Detectors, weakness types and rules
+
+ex:alphascan a cw:Detector ; rdfs:label "alphascan" .
+ex:betascan a cw:Detector ; rdfs:label "betascan" .
+ex:python a sd:ProgrammingLanguage ; rdfs:label "Python" .
+
+ex:cwe-22 a cw:WeaknessType ; rdfs:label "path traversal" ; cw:weaknessId "CWE-22" .
+ex:cwe-79 a cw:WeaknessType ; rdfs:label "cross-site scripting" ; cw:weaknessId "CWE-79" .
+ex:cwe-89 a cw:WeaknessType ; rdfs:label "SQL injection" ; cw:weaknessId "CWE-89" .
+
+# alphascan names its rules by the weakness identifier; betascan has identifiers of its own.
+ex:alpha-rules a assess:CriterionSet ;
+    rdfs:label "alphascan rules" ;
+    ia:hasPart ex:alpha-path , ex:alpha-page , ex:alpha-query .
+ex:alpha-path a cw:DetectionRule ; rdfs:label "request data must not choose a file path" ;
+    cw:ruleId "CWE-22" ; cw:ofWeaknessType ex:cwe-22 .
+ex:alpha-page a cw:DetectionRule ; rdfs:label "request data must not reach a page unescaped" ;
+    cw:ruleId "CWE-79" ; cw:ofWeaknessType ex:cwe-79 .
+ex:alpha-query a cw:DetectionRule ; rdfs:label "request data must not reach a query as text" ;
+    cw:ruleId "CWE-89" ; cw:ofWeaknessType ex:cwe-89 .
+
+ex:beta-rules a assess:CriterionSet ;
+    rdfs:label "betascan rules" ;
+    ia:hasPart ex:beta-014 , ex:beta-031 .
+ex:beta-014 a cw:DetectionRule ; rdfs:label "no SQL text built from strings" ;
+    cw:ruleId "BETA-014" ; cw:ofWeaknessType ex:cwe-89 .
+ex:beta-031 a cw:DetectionRule ; rdfs:label "templates escape their output" ;
+    cw:ruleId "BETA-031" ; cw:ofWeaknessType ex:cwe-79 .
+
+### The scanned files and the places findings point at
+
+ex:orders a ia:DigitalFile , sd:SourceCode ; rdfs:label "app/orders.py" ;
+    sd:writtenIn ex:python ; ia:hasPath ex:orders-path .
+ex:orders-path a ia:FilePath ; ia:identifierText "app/orders.py" .
+ex:render a ia:DigitalFile , sd:SourceCode ; rdfs:label "app/render.py" ;
+    sd:writtenIn ex:python ; ia:hasPath ex:render-path .
+ex:render-path a ia:FilePath ; ia:identifierText "app/render.py" .
+
+ex:orders-12 a cw:CodeRegion ; cw:inFile ex:orders ; cw:startLine 12 .
+ex:orders-30 a cw:CodeRegion ; cw:inFile ex:orders ; cw:startLine 30 .
+ex:orders-42 a cw:CodeRegion ; cw:inFile ex:orders ; cw:startLine 42 .
+ex:orders-43 a cw:CodeRegion ; cw:inFile ex:orders ; cw:startLine 43 .
+ex:orders-44 a cw:CodeRegion ; cw:inFile ex:orders ; cw:startLine 44 ; cw:endLine 45 .
+ex:render-10 a cw:CodeRegion ; cw:inFile ex:render ; cw:startLine 10 .
+ex:render-20 a cw:CodeRegion ; cw:inFile ex:render ; cw:startLine 20 .
+ex:render-30 a cw:CodeRegion ; cw:inFile ex:render ; cw:startLine 30 .
+
+### alphascan, run 1: the baseline
+
+ex:alpha-run-1 a cw:WeaknessScan ;
+    rdfs:label "alphascan run 1" ;
+    sd:executesSoftware ex:alphascan ;
+    cw:examinesFile ex:orders , ex:render ;
+    cco:ont00001986 ex:a1-query , ex:a1-path .
+
+ex:a1-query a cw:WeaknessFinding ;
+    rdfs:label "request data reaches a query" ;
+    assess:hasSubject ex:orders-42 ;
+    assess:againstCriterion ex:alpha-query ;
+    cw:ofWeaknessType ex:cwe-89 ;
+    cw:hasFingerprint ex:print-query .
+
+ex:a1-path a cw:WeaknessFinding ;
+    rdfs:label "request data chooses a file path" ;
+    assess:hasSubject ex:render-30 ;
+    assess:againstCriterion ex:alpha-path ;
+    cw:ofWeaknessType ex:cwe-22 ;
+    cw:hasFingerprint ex:print-path .
+
+### alphascan, run 2: one line was added above the query, the path was fixed, a page is new
+
+ex:alpha-run-2 a cw:WeaknessScan ;
+    rdfs:label "alphascan run 2" ;
+    sd:executesSoftware ex:alphascan ;
+    cw:examinesFile ex:orders , ex:render ;
+    cw:hasBaseline ex:alpha-run-1 ;
+    cco:ont00001986 ex:a2-query , ex:a2-page .
+
+ex:a2-query a cw:WeaknessFinding ;
+    rdfs:label "request data reaches a query" ;
+    assess:hasSubject ex:orders-43 ;
+    assess:againstCriterion ex:alpha-query ;
+    cw:ofWeaknessType ex:cwe-89 ;
+    cw:hasFingerprint ex:print-query ;
+    cw:hasCodeFlow ex:a2-flow ;
+    assess:hasProofLevel assess:likely ;
+    assess:hasSeverity ex:a2-query-level , ex:a2-query-mapped .
+
+# The detector said "error". The second rating is a mapping to the five-level scale and says so.
+ex:a2-query-level a assess:SeverityRating ;
+    assess:onScale cw:resultLevelScale ;
+    assess:hasLevel cw:errorLevel .
+ex:a2-query-mapped a assess:SeverityRating ;
+    assess:onScale assess:fiveLevelScale ;
+    assess:hasLevel assess:highSeverity ;
+    assess:derivedFrom ex:a2-query-level .
+
+ex:a2-flow a cw:CodeFlow ;
+    cw:hasStep ex:a2-step-0 , ex:a2-step-1 , ex:a2-step-2 .
+ex:a2-step-0 a cw:FlowStep ; rdfs:label "the order number is read from the request" ;
+    cw:stepIndex 0 ; cw:atRegion ex:orders-12 .
+ex:a2-step-1 a cw:FlowStep ; rdfs:label "it is joined into the query text" ;
+    cw:stepIndex 1 ; cw:atRegion ex:orders-30 .
+ex:a2-step-2 a cw:FlowStep ; rdfs:label "the query is run" ;
+    cw:stepIndex 2 ; cw:atRegion ex:orders-43 .
+
+ex:a2-page a cw:WeaknessFinding ;
+    rdfs:label "request data reaches a page" ;
+    assess:hasSubject ex:render-10 ;
+    assess:againstCriterion ex:alpha-page ;
+    cw:ofWeaknessType ex:cwe-79 ;
+    cw:hasFingerprint ex:print-page ;
+    assess:hasSeverity ex:a2-page-score , ex:a2-page-mapped .
+
+ex:a2-page-score a assess:SeverityRating ;
+    assess:onScale cw:securitySeverityScale ;
+    assess:score 6.1 .
+ex:a2-page-mapped a assess:SeverityRating ;
+    assess:onScale assess:fiveLevelScale ;
+    assess:hasLevel assess:mediumSeverity ;
+    assess:derivedFrom ex:a2-page-score .
+
+ex:print-query a cw:Fingerprint ; ia:identifierText "5d1c0a9e" ; cw:fingerprintAlgorithm "alphascan-line-hash/1" .
+ex:print-path a cw:Fingerprint ; ia:identifierText "b7702f13" ; cw:fingerprintAlgorithm "alphascan-line-hash/1" .
+ex:print-page a cw:Fingerprint ; ia:identifierText "0e44d6a8" ; cw:fingerprintAlgorithm "alphascan-line-hash/1" .
+
+### betascan: the same two files
+
+ex:beta-run a cw:WeaknessScan ;
+    rdfs:label "betascan run" ;
+    sd:executesSoftware ex:betascan ;
+    cw:examinesFile ex:orders , ex:render ;
+    cco:ont00001986 ex:b-query , ex:b-template .
+
+ex:b-query a cw:WeaknessFinding ;
+    rdfs:label "SQL text is built from a string" ;
+    assess:hasSubject ex:orders-44 ;
+    assess:againstCriterion ex:beta-014 ;
+    cw:ofWeaknessType ex:cwe-89 ;
+    assess:probability 0.8 ;
+    assess:hasSeverity ex:b-query-level .
+ex:b-query-level a assess:SeverityRating ;
+    assess:onScale cw:resultLevelScale ;
+    assess:hasLevel cw:warningLevel .
+
+ex:b-template a cw:WeaknessFinding ;
+    rdfs:label "a template does not escape its output" ;
+    assess:hasSubject ex:render-20 ;
+    assess:againstCriterion ex:beta-031 ;
+    cw:ofWeaknessType ex:cwe-79 .
+
+### Testing alphascan on samples whose answer is known
+
+ex:alpha-claim a cw:DeclaredCapability ;
+    rdfs:label "what alphascan says it finds in Python" ;
+    cw:capabilityOf ex:alphascan ;
+    cw:forLanguage ex:python ;
+    cw:ofWeaknessType ex:cwe-79 , ex:cwe-89 .
+
+ex:sample-built a ia:DigitalFile , sd:SourceCode ; rdfs:label "samples/query_built.py" ; sd:writtenIn ex:python .
+ex:sample-bound a ia:DigitalFile , sd:SourceCode ; rdfs:label "samples/query_bound.py" ; sd:writtenIn ex:python .
+ex:sample-echo a ia:DigitalFile , sd:SourceCode ; rdfs:label "samples/page_echo.py" ; sd:writtenIn ex:python .
+ex:sample-joined a ia:DigitalFile , sd:SourceCode ; rdfs:label "samples/path_joined.py" ; sd:writtenIn ex:python .
+
+ex:label-built a cw:GroundTruthLabel ; cw:labels ex:sample-built ; cw:ofWeaknessType ex:cwe-89 ; cw:isVulnerable true .
+ex:label-built-page a cw:GroundTruthLabel ; cw:labels ex:sample-built ; cw:ofWeaknessType ex:cwe-79 ; cw:isVulnerable false .
+ex:label-bound a cw:GroundTruthLabel ; cw:labels ex:sample-bound ; cw:ofWeaknessType ex:cwe-89 ; cw:isVulnerable false .
+ex:label-echo a cw:GroundTruthLabel ; cw:labels ex:sample-echo ; cw:ofWeaknessType ex:cwe-79 ; cw:isVulnerable true .
+# alphascan does not claim path traversal, so this sample is no test of it.
+ex:label-joined a cw:GroundTruthLabel ; cw:labels ex:sample-joined ; cw:ofWeaknessType ex:cwe-22 ; cw:isVulnerable true .
+
+ex:sample-built-9 a cw:CodeRegion ; cw:inFile ex:sample-built ; cw:startLine 9 .
+ex:sample-bound-7 a cw:CodeRegion ; cw:inFile ex:sample-bound ; cw:startLine 7 .
+
+ex:alpha-test-run a cw:WeaknessScan ;
+    rdfs:label "alphascan run on the samples" ;
+    sd:executesSoftware ex:alphascan ;
+    cw:examinesFile ex:sample-built , ex:sample-bound , ex:sample-echo , ex:sample-joined ;
+    cco:ont00001986 ex:t-built , ex:t-bound .
+
+ex:t-built a cw:WeaknessFinding ;
+    rdfs:label "request data reaches a query (sample)" ;
+    assess:hasSubject ex:sample-built-9 ;
+    assess:againstCriterion ex:alpha-query ;
+    cw:ofWeaknessType ex:cwe-89 .
+
+ex:t-bound a cw:WeaknessFinding ;
+    rdfs:label "request data reaches a query (safe sample)" ;
+    assess:hasSubject ex:sample-bound-7 ;
+    assess:againstCriterion ex:alpha-query ;
+    cw:ofWeaknessType ex:cwe-89 .

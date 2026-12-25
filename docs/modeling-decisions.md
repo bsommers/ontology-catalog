@@ -40,6 +40,29 @@ whole stack keeps one upper ontology and one set of disjointness axioms.
 
 See [assessment.md](assessment.md).
 
+## Tier 3: code weakness
+
+- A weakness is a feature of source code, and code is information, so a weakness is not a BFO
+  disposition of a material thing. The module has no class for the weakness itself: a
+  `cw:WeaknessFinding` states that a region of code has one, and a `cw:WeaknessType` is the published
+  entry that describes the kind. This rules out saying that a file "bears" a weakness.
+- Weakness types are individuals, not classes. They come from a published list of about a thousand
+  entries that changes with each release, and data refers to them by identifier.
+- A rule and a weakness type are separate, because the source tools use the rule identifier for
+  three different things: the weakness identifier, an attack technique identifier and a name of the
+  tool's own.
+- The subject of a finding is a `cw:CodeRegion`, not a file with a line number on the finding, because
+  a finding and each step of its code flow point at places in the same way, and a flow can cross
+  files.
+- A ground truth label is not an `assess:Finding`. If it were, every label would be listed as an open
+  finding, and a label saying "this sample is safe" would be a finding of nothing.
+- A declared capability is reified, because it holds for a detector, a set of weakness types and
+  often one language together.
+- A fingerprint is a CCO Code Identifier, like `ia:ContentHash`. Several findings can share one; that
+  is its purpose.
+
+See [code-weakness.md](code-weakness.md).
+
 ## Tier 3: two sides of a game
 
 A game has an in-world side and a real-world side, and the catalog keeps them apart.

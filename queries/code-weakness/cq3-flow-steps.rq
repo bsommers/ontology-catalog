@@ -1,0 +1,15 @@
+# 3. For one finding, which steps lead through the code to the place it reports, in order?
+# Change the label in VALUES to ask about another finding.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX cw: <https://bsommers.github.io/ontology-catalog/tier3/code-weakness#>
+SELECT ?index ?file ?line ?step WHERE {
+  VALUES ?findingLabel { "request data reaches a query" }
+  ?finding rdfs:label ?findingLabel ; cw:hasCodeFlow ?flow .
+  ?flow cw:hasStep ?s .
+  ?s cw:stepIndex ?index ; rdfs:label ?step ; cw:atRegion ?region .
+  ?region cw:inFile/rdfs:label ?file ; cw:startLine ?line .
+} ORDER BY ?index

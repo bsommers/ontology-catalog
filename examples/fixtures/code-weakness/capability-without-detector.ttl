@@ -1,0 +1,12 @@
+# breaks: CapabilityDetector
+# A capability claimed for no detector.
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix cw: <https://bsommers.github.io/ontology-catalog/tier3/code-weakness#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:type a cw:WeaknessType ;
+    cw:weaknessId "CWE-89" .
+ex:claim a cw:DeclaredCapability ;
+    cw:ofWeaknessType ex:type .

@@ -44,7 +44,8 @@ def test_tiers_never_import_upward(cat):
 
 def test_declared_shapes_exist(cat):
     assert cat.shape_files == ["shapes/assessment.shacl.ttl", "shapes/game.shacl.ttl",
-                               "shapes/repo.shacl.ttl", "shapes/code-mapping.shacl.ttl"]
+                               "shapes/repo.shacl.ttl", "shapes/code-mapping.shacl.ttl",
+                               "shapes/code-weakness.shacl.ttl"]
     assert all((cat.root / f).is_file() for f in cat.shape_files)
 
 

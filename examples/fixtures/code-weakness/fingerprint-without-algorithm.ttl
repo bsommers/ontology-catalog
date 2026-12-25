@@ -1,0 +1,10 @@
+# breaks: FingerprintAlgorithm
+# A fingerprint that does not say how it was computed.
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix cw: <https://bsommers.github.io/ontology-catalog/tier3/code-weakness#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:print a cw:Fingerprint ;
+    ia:identifierText "3f9a61c0" .

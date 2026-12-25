@@ -1,0 +1,215 @@
+# Rules for code weakness data. Each rule is a named shape, so a result says which rule was broken.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix cw: <https://bsommers.github.io/ontology-catalog/tier3/code-weakness#> .
+@prefix cws: <https://bsommers.github.io/ontology-catalog/shapes/code-weakness#> .
+
+### Scans and rules
+
+cws:ScanShape a sh:NodeShape ;
+    sh:targetClass cw:WeaknessScan ;
+    sh:property cws:ScanDetector .
+
+cws:ScanDetector a sh:PropertyShape ;
+    sh:path sd:executesSoftware ;
+    sh:minCount 1 ;
+    sh:class cw:Detector ;
+    sh:message "A weakness scan runs at least one detector (sd:executesSoftware), typed cw:Detector." .
+
+cws:RuleShape a sh:NodeShape ;
+    sh:targetClass cw:DetectionRule ;
+    sh:property cws:RuleIdText .
+
+cws:RuleIdText a sh:PropertyShape ;
+    sh:path cw:ruleId ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:minLength 1 ;
+    sh:message "A detection rule has exactly one rule identifier (cw:ruleId)." .
+
+### Weakness types
+
+cws:WeaknessTypeShape a sh:NodeShape ;
+    sh:targetClass cw:WeaknessType ;
+    sh:property cws:WeaknessId .
+
+cws:WeaknessId a sh:PropertyShape ;
+    sh:path cw:weaknessId ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:minLength 1 ;
+    sh:message "A weakness type has exactly one identifier (cw:weaknessId)." .
+
+cws:CweIdForm a sh:NodeShape ;
+    sh:targetClass cw:WeaknessType ;
+    sh:sparql [
+        sh:message "A Common Weakness Enumeration identifier is written CWE- and a number with no leading zeros, so that CWE-78 and CWE-078 cannot be two weakness types." ;
+        sh:select """
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cw: <https://bsommers.github.io/ontology-catalog/tier3/code-weakness#>
+            SELECT DISTINCT $this WHERE {
+                $this cw:weaknessId ?id .
+                FILTER (STRSTARTS(STR(?id), "CWE-") && !REGEX(STR(?id), "^CWE-[1-9][0-9]*$"))
+            }
+        """ ] .
+
+### Code regions
+
+cws:RegionShape a sh:NodeShape ;
+    sh:targetClass cw:CodeRegion ;
+    sh:property cws:RegionFile , cws:RegionStartLine .
+
+cws:RegionFile a sh:PropertyShape ;
+    sh:path cw:inFile ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class ia:DigitalFile ;
+    sh:message "A code region is in exactly one file (cw:inFile), typed ia:DigitalFile." .
+
+cws:RegionStartLine a sh:PropertyShape ;
+    sh:path cw:startLine ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 1 ;
+    sh:message "A code region has exactly one start line (cw:startLine), a whole number from 1." .
+
+cws:RegionLineOrder a sh:NodeShape ;
+    sh:targetClass cw:CodeRegion ;
+    sh:sparql [
+        sh:message "The end line of a code region is not before its start line." ;
+        sh:select """
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cw: <https://bsommers.github.io/ontology-catalog/tier3/code-weakness#>
+            SELECT DISTINCT $this WHERE {
+                $this cw:startLine ?start ; cw:endLine ?end .
+                FILTER (?end < ?start)
+            }
+        """ ] .
+
+### Code flows
+
+cws:FlowShape a sh:NodeShape ;
+    sh:targetClass cw:CodeFlow ;
+    sh:property cws:FlowSteps .
+
+cws:FlowSteps a sh:PropertyShape ;
+    sh:path cw:hasStep ;
+    sh:minCount 2 ;
+    sh:class cw:FlowStep ;
+    sh:message "A code flow has at least two steps (cw:hasStep). One place alone is a location, not a path." .
+
+cws:StepShape a sh:NodeShape ;
+    sh:targetClass cw:FlowStep ;
+    sh:property cws:StepIndex , cws:StepRegion .
+
+cws:StepIndex a sh:PropertyShape ;
+    sh:path cw:stepIndex ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 0 ;
+    sh:message "A flow step has exactly one index (cw:stepIndex), a whole number from 0." .
+
+cws:StepRegion a sh:PropertyShape ;
+    sh:path cw:atRegion ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class cw:CodeRegion ;
+    sh:message "A flow step is at exactly one code region (cw:atRegion)." .
+
+cws:StepIndexUnique a sh:NodeShape ;
+    sh:targetClass cw:CodeFlow ;
+    sh:sparql [
+        sh:message "No two steps of one code flow have the same index." ;
+        sh:select """
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cw: <https://bsommers.github.io/ontology-catalog/tier3/code-weakness#>
+            SELECT DISTINCT $this WHERE {
+                $this cw:hasStep ?one , ?other .
+                ?one cw:stepIndex ?index .
+                ?other cw:stepIndex ?index .
+                FILTER (?one != ?other)
+            }
+        """ ] .
+
+### Fingerprints
+
+cws:FingerprintShape a sh:NodeShape ;
+    sh:targetClass cw:Fingerprint ;
+    sh:property cws:FingerprintText , cws:FingerprintAlgorithm .
+
+cws:FingerprintText a sh:PropertyShape ;
+    sh:path ia:identifierText ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:minLength 1 ;
+    sh:message "A fingerprint has exactly one text (ia:identifierText)." .
+
+cws:FingerprintAlgorithm a sh:PropertyShape ;
+    sh:path cw:fingerprintAlgorithm ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:minLength 1 ;
+    sh:message "A fingerprint names exactly one algorithm (cw:fingerprintAlgorithm), because fingerprints of different algorithms cannot be compared." .
+
+### Labels and declared capabilities
+
+cws:LabelShape a sh:NodeShape ;
+    sh:targetClass cw:GroundTruthLabel ;
+    sh:property cws:LabelSample , cws:LabelWeaknessType , cws:LabelValue .
+
+cws:LabelSample a sh:PropertyShape ;
+    sh:path cw:labels ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:message "A ground truth label is about exactly one sample of code (cw:labels)." .
+
+cws:LabelWeaknessType a sh:PropertyShape ;
+    sh:path cw:ofWeaknessType ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class cw:WeaknessType ;
+    sh:message "A ground truth label is about exactly one weakness type (cw:ofWeaknessType)." .
+
+cws:LabelValue a sh:PropertyShape ;
+    sh:path cw:isVulnerable ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:boolean ;
+    sh:message "A ground truth label gives exactly one answer (cw:isVulnerable), true or false." .
+
+cws:CapabilityShape a sh:NodeShape ;
+    sh:targetClass cw:DeclaredCapability ;
+    sh:property cws:CapabilityDetector , cws:CapabilityWeaknessType .
+
+cws:CapabilityDetector a sh:PropertyShape ;
+    sh:path cw:capabilityOf ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class cw:Detector ;
+    sh:message "A declared capability is of exactly one detector (cw:capabilityOf), typed cw:Detector." .
+
+cws:CapabilityWeaknessType a sh:PropertyShape ;
+    sh:path cw:ofWeaknessType ;
+    sh:minCount 1 ;
+    sh:class cw:WeaknessType ;
+    sh:message "A declared capability names at least one weakness type (cw:ofWeaknessType)." .
+
+### Severity
+
+cws:SecuritySeverityRange a sh:NodeShape ;
+    sh:targetClass assess:SeverityRating ;
+    sh:sparql [
+        sh:message "A score on the security severity scale is from 0 to 10." ;
+        sh:select """
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cw: <https://bsommers.github.io/ontology-catalog/tier3/code-weakness#>
+            SELECT DISTINCT $this WHERE {
+                $this assess:onScale cw:securitySeverityScale ; assess:score ?score .
+                FILTER (?score < 0 || ?score > 10)
+            }
+        """ ] .

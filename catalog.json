@@ -113,6 +113,15 @@
       "shapes": ["shapes/code-mapping.shacl.ttl"]
     },
     {
+      "id": "code-weakness",
+      "tier": 3,
+      "iri": "https://bsommers.github.io/ontology-catalog/tier3/code-weakness",
+      "file": "ontologies/tier3/security/code-weakness.ttl",
+      "prefixes": {"cw": "https://bsommers.github.io/ontology-catalog/tier3/code-weakness#"},
+      "imports": ["software-development", "assessment"],
+      "shapes": ["shapes/code-weakness.shacl.ttl"]
+    },
+    {
       "id": "game-factory-lines",
       "tier": 3,
       "iri": "https://bsommers.github.io/ontology-catalog/tier3/game-factory-lines",

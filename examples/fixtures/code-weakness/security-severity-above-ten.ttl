@@ -1,0 +1,15 @@
+# breaks: SecuritySeverityRange
+# A score of 11.5 on a scale that ends at 10.
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix cw: <https://bsommers.github.io/ontology-catalog/tier3/code-weakness#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:file a ia:DigitalFile .
+ex:finding a cw:WeaknessFinding ;
+    assess:hasSubject ex:file ;
+    assess:hasSeverity ex:rating .
+ex:rating a assess:SeverityRating ;
+    assess:onScale cw:securitySeverityScale ;
+    assess:score 11.5 .
