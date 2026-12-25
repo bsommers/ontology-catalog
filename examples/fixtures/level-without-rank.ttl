@@ -1,0 +1,8 @@
+# breaks: LevelRank
+# A level with no place in the order of its scale.
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:scale a assess:SeverityScale .
+ex:level a assess:SeverityLevel ;
+    assess:onScale ex:scale .

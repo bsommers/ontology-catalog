@@ -2,11 +2,13 @@ import json
 
 import pytest
 from rdflib import OWL, RDF, Graph, Namespace
+from rdflib.collection import Collection
 
 from ontology_catalog.checks import rdfs_entail, shacl_report
 from conftest import ROOT
 
 SH = Namespace("http://www.w3.org/ns/shacl#")
+ASSESS = Namespace("https://bsommers.github.io/ontology-catalog/tier2/assessment#")
 RULES = "https://bsommers.github.io/ontology-catalog/shapes/assessment#"
 FIXTURES = sorted((ROOT / "examples/fixtures").glob("*.ttl"))
 QUERIES = sorted((ROOT / "queries/assessment").glob("*.rq"))
@@ -56,6 +58,32 @@ def test_every_competency_question_has_a_query():
 def test_competency_question(data, path):
     rows = [[None if v is None else str(v) for v in row] for row in data.query(path.read_text())]
     assert rows == EXPECTED[path.stem]
+
+
+def test_five_levels_are_ranked_least_serious_first(graphs):
+    g = graphs["assessment"]
+    levels = set(g.subjects(ASSESS.onScale, ASSESS.fiveLevelScale))
+    ranks = {str(s).removeprefix(str(ASSESS)): int(g.value(s, ASSESS.levelRank)) for s in levels}
+    assert ranks == {"informationalSeverity": 0, "lowSeverity": 1, "mediumSeverity": 2,
+                     "highSeverity": 3, "criticalSeverity": 4}
+    assert levels == set(g.subjects(RDF.type, ASSESS.SeverityLevel))
+
+
+def test_rule_names_exactly_the_proof_levels(graphs):
+    g = graphs["assessment"]
+    shapes = Graph().parse(ROOT / "shapes/assessment.shacl.ttl", format="turtle")
+    listed = set(Collection(shapes, shapes.value(Namespace(RULES).FindingProofLevel, SH["in"])))
+    one_of = set(Collection(g, g.value(g.value(ASSESS.ProofLevel, OWL.equivalentClass), OWL.oneOf)))
+    assert listed == one_of == set(g.subjects(RDF.type, ASSESS.ProofLevel))
+
+
+@pytest.mark.parametrize("name", EXAMPLES)
+def test_data_written_for_version_0_1_still_conforms(cat, merged, name):
+    """These two files predate severity and proof level and are kept unchanged."""
+    data = Graph().parse(ROOT / f"examples/tier4/{name}.ttl", format="turtle")
+    assert not set(data.subjects(ASSESS.hasSeverity, None)) and not set(data.subjects(ASSESS.hasProofLevel, None))
+    conforms, _, text = shacl_report(cat, data, merged)
+    assert conforms, text
 
 
 def test_module_is_small(cat, graphs):

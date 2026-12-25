@@ -1,0 +1,9 @@
+# breaks: FindingProofLevel
+# A proof level that is not one of the three.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:finding a assess:Finding ;
+    assess:hasSubject ex:file ;
+    assess:hasProofLevel ex:certain .

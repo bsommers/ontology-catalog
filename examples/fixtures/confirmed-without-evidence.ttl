@@ -1,0 +1,9 @@
+# breaks: ProofNeedsEvidence
+# A finding called confirmed with no evidence recorded.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:finding a assess:Finding ;
+    assess:hasSubject ex:file ;
+    assess:hasProofLevel assess:confirmed .

@@ -28,9 +28,36 @@ Module `ontologies/tier2/assessment.ttl`, prefix `assess:`. It imports `informat
 | `assess:Finding` | Descriptive ICE | Something noticed about a subject. |
 | `assess:Verdict` | Descriptive ICE | Whether a subject met a criterion. |
 | `assess:VerdictValue` | Descriptive ICE | Exactly `met`, `notMet`, `inconclusive`, `notAssessed`. |
+| `assess:SeverityRating` | CCO Measurement ICE | How serious a finding is: one level or one score on one scale. |
+| `assess:SeverityScale` | CCO Reference System | The levels or the range of scores a rating uses. |
+| `assess:SeverityLevel` | Descriptive ICE | One step of a scale, ordered by `levelRank`. |
+| `assess:ProofLevel` | Descriptive ICE | Exactly `confirmed`, `likely`, `possible`. |
 
 Properties: `hasSubject` (under CCO describes), `againstCriterion` (under is about), `hasValue`,
-`hasEvidence`, `suppresses` (under is about), `reason`, `expiresAt`.
+`hasEvidence`, `suppresses` (under is about), `reason`, `expiresAt`, `hasSeverity`, `onScale`,
+`hasLevel`, `score`, `levelRank`, `derivedFrom`, `hasProofLevel`, `probability`.
+
+## Severity, and how sure
+
+Added in version 0.2.0. Nothing that was valid before needs to change.
+
+A finding can carry several severity ratings, one for each scale. Keep the value its producer gave,
+on the producer's own scale. If you also map it to another scale, add a second rating and link it
+with `derivedFrom`, so a reader can tell a stated value from a mapped one. Do not write a rating when
+the producer gave none.
+
+The module has one scale of its own, `assess:fiveLevelScale`: `informationalSeverity`, `lowSeverity`,
+`mediumSeverity`, `highSeverity`, `criticalSeverity`, ranked 0 to 4. Other scales belong to the
+module that needs them. Ranks of two scales cannot be compared.
+
+"Confidence" means three different things in the tools this was built from, so there is no property
+of that name:
+
+| Meaning | Term |
+|---|---|
+| How far the evidence goes | `hasProofLevel`: `confirmed`, `likely` or `possible` |
+| A number from the producer | `probability`, from 0 to 1 |
+| How a severity was arrived at | `derivedFrom`, which names the rating it was mapped from |
 
 ## Using it
 
@@ -61,14 +88,24 @@ and its first line says which rule it breaks.
 | `SuppressionReason` | a suppression needs a reason |
 | `SuppressionFinding` | a suppression names a finding |
 | `SuppressionExpiry` | at most one expiry, with a time zone |
+| `RatingScale` | a severity rating is on exactly one scale |
+| `RatingValue` | a rating states a level or a score, not both and not neither |
+| `RatingLevelOnScale` | the level is a step of the rating's own scale |
+| `RatingDerivation` | a rating is derived only from a rating of the same finding on another scale |
+| `SeverityPerScale` | a finding has at most one rating on each scale |
+| `LevelScale` | a level is a step of exactly one scale |
+| `LevelRank` | a level has exactly one rank, from 0 |
+| `FindingProofLevel` | at most one proof level, one of the three |
+| `ProofNeedsEvidence` | confirmed and likely need evidence |
+| `FindingProbability` | at most one probability, from 0 to 1 |
 
 The queries in `queries/assessment/` answer the competency questions over
 `examples/tier4/build-check.ttl` and `code-scan.ttl`; `expected.json` holds the answers.
 
 ## Not covered
 
-No severity, confidence or assessment time. A later module or a later version can add them when a
-user of the module needs them.
+No assessment time, and no verdict value for "partly met" or "not applicable". The verdict values are
+a closed set, so adding one changes both the class and the `VerdictValue` rule.
 
 ## Existing terms that could be aligned later
 

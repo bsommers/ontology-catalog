@@ -1,0 +1,13 @@
+# breaks: RatingLevelOnScale
+# A rating on one scale whose level is a step of another.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:finding a assess:Finding ;
+    assess:hasSubject ex:file ;
+    assess:hasSeverity ex:rating .
+ex:scale a assess:SeverityScale .
+ex:rating a assess:SeverityRating ;
+    assess:onScale ex:scale ;
+    assess:hasLevel assess:highSeverity .

@@ -1,0 +1,15 @@
+# breaks: SeverityPerScale
+# Two ratings of one finding on the same scale.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:finding a assess:Finding ;
+    assess:hasSubject ex:file ;
+    assess:hasSeverity ex:first , ex:second .
+ex:first a assess:SeverityRating ;
+    assess:onScale assess:fiveLevelScale ;
+    assess:hasLevel assess:highSeverity .
+ex:second a assess:SeverityRating ;
+    assess:onScale assess:fiveLevelScale ;
+    assess:hasLevel assess:lowSeverity .

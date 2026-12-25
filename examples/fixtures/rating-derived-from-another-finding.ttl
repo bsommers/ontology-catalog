@@ -1,0 +1,20 @@
+# breaks: RatingDerivation
+# A rating derived from the rating of a different finding.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:finding a assess:Finding ;
+    assess:hasSubject ex:file ;
+    assess:hasSeverity ex:rating .
+ex:other-finding a assess:Finding ;
+    assess:hasSubject ex:file ;
+    assess:hasSeverity ex:other-rating .
+ex:scale a assess:SeverityScale .
+ex:other-rating a assess:SeverityRating ;
+    assess:onScale ex:scale ;
+    assess:score 9.1 .
+ex:rating a assess:SeverityRating ;
+    assess:onScale assess:fiveLevelScale ;
+    assess:hasLevel assess:criticalSeverity ;
+    assess:derivedFrom ex:other-rating .

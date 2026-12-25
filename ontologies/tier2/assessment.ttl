@@ -13,11 +13,11 @@
 
 <https://bsommers.github.io/ontology-catalog/tier2/assessment> a owl:Ontology ;
     rdfs:label "assessment ontology"@en ;
-    skos:definition "Examining something against a criterion, and the findings, verdicts, evidence and suppressions that record the result."@en ;
+    skos:definition "Examining something against a criterion, and the findings, verdicts, evidence and suppressions that record the result, with how serious and how well supported a finding is."@en ;
     owl:imports <https://bsommers.github.io/ontology-catalog/tier2/information-asset> ;
     ocat:tier "2" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
-    owl:versionInfo "0.1.0" .
+    owl:versionInfo "0.2.0" .
 
 ### Processes
 
@@ -89,6 +89,87 @@ assess:notAssessed a owl:NamedIndividual , assess:VerdictValue ;
 [] a owl:AllDifferent ;
     owl:distinctMembers ( assess:met assess:notMet assess:inconclusive assess:notAssessed ) .
 
+### Severity (descriptive)
+
+assess:SeverityRating a owl:Class ;
+    rdfs:subClassOf cco:ont00001163 ;
+    rdfs:label "severity rating"@en ;
+    skos:definition "A Measurement Information Content Entity that states how serious the matter of a finding is, as one level or one score on one severity scale."@en ;
+    skos:scopeNote "A finding may have several ratings, one for each scale. A rating worked out from another one says so with assess:derivedFrom, so that a value its producer stated can be told from a value someone mapped."@en .
+
+assess:SeverityScale a owl:Class ;
+    rdfs:subClassOf cco:ont00000398 ;
+    rdfs:label "severity scale"@en ;
+    skos:definition "A Reference System that describes the levels or the range of scores by which seriousness is stated."@en .
+
+assess:SeverityLevel a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "severity level"@en ;
+    skos:definition "A Descriptive Information Content Entity that names one step of a severity scale."@en ;
+    skos:scopeNote "The steps of one scale are ordered by assess:levelRank, the least serious first. Ranks of different scales are not comparable."@en .
+
+assess:fiveLevelScale a owl:NamedIndividual , assess:SeverityScale ;
+    rdfs:label "five-level severity scale"@en ;
+    skos:definition "The scale informational, low, medium, high, critical. Ratings on other scales can be mapped to it so that findings of different kinds can be compared."@en .
+
+assess:informationalSeverity a owl:NamedIndividual , assess:SeverityLevel ;
+    rdfs:label "informational"@en ;
+    skos:definition "The least serious step of the five-level scale: worth recording, with nothing to put right."@en ;
+    assess:onScale assess:fiveLevelScale ;
+    assess:levelRank 0 .
+
+assess:lowSeverity a owl:NamedIndividual , assess:SeverityLevel ;
+    rdfs:label "low"@en ;
+    skos:definition "The second step of the five-level scale."@en ;
+    assess:onScale assess:fiveLevelScale ;
+    assess:levelRank 1 .
+
+assess:mediumSeverity a owl:NamedIndividual , assess:SeverityLevel ;
+    rdfs:label "medium"@en ;
+    skos:definition "The middle step of the five-level scale."@en ;
+    assess:onScale assess:fiveLevelScale ;
+    assess:levelRank 2 .
+
+assess:highSeverity a owl:NamedIndividual , assess:SeverityLevel ;
+    rdfs:label "high"@en ;
+    skos:definition "The fourth step of the five-level scale."@en ;
+    assess:onScale assess:fiveLevelScale ;
+    assess:levelRank 3 .
+
+assess:criticalSeverity a owl:NamedIndividual , assess:SeverityLevel ;
+    rdfs:label "critical"@en ;
+    skos:definition "The most serious step of the five-level scale."@en ;
+    assess:onScale assess:fiveLevelScale ;
+    assess:levelRank 4 .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( assess:informationalSeverity assess:lowSeverity assess:mediumSeverity assess:highSeverity assess:criticalSeverity ) .
+
+### Proof level (descriptive)
+
+assess:ProofLevel a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( assess:confirmed assess:likely assess:possible ) ] ;
+    rdfs:label "proof level"@en ;
+    skos:definition "A Descriptive Information Content Entity that names how far the evidence goes toward showing that what a finding states is so."@en ;
+    skos:scopeNote "Not a probability and not a severity. A producer that gives a number uses assess:probability instead."@en .
+
+assess:confirmed a owl:NamedIndividual , assess:ProofLevel ;
+    rdfs:label "confirmed"@en ;
+    skos:definition "The evidence shows that what the finding states is so."@en .
+
+assess:likely a owl:NamedIndividual , assess:ProofLevel ;
+    rdfs:label "likely"@en ;
+    skos:definition "The evidence supports what the finding states and does not settle it."@en .
+
+assess:possible a owl:NamedIndividual , assess:ProofLevel ;
+    rdfs:label "possible"@en ;
+    skos:definition "What the finding states could be so, and no evidence for it has been recorded."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( assess:confirmed assess:likely assess:possible ) .
+
 ### Object properties
 
 assess:hasSubject a owl:ObjectProperty ;
@@ -121,6 +202,35 @@ assess:suppresses a owl:ObjectProperty ;
     rdfs:domain assess:Suppression ;
     rdfs:range assess:Finding .
 
+assess:hasSeverity a owl:ObjectProperty ;
+    rdfs:label "has severity"@en ;
+    skos:definition "x has severity y iff the severity rating y states how serious the matter of the finding x is."@en ;
+    rdfs:domain assess:Finding ;
+    rdfs:range assess:SeverityRating .
+
+assess:onScale a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "on scale"@en ;
+    skos:definition "x on scale y iff the severity rating x is stated on the severity scale y, or the severity level x is a step of it."@en ;
+    rdfs:range assess:SeverityScale .
+
+assess:hasLevel a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has level"@en ;
+    skos:definition "x has level y iff the severity rating x states the severity level y."@en ;
+    rdfs:domain assess:SeverityRating ;
+    rdfs:range assess:SeverityLevel .
+
+assess:derivedFrom a owl:ObjectProperty ;
+    rdfs:label "derived from"@en ;
+    skos:definition "x derived from y iff the severity rating x was worked out from the severity rating y of the same finding, by a mapping from one scale to another."@en ;
+    rdfs:domain assess:SeverityRating ;
+    rdfs:range assess:SeverityRating .
+
+assess:hasProofLevel a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has proof level"@en ;
+    skos:definition "x has proof level y iff y names how far the evidence goes toward showing that what the finding x states is so."@en ;
+    rdfs:domain assess:Finding ;
+    rdfs:range assess:ProofLevel .
+
 ### Datatype properties
 
 assess:reason a owl:DatatypeProperty ;
@@ -134,3 +244,21 @@ assess:expiresAt a owl:DatatypeProperty , owl:FunctionalProperty ;
     skos:definition "The time from which a suppression no longer applies."@en ;
     rdfs:domain assess:Suppression ;
     rdfs:range xsd:dateTime .
+
+assess:levelRank a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "level rank"@en ;
+    skos:definition "The position of a severity level on its scale, counted from 0 for the least serious."@en ;
+    rdfs:domain assess:SeverityLevel ;
+    rdfs:range xsd:nonNegativeInteger .
+
+assess:score a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "score"@en ;
+    skos:definition "The number that a severity rating states, on a scale that is a range of numbers."@en ;
+    rdfs:domain assess:SeverityRating ;
+    rdfs:range xsd:decimal .
+
+assess:probability a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "probability"@en ;
+    skos:definition "The probability, from 0 to 1, that the producer of a finding gives for what the finding states being so."@en ;
+    rdfs:domain assess:Finding ;
+    rdfs:range xsd:decimal .

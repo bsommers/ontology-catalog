@@ -55,7 +55,7 @@ as:NotAssessedReason a sh:NodeShape ;
 
 as:FindingShape a sh:NodeShape ;
     sh:targetClass assess:Finding ;
-    sh:property as:FindingSubject .
+    sh:property as:FindingSubject , as:FindingProofLevel , as:FindingProbability .
 
 as:FindingSubject a sh:PropertyShape ;
     sh:path assess:hasSubject ;
@@ -84,3 +84,117 @@ as:SuppressionExpiry a sh:PropertyShape ;
     sh:datatype xsd:dateTime ;
     sh:pattern "(Z|[+-][0-9]{2}:[0-9]{2})$" ;
     sh:message "A suppression has at most one expiry, a dateTime with a time zone." .
+
+### Severity
+
+as:SeverityRatingShape a sh:NodeShape ;
+    sh:targetClass assess:SeverityRating ;
+    sh:property as:RatingScale .
+
+as:RatingScale a sh:PropertyShape ;
+    sh:path assess:onScale ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class assess:SeverityScale ;
+    sh:message "A severity rating is on exactly one scale (assess:onScale), typed assess:SeverityScale." .
+
+as:RatingValue a sh:NodeShape ;
+    sh:targetClass assess:SeverityRating ;
+    sh:sparql [
+        sh:message "A severity rating states either a level (assess:hasLevel) or a score (assess:score), not both and not neither." ;
+        sh:select """
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            SELECT DISTINCT $this WHERE {
+                $this a assess:SeverityRating .
+                BIND (EXISTS { $this assess:hasLevel ?level } AS ?hasLevel)
+                BIND (EXISTS { $this assess:score ?score } AS ?hasScore)
+                FILTER (?hasLevel = ?hasScore)
+            }
+        """ ] .
+
+as:RatingLevelOnScale a sh:NodeShape ;
+    sh:targetClass assess:SeverityRating ;
+    sh:sparql [
+        sh:message "The level of a severity rating must be a step of the rating's own scale." ;
+        sh:select """
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            SELECT DISTINCT $this WHERE {
+                $this assess:hasLevel ?level ; assess:onScale ?scale .
+                FILTER NOT EXISTS { ?level assess:onScale ?scale }
+            }
+        """ ] .
+
+as:RatingDerivation a sh:NodeShape ;
+    sh:targetClass assess:SeverityRating ;
+    sh:sparql [
+        sh:message "A severity rating is derived only from a rating of the same finding on another scale (assess:derivedFrom)." ;
+        sh:select """
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            SELECT DISTINCT $this WHERE {
+                $this assess:derivedFrom ?other .
+                FILTER (NOT EXISTS { ?finding assess:hasSeverity $this , ?other }
+                        || EXISTS { $this assess:onScale ?scale . ?other assess:onScale ?scale })
+            }
+        """ ] .
+
+as:SeverityPerScale a sh:NodeShape ;
+    sh:targetClass assess:Finding ;
+    sh:sparql [
+        sh:message "A finding has at most one severity rating on each scale." ;
+        sh:select """
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            SELECT DISTINCT $this WHERE {
+                $this assess:hasSeverity ?one , ?other .
+                ?one assess:onScale ?scale .
+                ?other assess:onScale ?scale .
+                FILTER (?one != ?other)
+            }
+        """ ] .
+
+as:SeverityLevelShape a sh:NodeShape ;
+    sh:targetClass assess:SeverityLevel ;
+    sh:property as:LevelScale , as:LevelRank .
+
+as:LevelScale a sh:PropertyShape ;
+    sh:path assess:onScale ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class assess:SeverityScale ;
+    sh:message "A severity level is a step of exactly one scale (assess:onScale)." .
+
+as:LevelRank a sh:PropertyShape ;
+    sh:path assess:levelRank ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 0 ;
+    sh:message "A severity level has exactly one rank (assess:levelRank), a whole number from 0." .
+
+### Proof level and probability
+
+as:FindingProofLevel a sh:PropertyShape ;
+    sh:path assess:hasProofLevel ;
+    sh:maxCount 1 ;
+    sh:in ( assess:confirmed assess:likely assess:possible ) ;
+    sh:message "A finding has at most one proof level: confirmed, likely or possible." .
+
+as:ProofNeedsEvidence a sh:NodeShape ;
+    sh:targetClass assess:Finding ;
+    sh:sparql [
+        sh:message "A confirmed or likely finding needs evidence (assess:hasEvidence); without it the proof level is possible." ;
+        sh:select """
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            SELECT DISTINCT $this WHERE {
+                $this assess:hasProofLevel ?level .
+                FILTER (?level IN (assess:confirmed, assess:likely))
+                FILTER NOT EXISTS { $this assess:hasEvidence ?evidence }
+            }
+        """ ] .
+
+as:FindingProbability a sh:PropertyShape ;
+    sh:path assess:probability ;
+    sh:maxCount 1 ;
+    sh:or ( [ sh:datatype xsd:decimal ] [ sh:datatype xsd:integer ] ) ;
+    sh:minInclusive 0 ;
+    sh:maxInclusive 1 ;
+    sh:message "A finding has at most one probability (assess:probability), a decimal number from 0 to 1." .

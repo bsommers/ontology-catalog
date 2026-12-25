@@ -29,6 +29,14 @@ whole stack keeps one upper ontology and one set of disjointness axioms.
   stated (`notAssessed`, with a reason), so it cannot be mistaken for a pass.
 - Evidence is a relation, not a class: any information can serve.
 - A suppression is prescriptive: it directs how a finding is treated and leaves the finding in place.
+- A severity rating is a CCO Measurement: it places a finding on a scale, as CCO's own priority
+  measurement and priority scale do. It is not an Ordinal Measurement, because some scales are a
+  range of numbers. It is reified, not a value on the finding, because one finding has a value on
+  each scale and a mapped value must point at the one it came from. A scale is a CCO Reference
+  System. `assess:onScale` is not under CCO's `uses reference system`, whose domain is Information
+  Bearing Entity.
+- No property is called confidence. The source tools use the word for the proof behind a finding,
+  for a probability and for how a severity was worked out, and merging them would lose all three.
 
 See [assessment.md](assessment.md).
 

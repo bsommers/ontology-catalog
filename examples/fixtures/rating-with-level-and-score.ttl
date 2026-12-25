@@ -1,0 +1,13 @@
+# breaks: RatingValue
+# A rating that states both a level and a score.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:finding a assess:Finding ;
+    assess:hasSubject ex:file ;
+    assess:hasSeverity ex:rating .
+ex:rating a assess:SeverityRating ;
+    assess:onScale assess:fiveLevelScale ;
+    assess:hasLevel assess:highSeverity ;
+    assess:score 7.5 .
