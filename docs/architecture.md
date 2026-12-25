@@ -33,6 +33,7 @@ input, the repository commit, branch, whether the file is tracked and whether it
 | `sources.py` | Snapshots the inputs and verifies them against the lock. |
 | `generate.py` | Builds the generated modules, the bridges, the Protégé catalog and the alignment report. Refuses to run if a pack's namespace differs from `catalog.json`. |
 | `convert.py` | Converts game-factory/ontology@1 JSON to tier 4 Turtle, with the same rules as game-factory's own validator. |
+| `sarif.py` | Converts SARIF 2.1.0 scan results to tier 4 Turtle under `code-weakness`. Checks the file first, invents nothing, and counts what it leaves out. |
 | `checks.py` | The structural checks and SHACL validation. |
 | `reason.py` | Merges the catalog to RDF/XML and runs HermiT through owlready2. |
 | `cli.py` | The `ocat` command. |

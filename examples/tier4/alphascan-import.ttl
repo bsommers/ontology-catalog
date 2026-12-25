@@ -1,0 +1,193 @@
+# Tier 4: weakness scan results, converted from examples/sarif/alphascan.sarif.json by `ocat convert-sarif`.
+# Left out, because the catalog cannot hold it yet or the file gave too little:
+#   1 x code flows with fewer than two located steps
+#   1 x references to taxonomies other than CWE
+#   1 x results without a location
+#   1 x suppressions without a justification
+#   1 x tool versions
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix cw: <https://bsommers.github.io/ontology-catalog/tier3/code-weakness#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/shop/scan/alphascan> a cw:WeaknessScan ;
+    rdfs:label "alphascan scan" ;
+    dcterms:source "examples/sarif/alphascan.sarif.json" ;
+    sd:executesSoftware <https://example.org/shop/detector/alphascan> ;
+    cw:examinesFile <https://example.org/shop/file/app/health.py> ,
+        <https://example.org/shop/file/app/orders.py> ,
+        <https://example.org/shop/file/app/render.py> ;
+    cco:ont00001986 <https://example.org/shop/scan/alphascan/result/0> ,
+        <https://example.org/shop/scan/alphascan/result/1> ,
+        <https://example.org/shop/scan/alphascan/result/2> .
+
+<https://example.org/shop/detector/alphascan> a cw:Detector ;
+    rdfs:label "alphascan" .
+
+<https://example.org/shop/rules/alphascan> a assess:CriterionSet ;
+    rdfs:label "alphascan rules" ;
+    ia:hasPart <https://example.org/shop/rule/alphascan/CWE-089> , <https://example.org/shop/rule/alphascan/page-output> .
+
+<https://example.org/shop/rule/alphascan/CWE-089> a cw:DetectionRule ;
+    rdfs:label "request data must not reach a query as text" ;
+    cw:ruleId "CWE-089" ;
+    cw:ofWeaknessType <https://bsommers.github.io/ontology-catalog/data/weakness-type/CWE-89> .
+
+<https://example.org/shop/rule/alphascan/page-output> a cw:DetectionRule ;
+    rdfs:label "request data must not reach a page unescaped" ;
+    cw:ruleId "page-output" ;
+    cw:ofWeaknessType <https://bsommers.github.io/ontology-catalog/data/weakness-type/CWE-79> .
+
+<https://example.org/shop/scan/alphascan/result/0> a cw:WeaknessFinding ;
+    rdfs:label "request data reaches a query" ;
+    assess:hasSubject <https://example.org/shop/file/app/orders.py#L43> ;
+    assess:againstCriterion <https://example.org/shop/rule/alphascan/CWE-089> ;
+    cw:ofWeaknessType <https://bsommers.github.io/ontology-catalog/data/weakness-type/CWE-89> ;
+    assess:hasSeverity <https://example.org/shop/scan/alphascan/result/0/severity/level> , <https://example.org/shop/scan/alphascan/result/0/severity/mapped> ;
+    cw:hasCodeFlow <https://example.org/shop/scan/alphascan/result/0/flow/0> ;
+    cw:hasFingerprint <https://example.org/shop/fingerprint/partial%2FprimaryLocationLineHash/5d1c0a9e> .
+
+<https://example.org/shop/scan/alphascan/result/0/severity/level> a assess:SeverityRating ;
+    assess:onScale cw:resultLevelScale ;
+    assess:hasLevel cw:errorLevel .
+
+<https://example.org/shop/scan/alphascan/result/0/severity/mapped> a assess:SeverityRating ;
+    assess:onScale assess:fiveLevelScale ;
+    assess:hasLevel assess:highSeverity ;
+    assess:derivedFrom <https://example.org/shop/scan/alphascan/result/0/severity/level> .
+
+<https://example.org/shop/scan/alphascan/result/0/flow/0> a cw:CodeFlow ;
+    cw:hasStep <https://example.org/shop/scan/alphascan/result/0/flow/0/step/0> ,
+        <https://example.org/shop/scan/alphascan/result/0/flow/0/step/1> ,
+        <https://example.org/shop/scan/alphascan/result/0/flow/0/step/2> .
+
+<https://example.org/shop/scan/alphascan/result/0/flow/0/step/0> a cw:FlowStep ;
+    rdfs:label "the order number is read from the request" ;
+    cw:stepIndex "0"^^xsd:integer ;
+    cw:atRegion <https://example.org/shop/file/app/orders.py#L12> .
+
+<https://example.org/shop/scan/alphascan/result/0/flow/0/step/1> a cw:FlowStep ;
+    rdfs:label "it is joined into the query text" ;
+    cw:stepIndex "1"^^xsd:integer ;
+    cw:atRegion <https://example.org/shop/file/app/orders.py#L30> .
+
+<https://example.org/shop/scan/alphascan/result/0/flow/0/step/2> a cw:FlowStep ;
+    rdfs:label "the query is run" ;
+    cw:stepIndex "2"^^xsd:integer ;
+    cw:atRegion <https://example.org/shop/file/app/orders.py#L43> .
+
+<https://example.org/shop/scan/alphascan/result/1> a cw:WeaknessFinding ;
+    rdfs:label "request data reaches a page" ;
+    assess:hasSubject <https://example.org/shop/file/app/render.py#L10-11> ;
+    assess:againstCriterion <https://example.org/shop/rule/alphascan/page-output> ;
+    cw:ofWeaknessType <https://bsommers.github.io/ontology-catalog/data/weakness-type/CWE-79> ;
+    assess:hasSeverity <https://example.org/shop/scan/alphascan/result/1/severity/level> ,
+        <https://example.org/shop/scan/alphascan/result/1/severity/score> ,
+        <https://example.org/shop/scan/alphascan/result/1/severity/mapped> ;
+    cw:hasFingerprint <https://example.org/shop/fingerprint/ocat-rule-file-line%2F1/3641a0350e7a0006> .
+
+<https://example.org/shop/scan/alphascan/result/1/severity/level> a assess:SeverityRating ;
+    assess:onScale cw:resultLevelScale ;
+    assess:hasLevel cw:warningLevel .
+
+<https://example.org/shop/scan/alphascan/result/1/severity/score> a assess:SeverityRating ;
+    assess:onScale cw:securitySeverityScale ;
+    assess:score "6.1"^^xsd:decimal .
+
+<https://example.org/shop/scan/alphascan/result/1/severity/mapped> a assess:SeverityRating ;
+    assess:onScale assess:fiveLevelScale ;
+    assess:hasLevel assess:mediumSeverity ;
+    assess:derivedFrom <https://example.org/shop/scan/alphascan/result/1/severity/score> .
+
+<https://example.org/shop/scan/alphascan/result/1/suppression/0> a assess:Suppression ;
+    assess:suppresses <https://example.org/shop/scan/alphascan/result/1> ;
+    assess:reason "the page is only served to signed-in staff" .
+
+<https://example.org/shop/scan/alphascan/result/2> a cw:WeaknessFinding ;
+    rdfs:label "request data reaches a debug page" ;
+    assess:hasSubject <https://example.org/shop/file/app/render.py#L58> ;
+    assess:againstCriterion <https://example.org/shop/rule/alphascan/page-output> ;
+    cw:ofWeaknessType <https://bsommers.github.io/ontology-catalog/data/weakness-type/CWE-79> ;
+    assess:hasSeverity <https://example.org/shop/scan/alphascan/result/2/severity/level> ,
+        <https://example.org/shop/scan/alphascan/result/2/severity/score> ,
+        <https://example.org/shop/scan/alphascan/result/2/severity/mapped> ;
+    cw:hasFingerprint <https://example.org/shop/fingerprint/ocat-rule-file-line%2F1/5a8c7b6374bd00ed> .
+
+<https://example.org/shop/scan/alphascan/result/2/severity/level> a assess:SeverityRating ;
+    assess:onScale cw:resultLevelScale ;
+    assess:hasLevel cw:noteLevel .
+
+<https://example.org/shop/scan/alphascan/result/2/severity/score> a assess:SeverityRating ;
+    assess:onScale cw:securitySeverityScale ;
+    assess:score "6.1"^^xsd:decimal .
+
+<https://example.org/shop/scan/alphascan/result/2/severity/mapped> a assess:SeverityRating ;
+    assess:onScale assess:fiveLevelScale ;
+    assess:hasLevel assess:mediumSeverity ;
+    assess:derivedFrom <https://example.org/shop/scan/alphascan/result/2/severity/score> .
+
+<https://bsommers.github.io/ontology-catalog/data/weakness-type/CWE-79> a cw:WeaknessType ;
+    rdfs:label "CWE-79" ;
+    cw:weaknessId "CWE-79" .
+
+<https://bsommers.github.io/ontology-catalog/data/weakness-type/CWE-89> a cw:WeaknessType ;
+    rdfs:label "CWE-89" ;
+    cw:weaknessId "CWE-89" .
+
+<https://example.org/shop/file/app/health.py> a ia:DigitalFile ;
+    rdfs:label "app/health.py" ;
+    ia:hasPath <https://example.org/shop/file/app/health.py#path> .
+
+<https://example.org/shop/file/app/health.py#path> a ia:FilePath ;
+    ia:identifierText "app/health.py" .
+
+<https://example.org/shop/file/app/orders.py> a ia:DigitalFile ;
+    rdfs:label "app/orders.py" ;
+    ia:hasPath <https://example.org/shop/file/app/orders.py#path> .
+
+<https://example.org/shop/file/app/orders.py#path> a ia:FilePath ;
+    ia:identifierText "app/orders.py" .
+
+<https://example.org/shop/file/app/render.py> a ia:DigitalFile ;
+    rdfs:label "app/render.py" ;
+    ia:hasPath <https://example.org/shop/file/app/render.py#path> .
+
+<https://example.org/shop/file/app/render.py#path> a ia:FilePath ;
+    ia:identifierText "app/render.py" .
+
+<https://example.org/shop/file/app/orders.py#L12> a cw:CodeRegion ;
+    cw:inFile <https://example.org/shop/file/app/orders.py> ;
+    cw:startLine "12"^^xsd:integer .
+
+<https://example.org/shop/file/app/orders.py#L30> a cw:CodeRegion ;
+    cw:inFile <https://example.org/shop/file/app/orders.py> ;
+    cw:startLine "30"^^xsd:integer .
+
+<https://example.org/shop/file/app/orders.py#L43> a cw:CodeRegion ;
+    cw:inFile <https://example.org/shop/file/app/orders.py> ;
+    cw:startLine "43"^^xsd:integer .
+
+<https://example.org/shop/file/app/render.py#L10-11> a cw:CodeRegion ;
+    cw:inFile <https://example.org/shop/file/app/render.py> ;
+    cw:startLine "10"^^xsd:integer ;
+    cw:endLine "11"^^xsd:integer .
+
+<https://example.org/shop/file/app/render.py#L58> a cw:CodeRegion ;
+    cw:inFile <https://example.org/shop/file/app/render.py> ;
+    cw:startLine "58"^^xsd:integer .
+
+<https://example.org/shop/fingerprint/ocat-rule-file-line%2F1/3641a0350e7a0006> a cw:Fingerprint ;
+    ia:identifierText "3641a0350e7a0006" ;
+    cw:fingerprintAlgorithm "ocat-rule-file-line/1" .
+
+<https://example.org/shop/fingerprint/ocat-rule-file-line%2F1/5a8c7b6374bd00ed> a cw:Fingerprint ;
+    ia:identifierText "5a8c7b6374bd00ed" ;
+    cw:fingerprintAlgorithm "ocat-rule-file-line/1" .
+
+<https://example.org/shop/fingerprint/partial%2FprimaryLocationLineHash/5d1c0a9e> a cw:Fingerprint ;
+    ia:identifierText "5d1c0a9e" ;
+    cw:fingerprintAlgorithm "partial/primaryLocationLineHash" .

@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "alphascan",
+          "version": "0.4.0",
+          "rules": [
+            {
+              "id": "CWE-089",
+              "name": "QueryFromRequest",
+              "shortDescription": {"text": "request data must not reach a query as text"},
+              "relationships": [
+                {"target": {"id": "CWE-089", "toolComponent": {"name": "CWE"}}, "kinds": ["relevant"]},
+                {"target": {"id": "CAPEC-66", "toolComponent": {"name": "CAPEC"}}, "kinds": ["relevant"]}
+              ]
+            },
+            {
+              "id": "page-output",
+              "shortDescription": {"text": "request data must not reach a page unescaped"},
+              "defaultConfiguration": {"level": "warning"},
+              "properties": {"tags": ["security", "external/cwe/cwe-079"], "security-severity": "6.1"}
+            }
+          ]
+        }
+      },
+      "artifacts": [
+        {"location": {"uri": "app/orders.py"}},
+        {"location": {"uri": "app/render.py"}},
+        {"location": {"uri": "app/health.py"}}
+      ],
+      "results": [
+        {
+          "ruleId": "CWE-089",
+          "level": "error",
+          "message": {"text": "request data reaches a query"},
+          "locations": [{"physicalLocation": {"artifactLocation": {"uri": "app/orders.py"}, "region": {"startLine": 43}}}],
+          "partialFingerprints": {"primaryLocationLineHash": "5d1c0a9e"},
+          "codeFlows": [{"threadFlows": [{"locations": [
+            {"location": {"physicalLocation": {"artifactLocation": {"uri": "app/orders.py"}, "region": {"startLine": 12}}, "message": {"text": "the order number is read from the request"}}},
+            {"location": {"physicalLocation": {"artifactLocation": {"uri": "app/orders.py"}, "region": {"startLine": 30}}, "message": {"text": "it is joined into the query text"}}},
+            {"location": {"physicalLocation": {"artifactLocation": {"uri": "app/orders.py"}, "region": {"startLine": 43}}, "message": {"text": "the query is run"}}}
+          ]}]}]
+        },
+        {
+          "ruleId": "page-output",
+          "message": {"text": "request data reaches a page"},
+          "locations": [{"physicalLocation": {"artifactLocation": {"uri": "app/render.py", "uriBaseId": "SRCROOT"}, "region": {"startLine": 10, "endLine": 11}}}],
+          "codeFlows": [{"threadFlows": [{"locations": [
+            {"location": {"physicalLocation": {"artifactLocation": {"uri": "app/render.py"}, "region": {"startLine": 10}}}}
+          ]}]}],
+          "suppressions": [{"kind": "external", "justification": "the page is only served to signed-in staff"}]
+        },
+        {
+          "ruleId": "page-output",
+          "level": "note",
+          "message": {"text": "request data reaches a debug page"},
+          "locations": [{"physicalLocation": {"artifactLocation": {"uri": "app/render.py"}, "region": {"startLine": 58}}}],
+          "suppressions": [{"kind": "inSource"}]
+        },
+        {
+          "ruleId": "CWE-089",
+          "level": "error",
+          "message": {"text": "a query is built somewhere in this project"}
+        }
+      ]
+    }
+  ]
+}

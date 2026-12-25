@@ -83,6 +83,28 @@ def _cmd_convert(cat: Catalog, args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_convert_sarif(cat: Catalog, args: argparse.Namespace) -> int:
+    from .checks import shacl_validate
+    from .sarif import convert_sarif_file
+    text, errors = convert_sarif_file(cat, Path(args.file), base=args.base, scan=args.scan,
+                                      strip_prefix=args.strip_prefix, baseline=args.baseline)
+    if errors:
+        for e in errors:
+            print(f"error: {e}", file=sys.stderr)
+        return 1
+    if args.validate:
+        ok, report = shacl_validate(cat, Graph().parse(data=text, format="turtle"))
+        if not ok:
+            print(report, file=sys.stderr)
+            return 1
+    if args.out:
+        Path(args.out).write_text(text)
+        print(f"wrote {args.out}")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
 def _cmd_validate(cat: Catalog, args: argparse.Namespace) -> int:
     from .checks import shacl_validate
     data = Graph()
@@ -131,6 +153,16 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--out", help="write here instead of standard output")
     s.add_argument("--validate", action="store_true", help="also check the result against the SHACL shapes")
     s.set_defaults(fn=_cmd_convert)
+    s = sub.add_parser("convert-sarif", help="convert a SARIF 2.1.0 file of scan results to tier 4 Turtle")
+    s.add_argument("file")
+    s.add_argument("--base", help="IRI prefix for the scanned code; give scans of the same code the same one "
+                                  "(default: catalog base + data/code/<scan>/)")
+    s.add_argument("--scan", help="name of this scan within the base (default: the file name up to its first dot)")
+    s.add_argument("--strip-prefix", help="leading part to remove from file locations, such as file:///build/src/")
+    s.add_argument("--baseline", help="IRI of the earlier scan this one is compared with")
+    s.add_argument("--out", help="write here instead of standard output")
+    s.add_argument("--validate", action="store_true", help="also check the result against the SHACL shapes")
+    s.set_defaults(fn=_cmd_convert_sarif)
     s = sub.add_parser("validate", help="check Turtle instance files against the SHACL shapes")
     s.add_argument("files", nargs="+")
     s.set_defaults(fn=_cmd_validate)

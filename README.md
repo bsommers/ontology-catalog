@@ -54,7 +54,7 @@ uv run ocat modules          # list modules by tier
 uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 2 s)
                              # shapes come from the modules that declare them in catalog.json
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 113 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 174 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
@@ -69,6 +69,7 @@ to local files.
 | `ocat check [--json]` | Runs every structural check and validates `examples/tier4/` against every declared SHACL file. |
 | `ocat reason [--no-examples]` | Runs HermiT over the merged catalog. |
 | `ocat convert-game FILE [--base IRI] [--out F] [--validate]` | Converts a game's `*.ontology.json` (game-factory/ontology@1) to tier 4 Turtle. |
+| `ocat convert-sarif FILE [--base IRI] [--scan NAME] [--strip-prefix P] [--baseline IRI] [--out F] [--validate]` | Converts scan results in SARIF 2.1.0 to tier 4 Turtle under `code-weakness`. |
 | `ocat validate FILES` | Checks Turtle instance files against every declared SHACL file. |
 | `ocat site [--out DIR]` | Builds the static site that serves each module at its IRI (`<iri>.html` with one anchor per term, and `<iri>.ttl`). |
 
@@ -82,13 +83,14 @@ or no Java).
 ## What is generated and what is hand-written
 
 Hand-written: `ontologies/meta.ttl`, `ontologies/tier2/*`, `game-core`, `game-asset`,
-`game-production`, `repo-ecosystem`, `code-weakness`, `shapes/`, `examples/tier4/` other than `knights.ttl`, `examples/fixtures/`,
+`game-production`, `repo-ecosystem`, `code-weakness`, `shapes/`, `examples/tier4/` other than `knights.ttl` and `alphascan-import.ttl`, `examples/sarif/`, `examples/fixtures/`,
 `queries/`, and `mappings/game-factory-lines.json` (the alignment table).
 
 Generated (do not edit them; edit the inputs and run `ocat generate`): `game-action.ttl` (from the
 action catalog), `game-factory-lines.ttl` (from the vocabulary packs), both bridges,
 `examples/tier4/knights.ttl`, `catalog-v001.xml` and the alignment report. `ocat check` fails when any
-of them is stale.
+of them is stale. `examples/tier4/alphascan-import.ttl` is written by `ocat convert-sarif` from
+`examples/sarif/alphascan.sarif.json`, and a test fails when it is stale.
 
 ## Further reading
 

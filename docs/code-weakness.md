@@ -116,8 +116,61 @@ How the queries decide:
   the labelled type and anywhere in the sample; the line is not compared.
 - **New, still there, gone (5):** by fingerprint. A finding with no fingerprint is left out.
 
+## Importing SARIF
+
+`ocat convert-sarif FILE` turns a SARIF 2.1.0 file into data for this module.
+`examples/tier4/alphascan-import.ttl` is the result for `examples/sarif/alphascan.sarif.json`, and a
+test keeps the two in step.
+
+```
+uv run ocat convert-sarif monday.sarif.json  --base https://example.org/shop/ --scan monday  --out monday.ttl
+uv run ocat convert-sarif tuesday.sarif.json --base https://example.org/shop/ --scan tuesday \
+    --baseline https://example.org/shop/scan/monday --validate --out tuesday.ttl
+```
+
+Give scans of the same code the same `--base`. Their files, code regions and fingerprints are then
+the same nodes, which is what questions 2 and 5 compare. `--scan` keeps the scans apart.
+
+What it does with a file:
+
+| In the file | In the data |
+|---|---|
+| `tool.driver.name` | a `cw:Detector` |
+| each rule, in `tool.driver` or in `tool.extensions` | a `cw:DetectionRule` with its `ruleId` as written |
+| a CWE in a rule's relationships or tags, in a result's `taxa`, or as the rule identifier | `cw:ofWeaknessType`, with the identifier as CWE writes it |
+| `artifacts`, and every file a result names | `cw:examinesFile` |
+| each location of a result, given as a path or as a place in `artifacts` | a subject: a `cw:CodeRegion`, or the file when no line is given |
+| `level`, on the result or as the rule's default | a rating on `cw:resultLevelScale` |
+| `security-severity` | a rating on `cw:securitySeverityScale`, with the score as the file states it |
+| either of those | one more rating on the five-level scale, with `assess:derivedFrom` |
+| a thread flow with two or more located steps | a `cw:CodeFlow` |
+| `fingerprints`, `partialFingerprints` | `cw:Fingerprint`, the key as the algorithm (`partial/` before a partial one) |
+| a suppression with a justification | an `assess:Suppression` with that reason |
+
+It invents nothing:
+
+- **No level, no severity.** SARIF reads a missing level as "warning", but the tool did not say so.
+- **No justification, no suppression.** A suppression must give a reason, and one that is under
+  review or rejected does not silence a finding.
+- **Only failures are findings.** A result whose `kind` is not `fail` reports no weakness, and one
+  that is `absent` since the baseline is not in this scan. Both are left out and counted.
+- **A fingerprint is computed only when the tool gave none**, from the rule, the file and the start
+  line, under the algorithm name `ocat-rule-file-line/1`. It changes when the line moves.
+
+The mapping to five levels uses the score first: from 9 critical, from 7 high, from 4 medium, above 0
+low. Otherwise the level: error is high, warning medium, note low, none informational.
+
+A file is refused, with no output, when it is not SARIF 2.1.0, has no tool name, has a level or score
+outside its scale, a line number below 1, or a location that is a path on a machine and not in the
+code. `--strip-prefix` removes the machine part. `--base` must be an IRI that ends with `/`. A path
+written with percent signs is decoded. What the module cannot hold yet is left out, and the first
+lines of the output count it.
+
 ## Not covered
 
+- In imported data: the tool's version, references to taxonomies other than CWE, and results with no
+  location. `uriBaseId` is not read, so two files with the same path under different bases become
+  one file.
 
 - The role of a place in a flow: source, sink, sanitizer or required guard.
 - Mappings from a weakness type to attack techniques. Two of the source tools disagree on most of
@@ -125,4 +178,3 @@ How the queries decide:
 - Samples that span several files, and matching a finding to a label by line.
 - Scan start and end times. `assessment` has no time yet, and several tools record none.
 - The gate that passes or fails a build on its findings.
-- An importer. Data in SARIF 2.1.0 is the intended input.
