@@ -17,7 +17,7 @@ table.
 
 | File | What it is | Source | Licence |
 |---|---|---|---|
-| `nist/sp800-53-r5-index.json` | identifiers, titles, family codes and names, enhancements and withdrawn identifiers of the NIST SP 800-53 Rev. 5 controls, version 5.2.0 | [usnistgov/oscal-content](https://github.com/usnistgov/oscal-content), tag `v1.6.0` | public domain (NIST's works are US government works) |
+| `nist/sp800-53-r5-index.json` | identifiers, titles, family codes and names, enhancements and withdrawn identifiers of the NIST SP 800-53 Rev. 5 controls, version 5.2.0 | [usnistgov/oscal-content](https://github.com/usnistgov/oscal-content), tag `v1.6.0` | public domain in the United States as a work of the US government, and CC0 1.0 worldwide, as the source repository's [LICENSE.md](https://github.com/usnistgov/oscal-content/blob/v1.6.0/LICENSE.md) states at that tag |
 
 The file it was made from:
 

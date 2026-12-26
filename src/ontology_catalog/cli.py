@@ -62,6 +62,29 @@ def _cmd_reason(cat: Catalog, args: argparse.Namespace) -> int:
     return 0 if r.consistent else 1
 
 
+def _emit(text: str, out: str | None) -> int:
+    """Write UTF-8 to `out`, or to standard output whatever encoding the locale gives it."""
+    if not out:
+        sys.stdout.flush()
+        sys.stdout.buffer.write(text.encode("utf-8"))
+        return 0
+    try:
+        Path(out).write_text(text, encoding="utf-8")
+    except OSError as exc:
+        print(f"error: cannot write {out} ({exc.strerror})", file=sys.stderr)
+        return 1
+    print(f"wrote {out}")
+    return 0
+
+
+def _is_same_file(out: str, path: str) -> bool:
+    """False when either cannot be looked at; reading or writing it then says why."""
+    try:
+        return Path(out).samefile(path)
+    except OSError:
+        return False
+
+
 def _cmd_convert(cat: Catalog, args: argparse.Namespace) -> int:
     from .checks import shacl_validate
     from .convert import convert_file
@@ -75,12 +98,7 @@ def _cmd_convert(cat: Catalog, args: argparse.Namespace) -> int:
         if not ok:
             print(report, file=sys.stderr)
             return 1
-    if args.out:
-        Path(args.out).write_text(text)
-        print(f"wrote {args.out}")
-    else:
-        sys.stdout.write(text)
-    return 0
+    return _emit(text, args.out)
 
 
 def _cmd_convert_sarif(cat: Catalog, args: argparse.Namespace) -> int:
@@ -97,19 +115,13 @@ def _cmd_convert_sarif(cat: Catalog, args: argparse.Namespace) -> int:
         if not ok:
             print(report, file=sys.stderr)
             return 1
-    if args.out:
-        Path(args.out).write_text(text, encoding="utf-8")
-        print(f"wrote {args.out}")
-    else:
-        sys.stdout.write(text)
-    return 0
+    return _emit(text, args.out)
 
 
 def _cmd_convert_controls(cat: Catalog, args: argparse.Namespace) -> int:
     from .checks import shacl_validate
     from .controls import convert_controls_file, reduce_index_file
-    out = Path(args.out) if args.out else None
-    if out and out.exists() and Path(args.file).exists() and out.samefile(args.file):
+    if args.out and _is_same_file(args.out, args.file):
         print("error: --out is the input file, which would be overwritten", file=sys.stderr)
         return 1
     if args.source_url is not None and not args.reduce:
@@ -131,16 +143,7 @@ def _cmd_convert_controls(cat: Catalog, args: argparse.Namespace) -> int:
             return 1
     for what, n in sorted(left_out.items()):
         print(f"left out: {n} x {what}", file=sys.stderr)
-    if out:
-        try:
-            out.write_text(text, encoding="utf-8")
-        except OSError as exc:
-            print(f"error: cannot write {args.out} ({exc.strerror})", file=sys.stderr)
-            return 1
-        print(f"wrote {args.out}")
-    else:
-        sys.stdout.write(text)
-    return 0
+    return _emit(text, args.out)
 
 
 def _cmd_validate(cat: Catalog, args: argparse.Namespace) -> int:

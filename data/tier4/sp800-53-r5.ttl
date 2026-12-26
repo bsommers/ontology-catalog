@@ -1,5 +1,5 @@
 # Tier 4: the controls of NIST SP 800-53 Rev. 5, converted from vendor/nist/sp800-53-r5-index.json by `ocat convert-controls`.
-# Identifiers and titles are NIST's (a work of the US government, public domain). No control text is given.
+# Identifiers and titles are NIST's (public domain in the United States as a work of the US government, and CC0 1.0 worldwide). No control text is given.
 @prefix ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .

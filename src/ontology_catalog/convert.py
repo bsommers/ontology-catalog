@@ -45,7 +45,7 @@ SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 
 def _catalog_actions(cat: Catalog) -> set[str]:
-    data = json.loads((cat.root / "sources/game-factory/action-catalog/actions.json").read_text())
+    data = json.loads((cat.root / "sources/game-factory/action-catalog/actions.json").read_text(encoding="utf-8"))
     return {a["id"] for a in data["actions"]}
 
 
@@ -150,7 +150,7 @@ def convert_game_ontology(cat: Catalog, doc: dict, source: str, base: str | None
 
 
 def convert_file(cat: Catalog, path: Path, base: str | None = None) -> tuple[str, list[str]]:
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
     try:
         source = str(path.resolve().relative_to(cat.root))
     except ValueError:

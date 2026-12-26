@@ -174,10 +174,11 @@ def _dicts(value, where: str, errors: list[str]) -> list[dict]:
     return value
 
 
-def _props(item: dict, name: str, where: str, errors: list[str]) -> list:
-    """The values of the props of that name which have no class (a class marks another spelling)."""
+def _props(item: dict, name: str, where: str, errors: list[str], any_class: bool = False) -> list:
+    """The values of the props of that name which have no class (a class marks another spelling),
+    or of every prop of that name."""
     return [p.get("value") for p in _dicts(item.get("props"), f"{where}.props", errors)
-            if p.get("name") == name and "class" not in p]
+            if p.get("name") == name and (any_class or "class" not in p)]
 
 
 def _trimmed(value):
@@ -199,6 +200,9 @@ def _from_oscal(doc: dict, left_out: dict[str, int]) -> tuple[dict, list[str]]:
              "families": [], "controls": [], "withdrawn_ids": []}
     for g, group in enumerate(_dicts(catalog.get("groups"), "catalog.groups", errors)):
         where = f"groups[{g}]"
+        if group.get("groups") not in (None, []):
+            errors.append(f"{where}: holds nested groups, whose controls would be lost")
+            continue
         codes = _props(group, "label", where, errors)
         if len(codes) != 1 or not isinstance(codes[0], str):
             errors.append(f"{where}: expected one label, the family code")
@@ -212,7 +216,7 @@ def _from_oscal(doc: dict, left_out: dict[str, int]) -> tuple[dict, list[str]]:
                 errors.append(f"{where}: a control has no single label, its identifier")
                 continue
             label = labels[0]
-            status = _props(control, "status", label, errors)
+            status = _props(control, "status", label, errors, any_class=True)
             if status not in ([], ["withdrawn"]):
                 errors.append(f"{where}: {_shown(label)} has a status that is not known")
             todo += [(c, label) for c in _dicts(control.get("controls"), f"{where}.controls", errors)]
@@ -227,6 +231,8 @@ def _from_oscal(doc: dict, left_out: dict[str, int]) -> tuple[dict, list[str]]:
             if status:
                 index["withdrawn_ids"].append(label)
                 left_out["titles of withdrawn controls"] = left_out.get("titles of withdrawn controls", 0) + 1
+                if base != (label.partition("(")[0] if "(" in label else None):
+                    errors.append(f"{where}: {_shown(label)} is not under the control its identifier names")
                 if label[:2] != code:
                     errors.append(f"{where}: {_shown(label)} is not of the family {_shown(code)}")
             else:
@@ -312,7 +318,8 @@ def convert_controls(cat: Catalog, doc, source: str, base: str | None = None) ->
         ])
     out.header = (f"Tier 4: the controls of NIST SP 800-53 Rev. 5, converted from {source} "
                   "by `ocat convert-controls`.\n"
-                  "Identifiers and titles are NIST's (a work of the US government, public domain). "
+                  "Identifiers and titles are NIST's (public domain in the United States as a work of "
+                  "the US government, and CC0 1.0 worldwide). "
                   "No control text is given.")
     if left_out:
         out.header += "\nLeft out, because only the facts above are written:"

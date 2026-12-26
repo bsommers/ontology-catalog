@@ -160,6 +160,39 @@ def _oscal(change):
     return doc
 
 
+def test_a_group_that_holds_groups_is_refused():
+    """Its controls would be lost, because nested groups are not read."""
+    inner = {"id": "x", "title": "Inner", "controls": [_oscal_control("AC-3", "Access Enforcement")]}
+    text, errors = reduce_index(_oscal(lambda c: c["groups"][0].update(groups=[inner])))
+    assert text == "" and any("nested groups" in e for e in errors)
+
+
+def test_a_withdrawn_status_with_a_class_is_read():
+    def change(catalog):
+        catalog["groups"][1]["controls"][0]["props"].append(_prop("status", "withdrawn", **{"class": "x"}))
+        catalog["groups"][1]["controls"].append(_oscal_control("AT-2", "Training"))
+
+    text, errors = reduce_index(_oscal(change))
+    assert errors == []
+    assert "AT-1" in json.loads(text)["withdrawn_ids"]
+    assert "AT-1" not in {c["id"] for c in json.loads(text)["controls"]}
+
+
+@pytest.mark.parametrize("parent, label", [("AC-13", "AC-2(3)"), (None, "AC-2(3)"), ("AC-13", "AC-3")],
+                         ids=["another control", "no control", "not an enhancement"])
+def test_a_withdrawn_control_in_the_wrong_place_is_refused(parent, label):
+    def change(catalog):
+        controls = catalog["groups"][0]["controls"]
+        misplaced = _oscal_control(label, "Old", True)
+        if parent:
+            next(c for c in controls if c["id"] == parent.lower())["controls"] = [misplaced]
+        else:
+            controls.append(misplaced)
+
+    text, errors = reduce_index(_oscal(change))
+    assert text == "" and any(label in e for e in errors)
+
+
 @pytest.mark.parametrize("value", [None, True, 0, "", "x", [], {}, [None], [{}], {"a": 1}])
 def test_nothing_raises_on_an_odd_oscal_catalog(value):
     docs = [{"catalog": value}]
@@ -223,18 +256,42 @@ def test_cli_says_when_it_cannot_read_or_write(tmp_path, capsys, extra):
     assert "error:" in capsys.readouterr().err
 
 
-def test_cli_writes_utf_8_whatever_the_locale(tmp_path):
-    good = tmp_path / "good.json"
-    good.write_text(json.dumps(_control(0, title="Review \u2014 Access")), encoding="utf-8")
+def _non_ascii_commands(tmp_path) -> dict:
+    """Invented input for each converter, with text that is not ASCII."""
+    index, sarif, game = tmp_path / "good.json", tmp_path / "scan.sarif.json", tmp_path / "game.json"
+    index.write_text(json.dumps(_control(0, title="Review \u2014 Access"), ensure_ascii=False), encoding="utf-8")
+    doc = json.loads((ROOT / "examples/sarif/alphascan.sarif.json").read_text(encoding="utf-8"))
+    doc["runs"][0]["tool"]["driver"]["rules"][0]["name"] = "Requ\u00eate"
+    doc["runs"][0]["results"][0]["message"]["text"] = "donn\u00e9es \u2014 requ\u00eate"
+    sarif.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    game.write_text(json.dumps({"game": "demo", "extends": "game-factory/ontology@1",
+                                "entities": [{"id": "faction.order", "kind": "faction",
+                                              "name": "Ordre du ch\u00e2teau"}]},
+                               ensure_ascii=False), encoding="utf-8")
+    return {"controls": ["convert-controls", str(index)], "reduce": ["convert-controls", str(index), "--reduce"],
+            "sarif": ["convert-sarif", str(sarif)], "game": ["convert-game", str(game)]}
+
+
+@pytest.mark.parametrize("name", ["controls", "reduce", "sarif", "game"])
+def test_cli_writes_utf_8_whatever_the_locale(tmp_path, name):
+    command = _non_ascii_commands(tmp_path)[name]
     env = os.environ | {"LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
-    for command in (["convert-controls", str(good)], ["convert-controls", str(good), "--reduce"],
-                    ["convert-sarif", str(ROOT / "examples/sarif/alphascan.sarif.json")]):
-        out = tmp_path / "out"
-        run = subprocess.run([sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning:ontology_catalog.cli",
-                              "-m", "ontology_catalog.cli", *command, "--out", str(out)],
-                             env=env, capture_output=True, cwd=ROOT)
+    env.pop("PYTHONIOENCODING", None)
+    out = tmp_path / "out"
+    runs = [subprocess.run([sys.executable, "-m", "ontology_catalog.cli", *command, *extra],
+                           env=env, capture_output=True, cwd=ROOT) for extra in (["--out", str(out)], [])]
+    for run in runs:
         assert run.returncode == 0, run.stderr
-        out.read_bytes().decode("utf-8")
+    written = out.read_bytes()
+    assert not written.decode("utf-8").isascii()
+    assert runs[1].stdout == written
+
+
+@pytest.mark.parametrize("name", ["controls", "reduce", "sarif", "game"])
+def test_cli_says_when_the_output_name_is_too_long(tmp_path, capsys, name):
+    command = _non_ascii_commands(tmp_path)[name]
+    assert cli.main([*command, "--out", str(tmp_path / ("a" * 300))]) == 1
+    assert "error:" in capsys.readouterr().err
 
 
 def test_cli_reduce_reports_what_it_left_out(tmp_path, capsys):

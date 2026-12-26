@@ -57,7 +57,7 @@ uv run ocat modules          # list modules by tier
 uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 14 s)
                              # shapes come from the modules that declare them in catalog.json
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 436 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 448 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
@@ -115,4 +115,4 @@ of them is stale. `examples/tier4/alphascan-import.ttl` is written by `ocat conv
 
 ## Licence
 
-The catalog's own modules are Apache-2.0. BFO is CC BY 4.0 and CCO is BSD-3-Clause; the NIST control facts are public domain; see `vendor/`.
+The catalog's own modules are Apache-2.0. BFO is CC BY 4.0 and CCO is BSD-3-Clause; the NIST control facts are public domain in the United States and CC0 1.0 worldwide; see `vendor/`.
