@@ -17,6 +17,7 @@ samples whose answer is known.
 | 3 domain | games | `game-action` (`gact:`), `game-core` (`game:`), `game-asset` (`gasset:`), `game-production` (`gprod:`), `game-factory-lines` (the source packs) |
 | 3 domain | repository ecosystems | `repo-ecosystem` (`reco:`) |
 | 3 domain | code weakness | `code-weakness` (`cw:`) |
+| 3 domain | control assurance | `control-assurance` (`ca:`) |
 | 4 instance | individual games, runs, fleets of repositories and scans | `examples/tier4/` |
 | bridge | alignments | `bridge-game-factory-lines`, `bridge-action-catalog` |
 
@@ -37,6 +38,8 @@ graph BT
   assess --> reco
   sd --> cw[code-weakness]
   assess --> cw
+  sd --> ca[control-assurance]
+  assess --> ca
   cco --> lines[game-factory-lines packs]
   gprod --> b1[bridge: game-factory-lines]
   lines --> b1
@@ -54,7 +57,7 @@ uv run ocat modules          # list modules by tier
 uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 2 s)
                              # shapes come from the modules that declare them in catalog.json
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 270 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 321 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
@@ -83,7 +86,7 @@ or no Java).
 ## What is generated and what is hand-written
 
 Hand-written: `ontologies/meta.ttl`, `ontologies/tier2/*`, `game-core`, `game-asset`,
-`game-production`, `repo-ecosystem`, `code-weakness`, `shapes/`, `examples/tier4/` other than `knights.ttl` and `alphascan-import.ttl`, `examples/sarif/`, `examples/fixtures/`,
+`game-production`, `repo-ecosystem`, `code-weakness`, `control-assurance`, `shapes/`, `examples/tier4/` other than `knights.ttl` and `alphascan-import.ttl`, `examples/sarif/`, `examples/fixtures/`,
 `queries/`, and `mappings/game-factory-lines.json` (the alignment table).
 
 Generated (do not edit them; edit the inputs and run `ocat generate`): `game-action.ttl` (from the
@@ -96,6 +99,8 @@ of them is stale. `examples/tier4/alphascan-import.ttl` is written by `ocat conv
 
 - [docs/assessment.md](docs/assessment.md): the assessment module, its rules and competency questions.
 - [docs/repo-ecosystem.md](docs/repo-ecosystem.md): the repository ecosystem module, its rules and
+  competency questions.
+- [docs/control-assurance.md](docs/control-assurance.md): the control assurance module, its rules and
   competency questions.
 - [docs/code-weakness.md](docs/code-weakness.md): the code weakness module, its rules and competency
   questions.

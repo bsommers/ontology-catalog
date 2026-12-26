@@ -15,3 +15,146 @@ Written before the classes. The module is done when data using it can answer eac
 4. For one system and one control, what was each verdict over time, and which is the latest?
 5. Which accepted mappings that need two reviews lack a second reviewer who is neither the first
    reviewer nor the author?
+
+## Terms
+
+Module `ontologies/tier3/security/control-assurance.ttl`, prefix `ca:`. It imports
+`software-development` and `assessment`.
+
+| Class | Parent | What it is |
+|---|---|---|
+| `ca:Control` | `assess:Criterion` | A security or privacy requirement, published in a catalog. |
+| `ca:ControlEnhancement` | `ca:Control` | A control that adds to one base control. |
+| `ca:ControlFamily` | `assess:CriterionSet` | The controls of a catalog that share one family code. |
+| `ca:ControlCatalog` | `assess:CriterionSet` | One published release of a list of controls. |
+| `ca:Baseline` | `assess:CriterionSet` | A published starting set of controls. |
+| `ca:Overlay` | `assess:CriterionSet` | Tailoring rules for one use, applied on top of a baseline. |
+| `ca:ControlSelection` | Prescriptive ICE | One system applies one baseline and some overlays. |
+| `ca:TailoringRule` | Prescriptive ICE | How one control applies under an overlay. |
+| `ca:ParameterSlot` | ICE | A blank in a control that an organization fills. |
+| `ca:ParameterAssignment` | Prescriptive ICE | Fills one slot with one value. |
+| `ca:ImplementationClaim` | Descriptive ICE | A subject implements, or plans to implement, a control. |
+| `ca:ClaimStatus` | Descriptive ICE | Exactly `planned`, `implemented`. |
+| `ca:RemediationItem` | CCO Plan | A plan to close a gap in one control by a target date. |
+| `ca:HumanAssessmentRequirement` | Prescriptive ICE | Named controls may be judged met only by a person. |
+| `ca:Observation` | Descriptive ICE | Something seen, with when and how, usable as evidence. |
+| `ca:RequirementMapping` | Descriptive ICE | How one control relates to another. |
+| `ca:MappingPredicate` | Descriptive ICE | Exactly `equal`, `subsetOf`, `supersetOf`, `intersectsWith`, `notRelatedTo`, `relatedOnly`. |
+| `ca:MappingReview` | `assess:ActOfAssessment` | A person accepts or rejects a mapping. |
+
+Properties: `enhances`, `hasRule`, `assigns`, `hasSlot` (the last three under `ia:hasPart`), `tailors`,
+`fillsSlot`, `selectionFor`, `selectsBaseline`, `selectsOverlay`, `aboutControl`, `concernsSubject`,
+`restrictsControl`, `mapsFrom`, `mapsTo` (under is about), `hasClaimStatus`, `hasPredicate`,
+`authoredBy`, `firstReview`, `secondReview`, `controlId`, `familyCode`, `withdrawnControlId`, `slotId`,
+`parameterValue`, `priority`, `narrative`, `targetDate`, `requiresDualReview`, `rationale`,
+`collectedAt`, `method`, `sensorTier`.
+
+## Using it
+
+Reused rather than redefined:
+
+| Need | Term |
+|---|---|
+| A verdict on a control | `assess:Verdict`, with `assess:againstCriterion` naming the control |
+| What an assessment or review gave | CCO `has output` (`cco:ont00001986`) |
+| The person who assessed | CCO `has agent` (`cco:ont00001833`) |
+| The software that assessed | type the assessment as `sd:SoftwareExecution` too, then `sd:executesSoftware` |
+| The members of a catalog, family or baseline | `ia:hasPart` |
+| When an assessment was made | `assess:endedAt`, `assess:startedAt` |
+
+Points that are easy to get wrong:
+
+- **One control is one individual**, never a class.
+- **A claim is not a verdict.** It is what an owner says was done. It has no verdict value and may be
+  wrong.
+- **A remediation item changes no verdict** and suppresses no finding.
+- **State membership directly.** A catalog has families, a family has controls, a baseline has
+  controls.
+- **A target date is a dateTime.** The reasoner does not handle `xsd:date`, so write the end of the
+  day, such as `2026-10-31T23:59:59Z`.
+- **A withdrawn identifier is a literal on the catalog**, not a control.
+- **Which controls need a person is your policy.** Write it as a `ca:HumanAssessmentRequirement`. The
+  module names no control.
+- **A claim, gap or remediation item holds for the subject it names.** A claim about a part says
+  nothing about the whole.
+- **A review is pending when no person has attested.** Record `assess:notAssessed` with a reason, not
+  `assess:notMet`.
+
+## Rules
+
+`shapes/control-assurance.shacl.ttl` names each rule. `examples/fixtures/control-assurance/` holds one
+broken file per rule, and its first line says which rule it breaks.
+
+| Shape | Rule |
+|---|---|
+| `ControlIdOne` | a control has exactly one identifier of the form AC-2 or AC-2(1) |
+| `ControlIdUnique` | no two controls of a catalog share an identifier |
+| `ControlInOneFamily` | a control is in exactly one family |
+| `ControlIdFamilyCode` | the identifier starts with the family code |
+| `NotWithdrawn` | no control has an identifier its catalog lists as withdrawn |
+| `EnhancesOne` | an enhancement enhances exactly one control |
+| `EnhancementId` | its identifier starts with that of its base control |
+| `RuleTailorsOne` | a tailoring rule tailors exactly one control |
+| `RulePriority` | at most one priority, P1 or P2 |
+| `OneRulePerControl` | an overlay has at most one rule for each control |
+| `AssignmentSlot` | an assignment fills exactly one slot |
+| `AssignmentValue` | it has exactly one value that is not empty |
+| `SlotOfTailoredControl` | the slot belongs to the tailored control |
+| `SelectionSubject` | a selection is for exactly one system |
+| `SelectionBaseline` | and selects exactly one baseline |
+| `OverlaysAgree` | warning: two overlays of a selection give one slot different values |
+| `ClaimControl` | a claim is about exactly one control |
+| `ClaimSubject` | and exactly one subject |
+| `ClaimStatusOne` | with exactly one status |
+| `ClaimNarrative` | and a narrative that is not empty |
+| `VerdictFromAssessment` | a verdict on a control is the output of an assessment |
+| `ClaimIsNotEvidence` | a met or partly met verdict needs more than a claim as evidence |
+| `HumanOnly` | a restricted control is judged met only by a person |
+| `GapHasRemediation` | a not met or partly met verdict has a remediation item |
+| `RemediationControl` | a remediation item is about exactly one control |
+| `RemediationSubject` | and exactly one subject |
+| `RemediationTargetDate` | with exactly one target date, a dateTime with a time zone |
+| `MappingFrom` | a mapping maps from exactly one control |
+| `MappingTo` | to exactly one control |
+| `MappingPredicateOne` | and states exactly one relation |
+| `AcceptedMappingReviewed` | an accepted mapping was reviewed by a person who gave a reason |
+| `SecondReviewer` | dual review needs a second person who is not the first reviewer or the author |
+| `SimilarityIsRelatedOnly` | a mapping found by likeness alone is `relatedOnly` |
+| `ObservationTime` | an observation has one time with a time zone |
+| `ObservationNotAfterUse` | it is not made after the end of an assessment that uses it |
+
+An accepted mapping is one with any predicate except `relatedOnly`. Only `equal` and `supersetOf` let
+meeting the first control count toward the second. No query or rule here works that out.
+
+## Queries
+
+The queries in `queries/control-assurance/` answer the competency questions over
+`examples/tier4/control-review.ttl`; `expected.json` holds the answers. The example is invented. It
+uses a few identifiers and titles of NIST SP 800-53 and none of its control text.
+
+- **Applicable controls (1):** the members of the baseline and the controls named by a rule of a chosen
+  overlay. Overlays add and tailor; none removes. One row for each source of each control.
+- **Unaddressed (2):** applicable controls with no claim and no remediation item for that system.
+- **Person only (3):** every met verdict on a restricted control, with who or what gave it. The rows
+  that answer the question say "not a person".
+- **History (4):** each verdict with its time and "latest", "earlier" or "undated". Verdicts that share
+  the latest time are all latest.
+- **Second review (5):** every accepted mapping that needs two reviews, with "independent" or what is
+  wrong.
+
+The rules behind questions 3 and 5 refuse the data they look for. So the example shows only the good
+answers to those two, and the tests show the others on small invented data.
+
+## Not covered
+
+Planned next steps:
+
+- The logic companion, which would find clashes between rules with no data.
+- A generator for the full NIST SP 800-53 index.
+- Typed bounds on parameter values. A value is kept as written.
+
+Not planned yet:
+
+- Allow or deny decisions of an access gate.
+- Control statement text, parameter labels and assessment objectives.
+- How much of a control is met when it is partly met.

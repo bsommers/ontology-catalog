@@ -71,6 +71,21 @@ See [assessment.md](assessment.md).
 
 See [code-weakness.md](code-weakness.md).
 
+## Tier 3: control assurance
+
+- **A control is a criterion, one individual each.** Verdicts, evidence and sets then work unchanged.
+  It is not also typed a CCO Process Regulation: many controls regulate no process.
+- **A claim, a verdict and a remediation item are three records.** A claim is what an owner says, a
+  verdict is what an assessment found, and a remediation item is what someone intends to do. None
+  changes another, and a remediation item is not a suppression.
+- **Which controls need a person is data.** A `ca:HumanAssessmentRequirement` names them, so each
+  organization names its own.
+- **A baseline and an overlay are both criterion sets.** A baseline's parts are controls. An overlay's
+  parts are tailoring rules that name controls, which stretches "criteria applied together". A query
+  for what applies reads both.
+- **Queries for forbidden data list every case.** Questions 3 and 5 ask for data the rules refuse, so
+  their queries list each case with a verdict on it and can run before or without validation.
+
 ## Tier 3: two sides of a game
 
 A game has an in-world side and a real-world side, and the catalog keeps them apart.
