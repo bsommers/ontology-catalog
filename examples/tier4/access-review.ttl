@@ -1,0 +1,96 @@
+# Invented example: two reviews of one service against an access checklist, three months apart.
+# It shows results over time, a criterion that is only partly met and one that does not apply.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/access-review/> .
+
+ex:orders-service a sd:Software ; rdfs:label "example orders service" .
+ex:reviewer a cco:ont00001262 ; rdfs:label "example access reviewer" .
+
+ex:access-checklist a assess:CriterionSet ;
+    rdfs:label "access checklist" ;
+    ia:hasPart ex:signed-in , ex:least-access , ex:keys-changed , ex:badged-doors .
+ex:signed-in a assess:Criterion ; rdfs:label "every request is signed in" .
+ex:least-access a assess:Criterion ; rdfs:label "each account has only the access it needs" .
+ex:keys-changed a assess:Criterion ; rdfs:label "keys are changed every 90 days" .
+ex:badged-doors a assess:Criterion ; rdfs:label "doors open only by badge" .
+
+### The spring review
+
+ex:spring-review a assess:ActOfAssessment ;
+    rdfs:label "spring access review" ;
+    cco:ont00001833 ex:reviewer ;
+    assess:startedAt "2026-03-02T09:00:00Z"^^xsd:dateTime ;
+    assess:endedAt "2026-03-04T16:00:00Z"^^xsd:dateTime ;
+    cco:ont00001986 ex:spring-signed-in , ex:spring-least-access , ex:spring-keys , ex:spring-doors .
+
+ex:spring-signed-in a assess:Verdict ;
+    assess:hasSubject ex:orders-service ;
+    assess:againstCriterion ex:signed-in ;
+    assess:hasValue assess:met ;
+    assess:hasEvidence ex:spring-request-sample .
+
+ex:spring-least-access a assess:Verdict ;
+    assess:hasSubject ex:orders-service ;
+    assess:againstCriterion ex:least-access ;
+    assess:hasValue assess:notMet ;
+    assess:hasEvidence ex:spring-account-list .
+
+ex:spring-keys a assess:Verdict ;
+    assess:hasSubject ex:orders-service ;
+    assess:againstCriterion ex:keys-changed ;
+    assess:hasValue assess:notMet ;
+    assess:hasEvidence ex:spring-key-list .
+
+# Nobody had decided yet whether this criterion applies. That is "not assessed".
+ex:spring-doors a assess:Verdict ;
+    assess:hasSubject ex:orders-service ;
+    assess:againstCriterion ex:badged-doors ;
+    assess:hasValue assess:notAssessed ;
+    assess:reason "the reviewer had no access to the building" .
+
+### The summer review
+
+ex:summer-review a assess:ActOfAssessment ;
+    rdfs:label "summer access review" ;
+    cco:ont00001833 ex:reviewer ;
+    assess:startedAt "2026-06-01T09:00:00Z"^^xsd:dateTime ;
+    assess:endedAt "2026-06-02T15:30:00Z"^^xsd:dateTime ;
+    cco:ont00001986 ex:summer-signed-in , ex:summer-least-access , ex:summer-keys , ex:summer-doors .
+
+ex:summer-signed-in a assess:Verdict ;
+    assess:hasSubject ex:orders-service ;
+    assess:againstCriterion ex:signed-in ;
+    assess:hasValue assess:met ;
+    assess:hasEvidence ex:summer-request-sample .
+
+# Most accounts were narrowed; three were not. "Partly met" says so and still needs evidence.
+ex:summer-least-access a assess:Verdict ;
+    assess:hasSubject ex:orders-service ;
+    assess:againstCriterion ex:least-access ;
+    assess:hasValue assess:partlyMet ;
+    assess:hasEvidence ex:summer-account-list .
+
+ex:summer-keys a assess:Verdict ;
+    assess:hasSubject ex:orders-service ;
+    assess:againstCriterion ex:keys-changed ;
+    assess:hasValue assess:met ;
+    assess:hasEvidence ex:summer-key-list .
+
+# Now it has been decided: the criterion does not apply. That is a judgement and gives its reason.
+ex:summer-doors a assess:Verdict ;
+    assess:hasSubject ex:orders-service ;
+    assess:againstCriterion ex:badged-doors ;
+    assess:hasValue assess:notApplicable ;
+    assess:reason "the service runs in a rented hall, and its doors are the owner's to control" .
+
+ex:spring-request-sample a ia:DigitalFile ; rdfs:label "spring sample of requests" .
+ex:spring-account-list a ia:DigitalFile ; rdfs:label "spring list of accounts" .
+ex:spring-key-list a ia:DigitalFile ; rdfs:label "spring list of keys" .
+ex:summer-request-sample a ia:DigitalFile ; rdfs:label "summer sample of requests" .
+ex:summer-account-list a ia:DigitalFile ; rdfs:label "summer list of accounts, three still too wide" .
+ex:summer-key-list a ia:DigitalFile ; rdfs:label "summer list of keys" .

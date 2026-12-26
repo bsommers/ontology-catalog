@@ -1,0 +1,21 @@
+# 6. For one subject, what was the result for each criterion each time it was assessed, and which
+# result is the latest?
+# Change the subject in VALUES to ask about another one. A result whose assessment gives no end time
+# cannot be put in order and is left out.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?criterion ?ended ?result ?latest WHERE {
+  VALUES ?subject { <https://example.org/access-review/orders-service> }
+  ?assessment cco:ont00001986 ?v ; assess:endedAt ?ended .
+  ?v a assess:Verdict ; assess:hasSubject ?subject ; assess:againstCriterion ?c ;
+     assess:hasValue/rdfs:label ?result .
+  ?c rdfs:label ?criterion .
+  BIND (IF(EXISTS { ?other cco:ont00001986 ?w ; assess:endedAt ?later .
+                    ?w a assess:Verdict ; assess:hasSubject ?subject ; assess:againstCriterion ?c .
+                    FILTER (?later > ?ended) },
+           "", "latest") AS ?latest)
+} ORDER BY ?criterion ?ended

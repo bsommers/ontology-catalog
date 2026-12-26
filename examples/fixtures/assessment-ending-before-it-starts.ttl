@@ -1,0 +1,9 @@
+# breaks: AssessmentTimeOrder
+# The end is a day before the start.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:review a assess:Assessment ;
+    assess:startedAt "2026-03-04T09:00:00Z"^^xsd:dateTime ;
+    assess:endedAt "2026-03-03T16:00:00Z"^^xsd:dateTime .

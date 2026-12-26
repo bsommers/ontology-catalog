@@ -34,7 +34,7 @@ Module `ontologies/tier2/assessment.ttl`, prefix `assess:`. It imports `informat
 | `assess:Suppression` | Prescriptive ICE | Sets a finding aside, with a reason and optional expiry. |
 | `assess:Finding` | Descriptive ICE | Something noticed about a subject. |
 | `assess:Verdict` | Descriptive ICE | Whether a subject met a criterion. |
-| `assess:VerdictValue` | Descriptive ICE | Exactly `met`, `notMet`, `inconclusive`, `notAssessed`. |
+| `assess:VerdictValue` | Descriptive ICE | Exactly `met`, `partlyMet`, `notMet`, `inconclusive`, `notApplicable`, `notAssessed`. |
 | `assess:SeverityRating` | CCO Measurement ICE | How serious a finding is: one level or one score on one scale. |
 | `assess:SeverityScale` | CCO Reference System | The levels or the range of scores a rating uses. |
 | `assess:SeverityLevel` | Descriptive ICE | One step of a scale, ordered by `levelRank`. |
@@ -42,7 +42,8 @@ Module `ontologies/tier2/assessment.ttl`, prefix `assess:`. It imports `informat
 
 Properties: `hasSubject` (under CCO describes), `againstCriterion` (under is about), `hasValue`,
 `hasEvidence`, `suppresses` (under is about), `reason`, `expiresAt`, `hasSeverity`, `onScale`,
-`hasLevel`, `score`, `levelRank`, `derivedFrom`, `hasProofLevel`, `probability`.
+`hasLevel`, `score`, `levelRank`, `derivedFrom`, `hasProofLevel`, `probability`, `startedAt`,
+`endedAt`.
 
 ## Severity, and how sure
 
@@ -80,18 +81,42 @@ Reused rather than redefined:
 Anything that is information can be evidence: a log, a report, a photograph's content, a finding.
 An open finding is one with no unexpired suppression; nothing is stored on the finding itself.
 
+## When, and two more answers
+
+Added in version 0.3.0. Nothing that was valid before needs to change.
+
+**When.** An assessment can say when it started and when it ended: `assess:startedAt` and
+`assess:endedAt`, each a dateTime with a time zone. Both are optional. The time belongs to the
+assessment, not to each result: a verdict or finding is as old as the assessment that output it. So
+to ask for the latest result, the results must be linked to their assessment (CCO `has output`) and
+the assessment must give its end.
+
+**Partly met.** `assess:partlyMet` says the subject was examined and satisfies part of the criterion.
+It needs evidence, as met and not met do. Say what is missing in the evidence or in `assess:reason`.
+
+**Not applicable.** `assess:notApplicable` says somebody judged that the criterion does not apply to
+the subject. It needs a reason. It is not the same as `notAssessed`, where the criterion may apply
+and nobody looked.
+
+Six values are still a closed set. A query that sorts verdicts into "passed" and "failed" has to
+decide where the two new values go; none of the queries here does that for you.
+
 ## Rules
 
-`shapes/assessment.shacl.ttl` names each rule. `examples/fixtures/` holds one broken file per rule,
-and its first line says which rule it breaks.
+`shapes/assessment.shacl.ttl` names each rule. `examples/fixtures/` holds at least one broken file per
+rule, and its first line says which rule it breaks.
 
 | Shape | Rule |
 |---|---|
 | `VerdictSubject` | a verdict has exactly one subject |
 | `VerdictCriterion` | a verdict has exactly one criterion |
-| `VerdictValue` | a verdict has exactly one of the four values |
-| `VerdictEvidence` | met and not met need evidence |
+| `VerdictValue` | a verdict has exactly one of the six values |
+| `VerdictEvidence` | met, partly met and not met need evidence |
 | `NotAssessedReason` | not assessed needs a reason |
+| `NotApplicableReason` | not applicable needs a reason |
+| `AssessmentStart` | at most one start, with a time zone |
+| `AssessmentEnd` | at most one end, with a time zone |
+| `AssessmentTimeOrder` | an assessment does not end before it starts |
 | `SuppressionReason` | a suppression needs a reason |
 | `SuppressionFinding` | a suppression names a finding |
 | `SuppressionExpiry` | at most one expiry, with a time zone |
@@ -107,12 +132,17 @@ and its first line says which rule it breaks.
 | `FindingProbability` | at most one probability, from 0 to 1 |
 
 The queries in `queries/assessment/` answer the competency questions over
-`examples/tier4/build-check.ttl` and `code-scan.ttl`; `expected.json` holds the answers.
+`examples/tier4/build-check.ttl`, `code-scan.ttl` and `access-review.ttl` together; `expected.json`
+holds the answers. `access-review.ttl` shows two reviews of one service three months apart.
 
 ## Not covered
 
-No assessment time, and no verdict value for "partly met" or "not applicable". The verdict values are
-a closed set, so adding one changes both the class and the `VerdictValue` rule.
+- How much of a criterion is met: `partlyMet` has no number or share.
+- A time on a single finding or verdict, apart from its assessment's.
+- Who decided that a criterion does not apply, apart from who carried out the assessment.
+
+The verdict values are a closed set, so adding one changes both the class and the `VerdictValue`
+rule.
 
 ## Existing terms that could be aligned later
 

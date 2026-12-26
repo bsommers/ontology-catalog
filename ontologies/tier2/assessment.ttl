@@ -13,11 +13,11 @@
 
 <https://bsommers.github.io/ontology-catalog/tier2/assessment> a owl:Ontology ;
     rdfs:label "assessment ontology"@en ;
-    skos:definition "Examining something against a criterion, and the findings, verdicts, evidence and suppressions that record the result, with how serious and how well supported a finding is."@en ;
+    skos:definition "Examining something against a criterion, and the findings, verdicts, evidence and suppressions that record the result, with when it was examined and how serious and how well supported a finding is."@en ;
     owl:imports <https://bsommers.github.io/ontology-catalog/tier2/information-asset> ;
     ocat:tier "2" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
-    owl:versionInfo "0.2.0" .
+    owl:versionInfo "0.3.0" .
 
 ### Processes
 
@@ -66,13 +66,17 @@ assess:Verdict a owl:Class ;
 assess:VerdictValue a owl:Class ;
     rdfs:subClassOf cco:ont00000853 ;
     owl:equivalentClass [ a owl:Class ;
-        owl:oneOf ( assess:met assess:notMet assess:inconclusive assess:notAssessed ) ] ;
+        owl:oneOf ( assess:met assess:partlyMet assess:notMet assess:inconclusive assess:notApplicable assess:notAssessed ) ] ;
     rdfs:label "verdict value"@en ;
     skos:definition "A Descriptive Information Content Entity that names the outcome a verdict states."@en .
 
 assess:met a owl:NamedIndividual , assess:VerdictValue ;
     rdfs:label "met"@en ;
     skos:definition "The subject was examined and satisfies the criterion."@en .
+
+assess:partlyMet a owl:NamedIndividual , assess:VerdictValue ;
+    rdfs:label "partly met"@en ;
+    skos:definition "The subject was examined and satisfies part of the criterion but not all of it."@en .
 
 assess:notMet a owl:NamedIndividual , assess:VerdictValue ;
     rdfs:label "not met"@en ;
@@ -82,12 +86,17 @@ assess:inconclusive a owl:NamedIndividual , assess:VerdictValue ;
     rdfs:label "inconclusive"@en ;
     skos:definition "The subject was examined and it could not be decided whether it satisfies the criterion."@en .
 
+assess:notApplicable a owl:NamedIndividual , assess:VerdictValue ;
+    rdfs:label "not applicable"@en ;
+    skos:definition "The criterion was judged not to apply to the subject, so the subject was not examined against it."@en ;
+    skos:scopeNote "Not the same as not assessed, where the criterion may apply and nobody examined the subject."@en .
+
 assess:notAssessed a owl:NamedIndividual , assess:VerdictValue ;
     rdfs:label "not assessed"@en ;
     skos:definition "The subject was not examined against the criterion."@en .
 
 [] a owl:AllDifferent ;
-    owl:distinctMembers ( assess:met assess:notMet assess:inconclusive assess:notAssessed ) .
+    owl:distinctMembers ( assess:met assess:partlyMet assess:notMet assess:inconclusive assess:notApplicable assess:notAssessed ) .
 
 ### Severity (descriptive)
 
@@ -235,9 +244,21 @@ assess:hasProofLevel a owl:ObjectProperty , owl:FunctionalProperty ;
 
 assess:reason a owl:DatatypeProperty ;
     rdfs:label "reason"@en ;
-    skos:definition "The stated reason why a finding is suppressed or a subject was not assessed."@en ;
+    skos:definition "The stated reason why a finding is suppressed, a subject was not assessed, or a criterion does not apply."@en ;
     rdfs:domain cco:ont00000958 ;
     rdfs:range xsd:string .
+
+assess:startedAt a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "started at"@en ;
+    skos:definition "The time at which an assessment began."@en ;
+    rdfs:domain assess:Assessment ;
+    rdfs:range xsd:dateTime .
+
+assess:endedAt a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "ended at"@en ;
+    skos:definition "The time at which an assessment ended. Its findings and verdicts state what was found up to that time."@en ;
+    rdfs:domain assess:Assessment ;
+    rdfs:range xsd:dateTime .
 
 assess:expiresAt a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:label "expires at"@en ;

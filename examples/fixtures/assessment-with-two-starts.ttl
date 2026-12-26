@@ -1,0 +1,8 @@
+# breaks: AssessmentStart
+# One assessment, two start times.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:review a assess:Assessment ;
+    assess:startedAt "2026-03-02T09:00:00Z"^^xsd:dateTime , "2026-03-03T09:00:00Z"^^xsd:dateTime .

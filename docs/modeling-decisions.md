@@ -37,6 +37,14 @@ whole stack keeps one upper ontology and one set of disjointness axioms.
   Bearing Entity.
 - No property is called confidence. The source tools use the word for the proof behind a finding,
   for a probability and for how a severity was worked out, and merging them would lose all three.
+- The start and end of an assessment are dateTime values on the process, as a suppression's expiry
+  already is. BFO would have the process occupy a temporal region, and CCO would name that region
+  with a date identifier; that is three nodes for each time and nothing here needs them. The time is
+  on the assessment and not on each result, because a result is as old as the assessment that output
+  it.
+- "Partly met" and "not applicable" are verdict values, not new classes or flags. A verdict states
+  one outcome, and these are outcomes. "Not applicable" is a judgement and needs a reason; "not
+  assessed" means nobody looked.
 
 See [assessment.md](assessment.md).
 
