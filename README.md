@@ -60,7 +60,7 @@ uv run ocat modules          # list modules by tier
 uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 14 s)
                              # shapes come from the modules that declare them in catalog.json
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 652 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 726 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
@@ -78,7 +78,7 @@ to local files.
 | `ocat convert-sarif FILE [--base IRI] [--scan NAME] [--strip-prefix P] [--baseline IRI] [--out F] [--validate]` | Converts scan results in SARIF 2.1.0 to tier 4 Turtle under `code-weakness`. |
 | `ocat convert-controls FILE [--base IRI] [--out F] [--validate \| --reduce]` | Converts a JSON index of NIST SP 800-53 controls to tier 4 Turtle under `control-assurance`. `--reduce` writes the index from NIST's OSCAL catalog. |
 | `ocat convert-reading FILE... --base IRI [--taxonomy FILE] [--out F] [--validate]` | Converts corpus files of a reading collection to tier 4 Turtle under `scholarly`. |
-| `ocat logic MODULE [--out F] [--check]` | Writes a module's declarations for its OntoLogic logic companion. With `--check`, exits 1 if the file is stale. See [control assurance](docs/control-assurance.md#logic-companion). |
+| `ocat logic MODULE [--out F] [--check]` | Writes a module's declarations for its OntoLogic logic companion. With `--check`, exits 1 if the file is stale or a `.logic` file of the module uses an undeclared name. See [control assurance](docs/control-assurance.md#logic-companion). |
 | `ocat validate FILES` | Checks Turtle instance files against every declared SHACL file. |
 | `ocat site [--out DIR]` | Builds the static site that serves each module at its IRI (`<iri>.html` with one anchor per term, and `<iri>.ttl`). |
 

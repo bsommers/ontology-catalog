@@ -2,10 +2,18 @@ declarations.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically cons
 declarations.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
 policy.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
 policy.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
-conflict-software-met.logic [z3] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:SoftwareOnlyScan
-conflict-software-met.logic [cvc5] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:SoftwareOnlyScan
+conflict-verdict-unassessed.logic [z3] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:UnassessedVerdict
+conflict-verdict-unassessed.logic [cvc5] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:UnassessedVerdict
+near-verdict-unassessed.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+near-verdict-unassessed.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+conflict-software-met.logic [z3] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:ScanReportingMet
+conflict-software-met.logic [cvc5] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:ScanReportingMet
 near-software-met.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
 near-software-met.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+conflict-mapping-unreviewed.logic [z3] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:UnreviewedMapping
+conflict-mapping-unreviewed.logic [cvc5] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:UnreviewedMapping
+near-mapping-unreviewed.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+near-mapping-unreviewed.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
 conflict-single-reviewer.logic [z3] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:SoloAcceptedMapping
 conflict-single-reviewer.logic [cvc5] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:SoloAcceptedMapping
 near-single-reviewer.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).

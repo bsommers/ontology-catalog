@@ -1,0 +1,14 @@
+; Conflict: a mapping that states "equal" and has no review. ex:UnreviewedMapping can have no instances.
+(import "policy.logic")
+(namespace ex "https://example.org/control-assurance-companion#")
+
+; A kind of mapping with no review at all.
+(def-concept ex:UnreviewedMapping ca:RequirementMapping)
+(def-axiom "has-no-first-review"
+  (forall (m r) (implies (ex:UnreviewedMapping m) (not (ca:firstReview m r)))))
+(def-axiom "has-no-second-review"
+  (forall (m r) (implies (ex:UnreviewedMapping m) (not (ca:secondReview m r)))))
+
+; The one detail: it states "equal".
+(def-axiom "states-a-relation"
+  (forall (m) (implies (ex:UnreviewedMapping m) (ca:hasPredicate m ca:equal))))

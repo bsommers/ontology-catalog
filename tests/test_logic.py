@@ -4,13 +4,15 @@ from __future__ import annotations
 import os
 import re
 import shlex
+import shutil
 import subprocess
+import sys
 
 import pytest
 
 from conftest import ROOT
 from ontology_catalog.cli import main
-from ontology_catalog.logic import declarations
+from ontology_catalog.logic import declarations, undeclared_names
 
 MODULE = "control-assurance"
 DIR = ROOT / "logic" / MODULE
@@ -21,13 +23,25 @@ PROVERS = ("z3", "cvc5")
 FILES = {
     "declarations.logic": None,
     "policy.logic": None,
-    "conflict-software-met.logic": "ex:SoftwareOnlyScan",
+    "conflict-verdict-unassessed.logic": "ex:UnassessedVerdict",
+    "near-verdict-unassessed.logic": None,
+    "conflict-software-met.logic": "ex:ScanReportingMet",
     "near-software-met.logic": None,
+    "conflict-mapping-unreviewed.logic": "ex:UnreviewedMapping",
+    "near-mapping-unreviewed.logic": None,
     "conflict-single-reviewer.logic": "ex:SoloAcceptedMapping",
     "near-single-reviewer.logic": None,
 }
-PAIRS = (("conflict-software-met.logic", "near-software-met.logic"),
-         ("conflict-single-reviewer.logic", "near-single-reviewer.logic"))
+# the policy axiom -> the conflict that it alone causes, and the near miss of that conflict
+PAIRS = {
+    "VerdictFromAssessment": ("conflict-verdict-unassessed.logic", "near-verdict-unassessed.logic"),
+    "HumanOnly": ("conflict-software-met.logic", "near-software-met.logic"),
+    "AcceptedMappingReviewed": ("conflict-mapping-unreviewed.logic", "near-mapping-unreviewed.logic"),
+    "SecondReviewer": ("conflict-single-reviewer.logic", "near-single-reviewer.logic"),
+}
+# conflicts in which every axiom of the file itself takes part in the clash
+MINIMAL = ("conflict-verdict-unassessed.logic", "conflict-software-met.logic",
+           "conflict-mapping-unreviewed.logic")
 
 
 @pytest.fixture(scope="module")
@@ -58,8 +72,17 @@ def test_committed_declarations_are_fresh(text):
     assert DECLARATIONS.read_text() == text
 
 
-def test_generation_is_deterministic(cat, text):
-    assert declarations(cat, MODULE) == text
+def test_generation_is_the_same_in_other_processes(text):
+    for seed in ("0", "1", "2", "3"):
+        run = subprocess.run([sys.executable, "-m", "ontology_catalog.cli", "logic", MODULE],
+                             capture_output=True, timeout=120, check=True,
+                             env={**os.environ, "OCAT_ROOT": str(ROOT), "PYTHONHASHSEED": seed})
+        assert run.stdout.decode("utf-8") == text, f"PYTHONHASHSEED={seed}"
+
+
+def test_header_says_what_an_unstated_end_is(text):
+    header = text.split("(namespace", 1)[0]
+    assert "obo:BFO_0000001" in header and "domain or range" in header
 
 
 def test_classes_reach_entity_with_real_iris(cat, text):
@@ -126,46 +149,180 @@ def test_stdout_and_unknown_module(text, capsys, monkeypatch):
     assert main(["logic", "no-such-module"]) == 2
 
 
+@pytest.mark.parametrize("name", sorted(p.name for p in DIR.glob("*.logic")))
+def test_every_name_in_a_companion_file_is_declared(name):
+    assert undeclared_names(DIR / name) == []
+
+
+@pytest.mark.parametrize("right,wrong,name", [
+    ("cco:ont00001986 a v", "cco:ont00001968 a v", "cco:ont00001968"),            # a wrong IRI
+    ("(ca:Control c)", "(ca:Contrl c)", "ca:Contrl"),                             # a misspelt class
+    ("ca:hasDecision r ca:accept", "ca:hasDecision r ca:acept", "ca:acept"),      # a misspelt individual
+    ("(ca:authoredBy m q)", "(ca_authoredBy m q)", "ca_authoredBy"),              # a lost prefix
+])
+def test_check_names_an_undeclared_name(catalog_copy, monkeypatch, capsys, right, wrong, name):
+    monkeypatch.setenv("OCAT_ROOT", str(catalog_copy))
+    policy = catalog_copy / "logic" / MODULE / "policy.logic"
+    assert right in policy.read_text()
+    policy.write_text(policy.read_text().replace(right, wrong, 1))
+    assert main(["logic", MODULE, "--check"]) == 1
+    assert f"undeclared: policy.logic: {name}\n" in capsys.readouterr().out
+
+
+def test_names_come_from_the_file_and_its_imports(tmp_path):
+    (tmp_path / "a.logic").write_text('(def-concept ex:A) ; ex:InComment\n')
+    (tmp_path / "b.logic").write_text(
+        '(import "a.logic")\n(def-concept ex:B ex:A)\n'
+        '(def-axiom "ex:InString" (forall (x (y ex:B)) (implies (ex:A x) (not (= x y)))))\n')
+    assert undeclared_names(tmp_path / "b.logic") == []
+    (tmp_path / "c.logic").write_text('(def-concept ex:C ex:A)\n')
+    assert undeclared_names(tmp_path / "c.logic") == ["ex:A"]
+
+
+def test_out_uses_the_converters_output_handling(tmp_path, monkeypatch, capsys, text):
+    monkeypatch.setenv("OCAT_ROOT", str(ROOT))
+    for target in (tmp_path, tmp_path / "no-such-folder" / "d.logic"):
+        assert main(["logic", MODULE, "--out", str(target)]) == 1
+        assert f"error: cannot write {target}" in capsys.readouterr().err
+    assert main(["logic", MODULE, "--out", str(tmp_path / "d.logic")]) == 0
+    assert (tmp_path / "d.logic").read_bytes() == text.encode("utf-8")
+
+
 def test_folder_holds_exactly_the_tested_files():
     assert {p.name for p in DIR.glob("*.logic")} == set(FILES)
 
 
-def test_axioms_are_named_after_shacl_rules():
+def test_results_record_each_file_and_prover_once():
+    found = []
+    for line in (DIR / "results.txt").read_text().splitlines():
+        m = re.fullmatch(r"(\S+) \[(\w+)\] exit (\d+): .+", line)
+        assert m, line
+        found.append((m[1], m[2], int(m[3])))
+    want = [(p.name, prover, int(p.name.startswith("conflict-")))
+            for p in DIR.glob("*.logic") for prover in PROVERS]
+    assert sorted(found) == sorted(want)
+
+
+def test_every_policy_axiom_has_a_pair():
     shapes = (ROOT / "shapes/control-assurance.shacl.ttl").read_text()
-    names = re.findall(r'\(def-axiom "([^"]+)"', (DIR / "policy.logic").read_text())
-    assert set(names) == {"VerdictFromAssessment", "HumanOnly", "AcceptedMappingReviewed", "SecondReviewer"}
+    names = _axiom_names(DIR / "policy.logic")
+    assert names == list(PAIRS)
     for name in names:
         assert f"cas:{name} a sh:NodeShape" in shapes
 
 
-@pytest.mark.parametrize("conflict,near", PAIRS)
+@pytest.mark.parametrize("conflict,near", PAIRS.values())
 def test_near_miss_differs_in_one_form(conflict, near):
     a, b = _code(DIR / conflict), _code(DIR / near)
     assert len(a) == len(b)
     assert sum(x != y for x, y in zip(a, b)) == 1
 
 
-def _solve(name: str, prover: str) -> tuple[int, str]:
-    cmd = [*shlex.split(os.environ["ONTOLOGIC"]), "-i", str(DIR / name), "--solve", "-p", prover, "-T", "60"]
-    run = subprocess.run(cmd, capture_output=True, text=True, timeout=400)
+def _axiom_names(path) -> list[str]:
+    return re.findall(r'^\(def-axiom "([^"]+)"', path.read_text(), re.M)
+
+
+def _solve(path, prover: str) -> tuple[int, str]:
+    """Run OntoLogic on one file. Fail, and say so, if it gave no verdict or skipped an axiom."""
+    cmd = [*shlex.split(os.environ["ONTOLOGIC"]), "-i", str(path), "--solve", "-p", prover, "-T", "60"]
+    try:
+        run = subprocess.run(cmd, capture_output=True, text=True, timeout=400)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        pytest.fail(f"OntoLogic did not run: {type(exc).__name__}: {exc}")
+    out = run.stdout + run.stderr
+    verdicts = ("All concepts are satisfiable", "empty concept(s)", "SMT Unsatisfiable")
+    if run.returncode not in (0, 1) or not any(v in out for v in verdicts):
+        pytest.fail(f"OntoLogic did not run: exit code {run.returncode}\nstderr: {run.stderr.strip()}"
+                    f"\nstdout: {run.stdout.strip()}")
     keys = ("SMT ", "concept", "error:", "not sent")
     lines = [" ".join(line.encode("ascii", "ignore").decode().split())
-             for line in (run.stdout + run.stderr).splitlines() if any(k in line for k in keys)]
+             for line in out.splitlines() if any(k in line for k in keys)]
     lines = [re.sub(r"\S*/(?=[\w.-]+\.logic)", "", line) for line in lines]  # no local paths
-    return run.returncode, " | ".join(lines)
+    key = " | ".join(lines)
+    assert "not sent" not in key, f"an axiom was not sent to the solver: {key}"
+    return run.returncode, key
+
+
+def _fake(tmp_path, monkeypatch, code: int, stdout: str, stderr: str = "") -> None:
+    script = tmp_path / "fake.py"
+    script.write_text(f"import sys\nprint({stdout!r})\nprint({stderr!r}, file=sys.stderr)\nsys.exit({code})\n")
+    monkeypatch.setenv("ONTOLOGIC", shlex.join([sys.executable, str(script)]))
+
+
+@pytest.mark.parametrize("code,stdout", [
+    (97, ""),                                                  # the command says it could not run
+    (2, "All concepts are satisfiable (0 empty concepts)."),
+    (1, "policy.logic:3:1: unexpected end of input"),          # no verdict line
+    (0, ""),
+])
+def test_a_run_without_a_verdict_fails_clearly(tmp_path, monkeypatch, code, stdout):
+    _fake(tmp_path, monkeypatch, code, stdout, "cannot reach it")
+    want = f"(?s)OntoLogic did not run: exit code {code}.*cannot reach it"
+    with pytest.raises(pytest.fail.Exception, match=want):
+        _solve(DIR / "policy.logic", "z3")
+
+
+def test_a_missing_command_fails_clearly(tmp_path, monkeypatch):
+    monkeypatch.setenv("ONTOLOGIC", str(tmp_path / "no-such-command"))
+    with pytest.raises(pytest.fail.Exception, match="OntoLogic did not run"):
+        _solve(DIR / "policy.logic", "z3")
+
+
+def test_an_axiom_not_sent_fails(tmp_path, monkeypatch):
+    _fake(tmp_path, monkeypatch, 0, "1 axiom(s) were not sent to the solver:\n"
+                                    "All concepts are satisfiable (0 empty concepts).")
+    with pytest.raises(AssertionError, match="not sent to the solver"):
+        _solve(DIR / "policy.logic", "z3")
+
+
+needs_ontologic = pytest.mark.skipif(not os.environ.get("ONTOLOGIC"),
+                                     reason="set ONTOLOGIC to the ontologic-exe command")
 
 
 @pytest.mark.ontologic
-@pytest.mark.skipif(not os.environ.get("ONTOLOGIC"), reason="set ONTOLOGIC to the ontologic-exe command")
+@needs_ontologic
 @pytest.mark.parametrize("prover", PROVERS)
 @pytest.mark.parametrize("name", FILES)
 def test_solver(name, prover):
-    code, key = _solve(name, prover)
+    code, key = _solve(DIR / name, prover)
     empty = FILES[name]
-    assert "not sent" not in key, key
     if empty is None:
         assert code == 0 and "All concepts are satisfiable" in key, key
     else:
         assert code == 1 and re.search(rf"empty concept\(s\): {empty}$", key), key
     recorded = (DIR / "results.txt").read_text().splitlines()
     assert f"{name} [{prover}] exit {code}: {key}" in recorded
+
+
+def _solve_without(tmp_path, name: str, axiom: str, edited: str, prover: str) -> None:
+    """The conflict in `name` must be gone once `axiom` is taken out of the file `edited`."""
+    for f in ("declarations.logic", "policy.logic", name):
+        shutil.copy(DIR / f, tmp_path / f)
+    target = tmp_path / edited
+    lines = target.read_text().splitlines(keepends=True)
+    start = next(i for i, line in enumerate(lines) if line.startswith(f'(def-axiom "{axiom}"'))
+    end = start + 1
+    while end < len(lines) and lines[end].startswith(" "):
+        end += 1
+    target.write_text("".join(lines[:start] + lines[end:]))
+    code, key = _solve(tmp_path / name, prover)
+    assert code == 0 and "All concepts are satisfiable" in key, f"{name} without {axiom}: {key}"
+
+
+@pytest.mark.ontologic
+@needs_ontologic
+@pytest.mark.parametrize("prover", PROVERS)
+@pytest.mark.parametrize("axiom", PAIRS)
+def test_conflict_passes_without_its_policy_axiom(tmp_path, axiom, prover):
+    _solve_without(tmp_path, PAIRS[axiom][0], axiom, "policy.logic", prover)
+
+
+@pytest.mark.ontologic
+@needs_ontologic
+@pytest.mark.parametrize("prover", PROVERS)
+@pytest.mark.parametrize("name", MINIMAL)
+def test_conflict_needs_each_of_its_own_axioms(tmp_path, name, prover):
+    axioms = _axiom_names(DIR / name)
+    assert axioms
+    for axiom in axioms:
+        _solve_without(tmp_path, name, axiom, name, prover)

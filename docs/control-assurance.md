@@ -215,18 +215,33 @@ that can have no instances.
 |---|---|
 | `declarations.logic` | Generated from the Turtle and shapes files by `ocat logic`. Do not edit it. |
 | `policy.logic` | Written by hand: `VerdictFromAssessment`, `HumanOnly`, `AcceptedMappingReviewed` and `SecondReviewer`. |
-| `conflict-software-met.logic` | Adds: a scan that software does alone must report "met" on a control that needs a person. |
+| `conflict-verdict-unassessed.logic` | Adds: a verdict on a control that no assessment gave. |
+| `near-verdict-unassessed.logic` | The same, but only software executions are ruled out as its source. |
+| `conflict-software-met.logic` | Adds: software outputs a "met" verdict on a control that needs a person. |
 | `near-software-met.logic` | The same, but the control needs no person. |
+| `conflict-mapping-unreviewed.logic` | Adds: a mapping states "equal" and has no review. |
+| `near-mapping-unreviewed.logic` | The same, but the mapping states "related only". |
 | `conflict-single-reviewer.logic` | Adds: the first reviewer alone accepts a mapping that needs dual review. |
 | `near-single-reviewer.logic` | The same, but the mapping needs one review only. |
 | `results.txt` | The recorded exit code and answer for each file with Z3 and CVC5. |
 
-`policy.logic` and both near misses are consistent and every class can have instances. In
-`conflict-software-met.logic` the class `ex:SoftwareOnlyScan` can have none. In
-`conflict-single-reviewer.logic` the class `ex:SoloAcceptedMapping` can have none. Each near miss
-differs from its conflict in one axiom, so that axiom causes the clash. This shows that these two
-policies cannot hold with the rules. It does not show that the rules are complete or right, or that
-some other policy does not clash with them.
+`policy.logic` and the four near misses are consistent and every class can have instances. Each
+conflict has one class that can have none, and tests one axiom of `policy.logic`:
+
+| Axiom | Conflict | Empty class |
+|---|---|---|
+| `VerdictFromAssessment` | `conflict-verdict-unassessed.logic` | `ex:UnassessedVerdict` |
+| `HumanOnly` | `conflict-software-met.logic` | `ex:ScanReportingMet` |
+| `AcceptedMappingReviewed` | `conflict-mapping-unreviewed.logic` | `ex:UnreviewedMapping` |
+| `SecondReviewer` | `conflict-single-reviewer.logic` | `ex:SoloAcceptedMapping` |
+
+In the `HumanOnly` conflict the clash is that a software execution outputs the verdict, which the
+axiom forbids. It does not matter whether a person also takes part.
+
+Each conflict passed with Z3 and CVC5 once its axiom was taken out of `policy.logic`. Each near miss
+differs from its conflict in one axiom. This shows that these four policies cannot hold with the
+rules. It does not show that the rules are complete or right, or that some other policy does not
+clash with them.
 
 ```bash
 uv run ocat logic control-assurance --out logic/control-assurance/declarations.logic
@@ -235,8 +250,18 @@ ontologic-exe -i logic/control-assurance/policy.logic --solve -p z3 -T 60
 ONTOLOGIC=ontologic-exe uv run pytest tests/test_logic.py
 ```
 
-The solvers Z3 and CVC5 must be installed. Without `ONTOLOGIC` the solver tests are skipped. Exit
-code 0 means consistent. Exit code 1 means a contradiction or an empty class.
+The solvers Z3 and CVC5 must be installed. Without `ONTOLOGIC` the solver tests are skipped. A
+solver test fails if OntoLogic gives no verdict, or says it did not send an axiom to the solver.
+
+Read the output of `ontologic-exe`, not only its exit code:
+
+- Exit code 0 does not always mean that every rule was checked. With a misspelt individual in an
+  axiom, OntoLogic 1.8.3 printed "axiom(s) were not sent to the solver" and still exited with 0.
+- Exit code 1 means a contradiction or an empty class, and it is also what a parse error gives.
+
+OntoLogic 1.8.3 also accepts a misspelt or undeclared class or relation name without a message, and a
+clash can then disappear. `ocat logic --check` fails and names each name that is used in a `.logic`
+file of the folder and declared neither there nor in a file it imports.
 
 ### Limits
 
@@ -252,7 +277,9 @@ What the generated declarations leave out:
 
 - Functional properties, parent properties, datatype properties and the closed lists of values
   (`owl:oneOf`). `policy.logic` declares the one Boolean property it needs.
-- Domains and ranges are declared, but OntoLogic 1.8.3 does not send them to the solver.
+- Domains and ranges are declared, but OntoLogic 1.8.3 does not send them to the solver. It needs
+  both for each relation, so `obo:BFO_0000001` (entity) is written where the OWL files give no single
+  class as the domain or range.
 - A second parent of a class is written as an axiom, because `def-concept` takes one.
 - Only disjointness that the OWL files state is carried over. The rules needed no more.
 

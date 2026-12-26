@@ -1,17 +1,14 @@
-; Conflict: software must judge a person-only control met. ex:SoftwareOnlyScan can have no instances.
+; Conflict: software outputs a "met" verdict on a control that needs a person. ex:ScanReportingMet can
+; have no instances.
 (import "policy.logic")
 (namespace ex "https://example.org/control-assurance-companion#")
 
-; A kind of assessment that software does alone, and the kind of control it judges.
-(def-concept ex:SoftwareOnlyScan sd:SoftwareExecution)
+; A kind of software execution that outputs a "met" verdict, and the kind of control it judges.
+(def-concept ex:ScanReportingMet sd:SoftwareExecution)
 (def-concept ex:ScannedControl ca:Control)
-(def-axiom "scan-is-an-assessment"
-  (forall (s) (implies (ex:SoftwareOnlyScan s) (assess:Assessment s))))
-(def-axiom "scan-has-no-agent"
-  (forall (s p) (implies (ex:SoftwareOnlyScan s) (not (cco:ont00001833 s p)))))
 (def-axiom "scan-must-report-met"
   (forall (s)
-    (implies (ex:SoftwareOnlyScan s)
+    (implies (ex:ScanReportingMet s)
       (exists (v c)
         (and (assess:Verdict v) (cco:ont00001986 s v) (assess:againstCriterion v c)
              (ex:ScannedControl c) (assess:hasValue v assess:met))))))

@@ -36,7 +36,7 @@ input, the repository commit, branch, whether the file is tracked and whether it
 | `sarif.py` | Converts SARIF 2.1.0 scan results to tier 4 Turtle under `code-weakness`. Checks the file first, invents nothing, and counts what it leaves out. |
 | `controls.py` | Converts a JSON index of NIST SP 800-53 controls to tier 4 Turtle under `control-assurance`, and reduces an index to NIST's facts. Checks the input first and counts what it leaves out. |
 | `reading.py` | Converts corpus and taxonomy files of a reading collection to tier 4 Turtle under `scholarly`. Checks the files first, invents nothing, copies no abstract or note, and counts what it leaves out. |
-| `logic.py` | Writes a module's declarations in OntoLogic from its Turtle and shapes files. The output for `control-assurance` is in `logic/control-assurance/`, beside the hand-written rules, the conflict and near-miss files and `results.txt`. See [control assurance](control-assurance.md#logic-companion). |
+| `logic.py` | Writes a module's declarations in OntoLogic from its Turtle and shapes files, and finds names in `.logic` files that nothing declares. The output for `control-assurance` is in `logic/control-assurance/`, beside the hand-written rules, the conflict and near-miss files and `results.txt`. See [control assurance](control-assurance.md#logic-companion). |
 | `checks.py` | The structural checks and SHACL validation. |
 | `reason.py` | Merges the catalog to RDF/XML and runs HermiT through owlready2. |
 | `cli.py` | The `ocat` command. |

@@ -185,21 +185,20 @@ def _cmd_site(cat: Catalog, args: argparse.Namespace) -> int:
 
 
 def _cmd_logic(cat: Catalog, args: argparse.Namespace) -> int:
-    from .logic import declarations, default_path
+    from .logic import declarations, default_path, undeclared_names
     text = declarations(cat, args.module)
-    if args.check:
-        path = Path(args.out) if args.out else default_path(cat, args.module)
-        if path.is_file() and path.read_text() == text:
-            return 0
+    if not args.check:
+        return _emit(text, args.out)
+    path = Path(args.out) if args.out else default_path(cat, args.module)
+    code = 0
+    if not path.is_file() or path.read_text(encoding="utf-8") != text:
         print(f"stale: {path}")
-        return 1
-    if args.out:
-        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.out).write_text(text)
-        print(f"wrote {args.out}")
-    else:
-        sys.stdout.write(text)
-    return 0
+        code = 1
+    for f in sorted(default_path(cat, args.module).parent.glob("*.logic")):
+        for name in undeclared_names(f):
+            print(f"undeclared: {f.name}: {name}")
+            code = 1
+    return code
 
 
 def _cmd_modules(cat: Catalog, args: argparse.Namespace) -> int:
@@ -269,7 +268,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("module", help="module id, such as control-assurance")
     s.add_argument("--out", help="write here instead of standard output")
     s.add_argument("--check", action="store_true",
-                   help="exit 1 if --out (default: logic/MODULE/declarations.logic) is stale")
+                   help="exit 1 if --out (default: logic/MODULE/declarations.logic) is stale, or if a file "
+                        "in logic/MODULE/ uses a name that nothing declares")
     s.set_defaults(fn=_cmd_logic)
     s = sub.add_parser("site", help="build the GitHub Pages site that serves each module at its IRI")
     s.add_argument("--out", default="output/site", help="directory to write (emptied first)")

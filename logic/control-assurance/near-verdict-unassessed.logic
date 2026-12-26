@@ -1,0 +1,15 @@
+; Near miss of conflict-verdict-unassessed.logic: only software executions are ruled out. Consistent.
+(import "policy.logic")
+(namespace ex "https://example.org/control-assurance-companion#")
+
+; A kind of verdict on a control.
+(def-concept ex:UnassessedVerdict assess:Verdict)
+(def-axiom "judges-a-control"
+  (forall (v)
+    (implies (ex:UnassessedVerdict v)
+      (exists (c) (and (assess:againstCriterion v c) (ca:Control c))))))
+
+; The one detail: no software execution is its output.
+(def-axiom "and-its-source"
+  (forall (v a)
+    (implies (and (ex:UnassessedVerdict v) (sd:SoftwareExecution a)) (not (cco:ont00001986 a v)))))
