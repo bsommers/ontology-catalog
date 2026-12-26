@@ -305,3 +305,55 @@ def test_a_file_that_is_not_utf8_is_refused_and_one_with_a_byte_order_mark_is_re
     marked = tmp_path / "bom.sarif.json"
     marked.write_bytes(b"\xef\xbb\xbf" + SAMPLE.read_bytes())
     assert cli.main(["convert-sarif", str(marked), "--base", BASE, "--out", str(tmp_path / "o.ttl")]) == 0
+
+
+# Scan times. A scan is an assessment, so it can say when it started and ended.
+
+def _invoked(*invocations) -> dict:
+    doc = _minimal(_result())
+    doc["runs"][0]["invocations"] = list(invocations)
+    return doc
+
+
+def test_scan_times_are_kept_when_the_file_states_them(cat, merged):
+    text, errors = _convert(cat, _invoked({"startTimeUtc": "2026-03-02T09:00:00Z", "endTimeUtc": "2026-03-02T09:00:41.5Z"}))
+    assert errors == []
+    g = _graph(text)
+    scan = next(g.subjects(RDF.type, CW.WeaknessScan))
+    started, ended = g.value(scan, ASSESS.startedAt), g.value(scan, ASSESS.endedAt)
+    assert str(started.datatype) == str(ended.datatype) == "http://www.w3.org/2001/XMLSchema#dateTime"
+    assert (ended.toPython() - started.toPython()).total_seconds() == 41.5
+    conforms, _, report = shacl_report(cat, g, merged)
+    assert conforms, report
+
+
+@pytest.mark.parametrize("invocations", [[], [{"executionSuccessful": True}]])
+def test_no_scan_time_is_invented(cat, invocations):
+    g = _graph(_convert(cat, _invoked(*invocations))[0])
+    assert not list(g.subject_objects(ASSESS.startedAt)) and not list(g.subject_objects(ASSESS.endedAt))
+
+
+def test_only_the_time_given_is_written(cat):
+    g = _graph(_convert(cat, _invoked({"endTimeUtc": "2026-03-02T09:00:41Z"}))[0])
+    assert not list(g.subject_objects(ASSESS.startedAt)) and len(list(g.subject_objects(ASSESS.endedAt))) == 1
+
+
+def test_times_of_a_run_with_several_invocations_are_left_out_and_counted(cat):
+    text, errors = _convert(cat, _invoked({"startTimeUtc": "2026-03-02T09:00:00Z"}, {"endTimeUtc": "2026-03-02T09:05:00Z"}))
+    assert errors == []
+    assert "#   1 x times of a run with several invocations" in text.splitlines()
+    assert "assess:startedAt" not in text and "assess:endedAt" not in text
+
+
+@pytest.mark.parametrize("invocation, message", [
+    ({"startTimeUtc": "2026-03-02 09:00:00"}, "startTimeUtc"),
+    ({"startTimeUtc": "2026-03-02T09:00:00+01:00"}, "startTimeUtc"),
+    ({"endTimeUtc": "2026-13-02T09:00:00Z"}, "endTimeUtc"),
+    ({"endTimeUtc": 1772442000}, "endTimeUtc"),
+    ({"startTimeUtc": "2026-03-02T09:00:00Z", "endTimeUtc": "2026-03-02T08:59:59Z"}, "ends before it starts"),
+    ({"startTimeUtc": "2026-03-02T09:00:00Z", "endTimeUtc": "2026-03-02T09:00:00.5Z\n> ."}, "endTimeUtc"),
+])
+def test_a_scan_time_that_is_not_a_utc_time_is_an_error(cat, invocation, message):
+    text, errors = _convert(cat, _invoked(invocation))
+    assert text == ""
+    assert any(message in e for e in errors), errors

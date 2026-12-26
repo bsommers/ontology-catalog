@@ -148,6 +148,7 @@ What it does with a file:
 | `tool.driver.name` | a `cw:Detector` |
 | each rule, in `tool.driver` or in `tool.extensions` | a `cw:DetectionRule` with its `ruleId` as written |
 | a CWE in a rule's relationships or tags, in a result's `taxa`, or as the rule identifier | `cw:ofWeaknessType`, with the identifier as CWE writes it |
+| `invocations[0].startTimeUtc`, `endTimeUtc` | `assess:startedAt`, `assess:endedAt` on the scan |
 | `artifacts`, and every file a result names | `cw:examinesFile` |
 | each location of a result, given as a path or as a place in `artifacts` | a subject: a `cw:CodeRegion`, or the file when no line is given |
 | `level`, on the result or as the rule's default | a rating on `cw:resultLevelScale` |
@@ -171,8 +172,8 @@ The mapping to five levels uses the score first: from 9 critical, from 7 high, f
 low. Otherwise the level: error is high, warning medium, note low, none informational.
 
 A file is refused, with no output, when it is not SARIF 2.1.0, has no tool name, has a level or score
-outside its scale, a line number below 1, or a location that is a path on a machine and not in the
-code. `--strip-prefix` removes the machine part. `--base` must be an IRI that ends with `/`. A path
+outside its scale, a line number below 1, a start or end that is not a UTC time, or a location that
+is a path on a machine and not in the code. `--strip-prefix` removes the machine part. `--base` must be an IRI that ends with `/`. A path
 written with percent signs is decoded. What the module cannot hold yet is left out, and the first
 lines of the output count it.
 
@@ -186,5 +187,6 @@ lines of the output count it.
 - Mappings from a weakness type to attack techniques. Two of the source tools disagree on most of
   them, so each mapping needs the name of the source that asserts it.
 - Samples that span several files, and matching a finding to a label by line.
-- Scan start and end times. `assessment` has no time yet, and several tools record none.
+- In imported data, the times of a run with several invocations: the earliest start and the latest
+  end would have to be worked out.
 - The gate that passes or fails a build on its findings.

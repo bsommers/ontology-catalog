@@ -18,6 +18,8 @@
     rdfs:label "alphascan scan" ;
     dcterms:source "examples/sarif/alphascan.sarif.json" ;
     sd:executesSoftware <https://example.org/shop/detector/alphascan> ;
+    assess:startedAt "2026-03-02T09:00:00Z"^^xsd:dateTime ;
+    assess:endedAt "2026-03-02T09:00:41Z"^^xsd:dateTime ;
     cw:examinesFile <https://example.org/shop/file/app/health.py> ,
         <https://example.org/shop/file/app/orders.py> ,
         <https://example.org/shop/file/app/render.py> ;

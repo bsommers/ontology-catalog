@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.parse import quote, unquote
@@ -30,6 +31,7 @@ COMPUTED_FINGERPRINT = "ocat-rule-file-line/1"
 _CWE_ID = re.compile(r"^CWE-0*([1-9][0-9]{0,6})$", re.IGNORECASE)
 _CWE_TAG = re.compile(r"^(?:.*/)?cwe-0*([1-9][0-9]{0,6})$", re.IGNORECASE)
 _SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:")
+_UTC = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?Z$")
 _IRI = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:[^\s<>\"{}|\\^`]+$")
 _LABEL_MAX = 200
 
@@ -67,6 +69,7 @@ class _Run:
         self.tool = driver.get("name") if isinstance(driver.get("name"), str) else ""
         if not self.tool.strip():
             errors.append(f"{where}: tool.driver.name is missing")
+        self.started, self.ended = self._times(_as_list(run.get("invocations")), where)
         if driver.get("version"):
             self._skip("tool versions")
         self.rules: dict[str, dict] = {}
@@ -92,6 +95,32 @@ class _Run:
             results = []
         for i, r in enumerate(results):
             self._read_result(_as_dict(r), f"{where}.results[{i}]")
+
+    def _times(self, invocations: list, where: str) -> tuple[str | None, str | None]:
+        """When the run started and ended, as its one invocation states it. Nothing is worked out:
+        several invocations would need the earliest start and the latest end, so they are left out."""
+        if not any(_as_dict(i).get(key) is not None for i in invocations for key in ("startTimeUtc", "endTimeUtc")):
+            return None, None
+        if len(invocations) > 1:
+            self._skip("times of a run with several invocations")
+            return None, None
+        stated, moments = {}, {}
+        for key in ("startTimeUtc", "endTimeUtc"):
+            value = _as_dict(invocations[0]).get(key)
+            if value is None:
+                continue
+            try:
+                moments[key] = datetime.fromisoformat(value[:-1] + "+00:00") if isinstance(value, str) and _UTC.fullmatch(value) else None
+            except ValueError:
+                moments[key] = None
+            if moments[key] is None:
+                shown = value if isinstance(value, str) and len(value) <= 40 else type(value).__name__
+                self.errors.append(f"{where}.invocations[0].{key}: {shown!r} is not a UTC time such as 2026-03-02T09:00:00Z")
+            else:
+                stated[key] = value
+        if len(stated) == 2 and len(moments) == 2 and moments["endTimeUtc"] < moments["startTimeUtc"]:
+            self.errors.append(f"{where}.invocations[0]: the run ends before it starts")
+        return stated.get("startTimeUtc"), stated.get("endTimeUtc")
 
     def _skip(self, what: str) -> None:
         self.left_out[what] = self.left_out.get(what, 0) + 1
@@ -333,6 +362,8 @@ def convert_sarif(cat: Catalog, doc: dict, source: str, base: str | None = None,
                                 + (f", run {i}" if len(runs) > 1 else ""))]),
             ("dcterms:source", [Lit(source)]),
             ("sd:executesSoftware", [f"<{detector}>"]),
+            ("assess:startedAt", [Lit(run.started, datatype="xsd:dateTime")] if run.started else []),
+            ("assess:endedAt", [Lit(run.ended, datatype="xsd:dateTime")] if run.ended else []),
             ("cw:hasBaseline", [f"<{baseline}>"] if baseline else []),
             ("cw:examinesFile", [f"<{file_iri(u)}>" for u in sorted(run.files)]),
             ("cco:ont00001986", [f"<{f}>" for f in finding_iri]),
