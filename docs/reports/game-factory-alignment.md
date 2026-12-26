@@ -147,6 +147,40 @@ gm action types with no catalog match: `gm:action.movement.double_jump`, `gm:act
 
 Catalog actions with no gm match: `gact:ai.face`, `gact:ai.flee`, `gact:ai.keep-distance`, `gact:ai.leash`, `gact:ai.orbit`, `gact:ai.patrol`, `gact:ai.seek`, `gact:ai.surround`, `gact:building.break`, `gact:building.place`, `gact:defense.armor`, `gact:defense.guard-break`, `gact:interaction.drop`, `gact:interaction.grab`, `gact:interaction.interact`, `gact:interaction.pick-up`, `gact:interaction.throw`, `gact:movement.dodge`, `gact:movement.fly`, `gact:movement.slide`, `gact:offense.charge`, `gact:offense.grab-attack`, `gact:offense.melee-attack`, `gact:offense.ranged-attack`, `gact:offense.thrown`, `gact:reaction.death`, `gact:reaction.hitstun`, `gact:reaction.knockback`, `gact:reaction.knockdown`, `gact:reaction.launch`, `gact:reaction.respawn`, `gact:reaction.stagger`, `gact:reaction.stun`, `gact:support.buff`, `gact:support.heal`, `gact:support.rest`.
 
+## Game ontology kinds and relations
+
+What `ocat convert-game` writes for each kind and relation of `kinds.json`.
+
+| Kind | Catalog class |
+|---|---|
+| `action` | `game:Ability` |
+| `asset` | `gasset:GameAsset` |
+| `beat` | `game:StoryBeat` |
+| `character` | `game:Character` |
+| `faction` | `game:Faction` |
+| `item` | `game:Item` |
+| `loop` | `game:GameplayLoop` |
+| `move` | `game:Move` |
+| `place` | `game:GamePlace` |
+| `status` | `game:StatusCondition` |
+| `task` | `gprod:DesignTask` |
+
+| Relation | Catalog properties |
+|---|---|
+| `can` | `game:canPerform`, `game:hasAbility` |
+| `dataAt` | `game:dataPath`, `ia:hasPath` |
+| `features` | `game:features` |
+| `leadsTo` | `game:leadsTo` |
+| `nextBeat` | `game:nextBeat` |
+| `requires` | `gprod:requiresForDelivery` |
+| `usesAction` | `game:usesAction` |
+| `hostileTo` | `game:hostileTo` |
+| `implements` | `game:implementsAction` |
+| `locatedIn` | `game:locatedIn`, `game:setIn` |
+| `memberOf` | `game:memberOfFaction` |
+| `shownBy` | `gasset:presentedBy` |
+| `wields` | `game:wields` |
+
 ## Namespace drift in game-factory-lines
 
 `schemas/flx.context.jsonld` maps these prefixes to a different namespace than the pack itself declares. The catalog follows the pack; JSON-LD data expanded with the context will not match these terms until the context is updated.
