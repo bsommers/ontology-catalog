@@ -146,6 +146,26 @@ def _cmd_convert_controls(cat: Catalog, args: argparse.Namespace) -> int:
     return _emit(text, args.out)
 
 
+def _cmd_convert_reading(cat: Catalog, args: argparse.Namespace) -> int:
+    from .checks import shacl_validate
+    from .reading import convert_reading_files
+    paths, taxonomies = [Path(f) for f in args.files], [Path(f) for f in args.taxonomy]
+    if args.out and any(_is_same_file(args.out, f) for f in [*args.files, *args.taxonomy]):
+        print("error: --out is an input file, which would be overwritten", file=sys.stderr)
+        return 1
+    text, errors = convert_reading_files(cat, paths, taxonomies, args.base)
+    if errors:
+        for e in errors:
+            print(f"error: {e}", file=sys.stderr)
+        return 1
+    if args.validate:
+        ok, report = shacl_validate(cat, Graph().parse(data=text, format="turtle"))
+        if not ok:
+            print(report, file=sys.stderr)
+            return 1
+    return _emit(text, args.out)
+
+
 def _cmd_validate(cat: Catalog, args: argparse.Namespace) -> int:
     from .checks import shacl_validate
     data = Graph()
@@ -216,6 +236,14 @@ def build_parser() -> argparse.ArgumentParser:
                         help="write the index with only NIST's facts instead of Turtle, as kept under vendor/; "
                              "also reads NIST's OSCAL catalog")
     s.set_defaults(fn=_cmd_convert_controls)
+    s = sub.add_parser("convert-reading", help="convert corpus files of a reading collection to tier 4 Turtle")
+    s.add_argument("files", nargs="+", metavar="FILE")
+    s.add_argument("--taxonomy", action="append", default=[], metavar="FILE",
+                   help="topics of the works; give it once for each corpus file, in the same order, or not at all")
+    s.add_argument("--base", required=True, help="IRI prefix, ending with /, for the works, lists and topics")
+    s.add_argument("--out", help="write here instead of standard output")
+    s.add_argument("--validate", action="store_true", help="also check the result against the SHACL shapes")
+    s.set_defaults(fn=_cmd_convert_reading)
     s = sub.add_parser("validate", help="check Turtle instance files against the SHACL shapes")
     s.add_argument("files", nargs="+")
     s.set_defaults(fn=_cmd_validate)

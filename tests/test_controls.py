@@ -268,11 +268,15 @@ def _non_ascii_commands(tmp_path) -> dict:
                                 "entities": [{"id": "faction.order", "kind": "faction",
                                               "name": "Ordre du ch\u00e2teau"}]},
                                ensure_ascii=False), encoding="utf-8")
-    return {"controls": ["convert-controls", str(index)], "reduce": ["convert-controls", str(index), "--reduce"],
+    corpus = tmp_path / "corpus.json"
+    corpus.write_text(json.dumps({"documents": [{"doc_id": "a", "title": "Compost \u2014 ch\u00e2teau",
+                                                 "doc_type": "note"}]}, ensure_ascii=False), encoding="utf-8")
+    return {"controls": ["convert-controls", str(index)],
+            "reading": ["convert-reading", str(corpus), "--base", "https://example.org/r/"], "reduce": ["convert-controls", str(index), "--reduce"],
             "sarif": ["convert-sarif", str(sarif)], "game": ["convert-game", str(game)]}
 
 
-@pytest.mark.parametrize("name", ["controls", "reduce", "sarif", "game"])
+@pytest.mark.parametrize("name", ["controls", "reduce", "sarif", "game", "reading"])
 def test_cli_writes_utf_8_whatever_the_locale(tmp_path, name):
     command = _non_ascii_commands(tmp_path)[name]
     env = os.environ | {"LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
@@ -287,7 +291,7 @@ def test_cli_writes_utf_8_whatever_the_locale(tmp_path, name):
     assert runs[1].stdout == written
 
 
-@pytest.mark.parametrize("name", ["controls", "reduce", "sarif", "game"])
+@pytest.mark.parametrize("name", ["controls", "reduce", "sarif", "game", "reading"])
 def test_cli_says_when_the_output_name_is_too_long(tmp_path, capsys, name):
     command = _non_ascii_commands(tmp_path)[name]
     assert cli.main([*command, "--out", str(tmp_path / ("a" * 300))]) == 1
