@@ -32,18 +32,47 @@ def default_path(cat: Catalog, module_id: str) -> Path:
     return cat.root / "logic" / module_id / "declarations.logic"
 
 
+def _read(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise CatalogError(f"{path.name} cannot be read ({type(exc).__name__})") from exc
+
+
 def _forms(path: Path) -> list:
     """The top-level forms of a logic file as nested lists. Strings stay quoted, comments go."""
+    text = _read(path)
+    if TOKEN.sub("", text).strip():  # only a quote that is never closed is left over
+        raise CatalogError(f"{path.name} has an unterminated string")
     stack: list[list] = [[]]
-    for string, comment, paren, word in TOKEN.findall(path.read_text(encoding="utf-8")):
+    for string, comment, paren, word in TOKEN.findall(text):
         if paren == "(":
             stack.append([])
-        elif paren == ")" and len(stack) > 1:
+        elif paren == ")":
+            if len(stack) == 1:
+                raise CatalogError(f"{path.name} has unbalanced parentheses")
             form = stack.pop()
             stack[-1].append(form)
         elif string or word:
             stack[-1].append(string or word)
+    if len(stack) > 1:
+        raise CatalogError(f"{path.name} has unbalanced parentheses")
+    if not stack[0]:
+        raise CatalogError(f"{path.name} is empty")
     return stack[0]
+
+
+def _check_shape(path: Path, form: list) -> None:
+    """Fail on a declaration or import that lacks what it needs."""
+    head = form[0]
+    if head in ("def-concept", "def-individual", "def-property", "def-relation", "import"):
+        ok = len(form) > 1 and isinstance(form[1], str)
+    elif head == "def-axiom":
+        ok = len(form) > 2
+    else:
+        return
+    if not ok:
+        raise CatalogError(f"{path.name} has a malformed {head} form")
 
 
 def _used(form, bound: frozenset[str]):
@@ -71,6 +100,7 @@ def undeclared_names(path: Path) -> list[str]:
         seen.add(file.resolve())
         forms = [f for f in _forms(file) if isinstance(f, list) and f]
         for f in forms:
+            _check_shape(file, f)
             if f[0] in ("def-concept", "def-individual", "def-property", "def-relation"):
                 declared.add(f[1])
             elif f[0] == "import":
@@ -82,7 +112,11 @@ def undeclared_names(path: Path) -> list[str]:
         return forms
 
     used: list[str] = []
-    for f in load(path):
+    try:
+        forms = load(path)
+    except RecursionError as exc:
+        raise CatalogError(f"{path.name} is nested too deeply") from exc
+    for f in forms:
         if f[0] in ("def-concept", "def-individual"):
             used += f[2:]
         elif f[0] == "def-property":
@@ -91,7 +125,10 @@ def undeclared_names(path: Path) -> list[str]:
             cut = next((i for i, word in enumerate(f) if word.startswith(":")), len(f))
             used += f[2:cut]
         elif f[0] == "def-axiom":
-            used += _used(f[-1], frozenset())
+            try:
+                used += _used(f[-1], frozenset())
+            except (IndexError, TypeError, RecursionError) as exc:
+                raise CatalogError(f"{path.name} has a malformed def-axiom form") from exc
     return sorted(set(used) - declared)
 
 
@@ -115,7 +152,7 @@ def check_problems(cat: Catalog, module_id: str, graphs: dict[str, Graph] | None
     path = declarations_file or default_path(cat, module_id)
     text = declarations(cat, module_id, graphs)
     out = []
-    if not path.is_file() or path.read_text(encoding="utf-8") != text:
+    if not path.is_file() or _read(path) != text:
         out.append((path, None))
     for f in sorted(default_path(cat, module_id).parent.glob("*.logic")):
         out += [(f, name) for name in undeclared_names(f)]

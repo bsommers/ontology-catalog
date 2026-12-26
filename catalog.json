@@ -130,7 +130,8 @@
       "prefixes": {"ca": "https://bsommers.github.io/ontology-catalog/tier3/control-assurance#"},
       "imports": ["software-development", "assessment"],
       "shapes": ["shapes/control-assurance.shacl.ttl"],
-      "bar": true
+      "bar": true,
+      "logic": true
     },
     {
       "id": "scholarly",

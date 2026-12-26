@@ -11,6 +11,7 @@ import sys
 import pytest
 
 from conftest import ROOT
+from ontology_catalog.catalog import CatalogError
 from ontology_catalog.cli import main
 from ontology_catalog.logic import declarations, undeclared_names
 
@@ -326,3 +327,14 @@ def test_conflict_needs_each_of_its_own_axioms(tmp_path, name, prover):
     assert axioms
     for axiom in axioms:
         _solve_without(tmp_path, name, axiom, name, prover)
+
+
+@pytest.mark.parametrize("text", ["(import)", "(def-concept)", "(def-relation)", "(def-property)",
+                                  "(def-individual)", "(def-axiom)", "(import ())", "(def-concept (a))",
+                                  '(def-axiom "a" (forall (()) x))', "(def-concept a", ")", '(def-concept a) "',
+                                  "", "; only a comment"])
+def test_a_malformed_logic_file_is_an_error_that_names_it(tmp_path, text):
+    path = tmp_path / "bad.logic"
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(CatalogError, match="bad.logic"):
+        undeclared_names(path)

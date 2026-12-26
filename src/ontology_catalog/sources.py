@@ -11,7 +11,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from .catalog import Catalog
+from .catalog import Catalog, CatalogError
 
 # (repository directory under --source, path in that repository, path under sources/game-factory/)
 INPUTS: list[tuple[str, str, str]] = [
@@ -84,7 +84,12 @@ def load_lock(catalog: Catalog) -> dict:
     path = catalog.root / LOCK
     if not path.is_file():
         raise FileNotFoundError(f"{LOCK} not found; run: ocat import-game-factory --source DIR")
-    return json.loads(path.read_text())
+    try:
+        lock = json.loads(path.read_text(encoding="utf-8"))
+        lock["entries"]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise CatalogError(f"{LOCK}: cannot be read ({type(exc).__name__})") from exc
+    return lock
 
 
 def verify_snapshot(catalog: Catalog) -> list[str]:

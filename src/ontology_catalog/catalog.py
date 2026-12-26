@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
@@ -25,6 +26,36 @@ TIER_RANK = {"1": 1, "2": 2, "3": 3, "4": 4}
 
 class CatalogError(Exception):
     pass
+
+
+HOST_NAME = re.compile(r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*")
+
+
+def _flag(entry: dict, key: str) -> bool:
+    """A true or false field of a module entry. Missing, null and 0 also mean false."""
+    value = entry.get(key)
+    if value is True or value is False:
+        return value
+    if value is None or (type(value) is int and value == 0):
+        return False
+    raise CatalogError(f'catalog.json: {entry.get("id")}: "{key}" must be true or false')
+
+
+def _module(m: dict) -> "Module":
+    hosts = m.get("bar_hosts", [])
+    if not isinstance(hosts, list) or not all(isinstance(h, str) and HOST_NAME.fullmatch(h) for h in hosts):
+        raise CatalogError(f'catalog.json: {m.get("id")}: "bar_hosts" must be a list of host names')
+    mod = Module(
+        id=m["id"], tier=str(m["tier"]), iri=m["iri"], file=m["file"],
+        prefixes=m.get("prefixes", {}), imports=tuple(m.get("imports", [])),
+        vendored=m.get("vendored", False), load=m.get("load", True),
+        generated=m.get("generated"), shapes=tuple(m.get("shapes", [])),
+        bar=_flag(m, "bar"), logic=_flag(m, "logic"), bar_hosts=tuple(hosts),
+    )
+    if mod.bar and mod.tier != "3":
+        raise CatalogError(f'catalog.json: {mod.id}: "bar": true is only for a tier 3 module; '
+                           f"this one is tier {mod.tier}")
+    return mod
 
 
 def find_root(start: Path | None = None) -> Path:
@@ -54,6 +85,8 @@ class Module:
     generated: str | None = None
     shapes: tuple[str, ...] = ()
     bar: bool = False  # held to the bar for a domain, see docs/bar.md
+    logic: bool = False  # has a logic companion in logic/<id>/
+    bar_hosts: tuple[str, ...] = ()  # more hosts its examples may name
 
     @property
     def rank(self) -> int | None:
@@ -63,19 +96,20 @@ class Module:
 class Catalog:
     def __init__(self, root: Path | None = None):
         self.root = root or find_root()
-        data = json.loads((self.root / "catalog.json").read_text(encoding="utf-8"))
-        self.base: str = data["base"]
+        try:
+            data = json.loads((self.root / "catalog.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError, RecursionError) as exc:
+            raise CatalogError(f"catalog.json: cannot be read ({type(exc).__name__}: {exc})") from exc
         self.modules: dict[str, Module] = {}
-        for m in data["modules"]:
-            mod = Module(
-                id=m["id"], tier=str(m["tier"]), iri=m["iri"], file=m["file"],
-                prefixes=m.get("prefixes", {}), imports=tuple(m.get("imports", [])),
-                vendored=m.get("vendored", False), load=m.get("load", True),
-                generated=m.get("generated"), shapes=tuple(m.get("shapes", [])), bar=m.get("bar", False),
-            )
-            if mod.id in self.modules:
-                raise CatalogError(f"duplicate module id {mod.id}")
-            self.modules[mod.id] = mod
+        try:
+            self.base: str = data["base"]
+            for m in data["modules"]:
+                mod = _module(m)
+                if mod.id in self.modules:
+                    raise CatalogError(f"duplicate module id {mod.id}")
+                self.modules[mod.id] = mod
+        except (KeyError, TypeError, AttributeError) as exc:
+            raise CatalogError(f"catalog.json: malformed ({type(exc).__name__}: {exc})") from exc
         for mod in self.modules.values():
             for dep in mod.imports:
                 if dep not in self.modules:

@@ -39,11 +39,10 @@ def _cmd_generate(cat: Catalog, args: argparse.Namespace) -> int:
 
 
 def _cmd_check(cat: Catalog, args: argparse.Namespace) -> int:
-    from .bar import notices
     from .checks import run_all
-    findings = run_all(cat)
-    noted = [] if any(f.check == "parse" for f in findings) else notices(
-        cat, {m.id: Graph().parse(cat.path(m), format="turtle") for m in cat.modules.values() if m.bar})
+    state: dict = {}
+    findings = run_all(cat, state)
+    noted = state.get("notices", [])
     if args.json:
         print(json.dumps({"ok": not findings, "findings": [f.__dict__ for f in findings],
                           "notices": noted}, indent=2))
@@ -57,14 +56,15 @@ def _cmd_check(cat: Catalog, args: argparse.Namespace) -> int:
 
 
 def _cmd_bar(cat: Catalog, args: argparse.Namespace) -> int:
-    from .bar import ITEMS, REMAINDER, status
+    from . import bar
     from .checks import run_all
     tier3 = [m for m in cat.modules.values() if m.tier == "3"]
     if args.module:
         tier3 = [m for m in tier3 if m.id == args.module]
         if not tier3:
             raise CatalogError(f"{args.module} is not a tier 3 module")
-    findings = run_all(cat) if any(m.bar for m in tier3) else []
+    state: dict = {}
+    findings = run_all(cat, state) if any(m.bar for m in tier3) else []
     if any(f.check == "parse" for f in findings):
         for f in findings:
             print(f)
@@ -72,16 +72,24 @@ def _cmd_bar(cat: Catalog, args: argparse.Namespace) -> int:
     code = 0
     for mod in tier3:
         print(f"{mod.id} ({'held' if mod.bar else 'not held'} to the bar)")
-        for item, state, failed in status(cat, mod, findings):
-            note = f" ({REMAINDER[item]})" if state == "met" and item in REMAINDER else ""
+        deep = bar.deep_check(cat, mod.id, state["merged"]) if args.deep and mod.bar else []
+        for item, status, failed in bar.status(cat, mod, findings, deep):
+            note = bar.REMAINDER.get(item, "") if status == "met" else ""
+            if item == 5 and args.deep:
+                note = ""
             if item == 4 and mod.bar:
-                note = (f" ({len(failed)} findings; run ocat check)" if failed
-                        else " (ocat check passes; HermiT is run by ocat reason)")
-            print(f"  item {item}  {state:<22}  {ITEMS[item]}{note}")
+                note = (f"{len(failed)} findings in its files and imports; run ocat check" if failed
+                        else "ocat check has no finding in its files and imports; HermiT is run by ocat reason")
+                if others := len(findings) - len(failed):
+                    note += f"; {others} findings elsewhere in the catalog"
+            print(f"  item {item}  {status:<22}  {bar.ITEMS[item]}" + (f" ({note})" if note else ""))
             if item != 4:
                 for f in failed:
                     print(f"          {f}")
-            code = 1 if state == "not met" else code
+            code = 1 if status == "not met" else code
+    for n in state.get("notices", []):
+        if any(n.startswith(f"{m.id}: ") for m in tier3):
+            print(f"notice: {n}")
     return code
 
 
@@ -253,6 +261,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(fn=_cmd_check)
     s = sub.add_parser("bar", help="print how each tier 3 module stands against the bar for a domain")
     s.add_argument("module", nargs="?", help="module id, such as scholarly (default: every tier 3 module)")
+    s.add_argument("--deep", action="store_true",
+                   help="also validate every broken example against the shapes (slow)")
     s.set_defaults(fn=_cmd_bar)
     s = sub.add_parser("reason", help="run HermiT for consistency and unsatisfiable classes (needs Java)")
     s.add_argument("--no-examples", action="store_true", help="leave out examples/tier4")

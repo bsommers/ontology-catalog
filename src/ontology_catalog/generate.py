@@ -14,7 +14,7 @@ from xml.sax.saxutils import quoteattr
 from rdflib import OWL, RDF, RDFS, BNode, Graph, URIRef
 from rdflib.collection import Collection
 
-from .catalog import Catalog, Module
+from .catalog import Catalog, CatalogError, Module
 from .convert import KIND_CLASS, RELATION_TERMS, convert_game_ontology
 from .sources import load_lock
 from .turtle import Lit, TurtleDoc
@@ -41,33 +41,47 @@ class Inputs:
     context: dict[str, str] = field(default_factory=dict)
 
 
+def _text(cat: Catalog, path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise CatalogError(f"{path.relative_to(cat.root).as_posix()}: cannot be read ({type(exc).__name__})") from exc
+
+
+def _json(cat: Catalog, path: Path):
+    try:
+        return json.loads(_text(cat, path))
+    except (ValueError, RecursionError) as exc:
+        raise CatalogError(f"{path.relative_to(cat.root).as_posix()}: is not valid JSON ({exc})") from exc
+
+
 def read_inputs(cat: Catalog) -> Inputs:
     lock = load_lock(cat)
     shas = {e["snapshot"]: e["sha256"] for e in lock["entries"]}
     snap = cat.root / "sources/game-factory"
-    packs = [json.loads(p.read_text()) for p in sorted((snap / "lines/vocab").glob("*.vocab.json"))]
-    examples = _games(snap / "action-catalog/examples")
-    invented = _games(cat.root / INVENTED)
+    packs = [_json(cat, p) for p in sorted((snap / "lines/vocab").glob("*.vocab.json"))]
+    examples = _games(cat, snap / "action-catalog/examples")
+    invented = _games(cat, cat.root / INVENTED)
     ctx_path = snap / "lines/flx.context.jsonld"
     context = {}
     if ctx_path.is_file():
-        raw = json.loads(ctx_path.read_text()).get("@context", {})
+        raw = _json(cat, ctx_path).get("@context", {})
         context = {k: v for k, v in raw.items() if isinstance(v, str) and v.endswith(("#", "/"))}
     _check_pack_namespaces(cat, packs)
     return Inputs(
-        actions=json.loads((snap / "action-catalog/actions.json").read_text()),
-        kinds=json.loads((snap / "action-catalog/kinds.json").read_text()),
+        actions=_json(cat, snap / "action-catalog/actions.json"),
+        kinds=_json(cat, snap / "action-catalog/kinds.json"),
         packs=packs,
         examples=examples,
         invented=invented,
-        mapping=json.loads((cat.root / "mappings/game-factory-lines.json").read_text()),
+        mapping=_json(cat, cat.root / "mappings/game-factory-lines.json"),
         shas=shas,
         context=context,
     )
 
 
-def _games(directory: Path) -> dict[str, dict]:
-    return {p.name.removesuffix(".ontology.json"): json.loads(p.read_text())
+def _games(cat: Catalog, directory: Path) -> dict[str, dict]:
+    return {p.name.removesuffix(".ontology.json"): _json(cat, p)
             for p in sorted(directory.glob("*.ontology.json"))}
 
 
@@ -666,7 +680,7 @@ def write_outputs(cat: Catalog) -> list[str]:
     for rel, text in outputs(cat).items():
         p = cat.root / rel
         p.parent.mkdir(parents=True, exist_ok=True)
-        if not p.is_file() or p.read_text() != text:
+        if not p.is_file() or _text(cat, p) != text:
             p.write_text(text)
             written.append(rel)
     return written
@@ -676,6 +690,6 @@ def stale_outputs(cat: Catalog) -> list[str]:
     stale = []
     for rel, text in outputs(cat).items():
         p = cat.root / rel
-        if not p.is_file() or p.read_text() != text:
+        if not p.is_file() or _text(cat, p) != text:
             stale.append(rel)
     return stale
