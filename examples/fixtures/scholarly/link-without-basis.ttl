@@ -1,0 +1,14 @@
+# breaks: LinkBasisOne
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#> .
+@prefix ex: <https://example.org/scholarly/fixture/> .
+
+ex:a a sch:Work ; rdfs:label "invented work a" ; sch:hasKind sch:paper ; sch:hasIdentifier ex:a-id .
+ex:a-id a sch:ScholarlyIdentifier ; sch:inScheme sch:arxiv ; ia:identifierText "2613.00001" .
+ex:a-credit a sch:AuthorCredit ; sch:creditFor ex:a ; sch:creditedName "Rowan Ashdown" ; sch:creditPosition 1 .
+
+ex:b a sch:Work ; rdfs:label "invented work b" ; sch:hasKind sch:paper ; sch:hasIdentifier ex:b-id .
+ex:b-id a sch:ScholarlyIdentifier ; sch:inScheme sch:arxiv ; ia:identifierText "2613.00002" .
+ex:b-credit a sch:AuthorCredit ; sch:creditFor ex:b ; sch:creditedName "Rowan Ashdown" ; sch:creditPosition 1 .
+ex:l a sch:WorkLink ; sch:linkFrom ex:a ; sch:linkTo ex:b ; sch:hasLinkRelation sch:relatedTo .

@@ -1,0 +1,15 @@
+# 3. Which works that are not notes have no identifier in any scheme, and what is their web address?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+SELECT DISTINCT ?work ?address ?workNode WHERE {
+  ?w a sch:Work .
+  FILTER NOT EXISTS { ?w a sch:Note }
+  FILTER NOT EXISTS { ?w sch:hasIdentifier ?any }
+  OPTIONAL { ?w rdfs:label ?title }
+  OPTIONAL { ?w sch:webAddress ?a }
+  BIND (COALESCE(?title, STR(?w)) AS ?work)
+  BIND (STR(?a) AS ?address)
+  BIND (?w AS ?workNode)
+} ORDER BY ?work ?address ?workNode

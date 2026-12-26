@@ -1,0 +1,19 @@
+# 2. For one work, which notes report on it or point to it, with which relation and on what basis?
+# Change the label in VALUES to ask about another work.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+SELECT DISTINCT ?note ?relation ?basis ?noteNode ?workNode WHERE {
+  VALUES ?asked { "Compost heat in small heaps" }
+  ?workNode rdfs:label ?label .
+  FILTER (STR(?label) = ?asked)
+  ?link a sch:WorkLink ; sch:linkTo ?workNode ; sch:linkFrom ?n ;
+      sch:hasLinkRelation ?r ; sch:hasLinkBasis ?b .
+  ?n a sch:Note .
+  OPTIONAL { ?n rdfs:label ?title }
+  BIND (COALESCE(?title, STR(?n)) AS ?note)
+  BIND (STRAFTER(STR(?r), "#") AS ?relation)
+  BIND (STRAFTER(STR(?b), "#") AS ?basis)
+  BIND (?n AS ?noteNode)
+} ORDER BY ?note ?relation ?basis ?noteNode ?workNode

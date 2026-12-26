@@ -1,0 +1,20 @@
+# 1. Which works are on a topic or a narrower one, and by what method was each assigned? Change the
+# label in VALUES to ask about another topic. A work with no title is shown by its IRI.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+SELECT DISTINCT ?work ?topic ?method ?workNode ?topicNode WHERE {
+  VALUES ?asked { "Gardening" }
+  ?top a sch:Topic ; rdfs:label ?label .
+  FILTER (STR(?label) = ?asked)
+  ?narrow skos:broader* ?top .
+  ?assignment a sch:TopicAssignment ; sch:assignedTopic ?narrow ; sch:assignedWork ?w ;
+      sch:assignmentMethod ?method .
+  OPTIONAL { ?w rdfs:label ?title }
+  OPTIONAL { ?narrow rdfs:label ?name }
+  BIND (COALESCE(?title, STR(?w)) AS ?work)
+  BIND (COALESCE(?name, STR(?narrow)) AS ?topic)
+  BIND (?w AS ?workNode)
+  BIND (?narrow AS ?topicNode)
+} ORDER BY ?work ?topic ?method ?workNode ?topicNode

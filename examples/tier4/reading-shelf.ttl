@@ -1,0 +1,96 @@
+# An invented shelf of works about gardening. No person, title or identifier here is real: the arXiv
+# style identifiers have month 13, which does not exist.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#> .
+@prefix ex: <https://example.org/shelf/> .
+
+### Topics
+
+ex:gardening a sch:Topic , skos:Concept ; rdfs:label "Gardening" .
+ex:soil a sch:Topic , skos:Concept ; rdfs:label "Soil care" ; skos:broader ex:gardening .
+
+### Works
+
+ex:compost a sch:Work ; rdfs:label "Compost heat in small heaps" ;
+    sch:hasKind sch:paper ;
+    sch:publicationDate "2026" ;
+    sch:webAddress "https://example.org/works/compost"^^xsd:anyURI ;
+    sch:hasIdentifier ex:compost-id ;
+    sch:declaredChecked true .
+ex:compost-id a sch:ScholarlyIdentifier ; sch:inScheme sch:arxiv ; ia:identifierText "2613.00001" .
+ex:compost-credit1 a sch:AuthorCredit ; sch:creditFor ex:compost ; sch:creditedName "Rowan Ashdown" ;
+    sch:creditPosition 1 ; sch:creditedAgent ex:rowan .
+ex:compost-credit2 a sch:AuthorCredit ; sch:creditFor ex:compost ; sch:creditedName "Ines Fairweather" ;
+    sch:creditPosition 2 ; sch:andOthers true .
+
+ex:mulch a sch:Work ; rdfs:label "Mulch depth and slugs" ;
+    sch:hasKind sch:preprint ;
+    sch:publicationDate "2026-04" ;
+    sch:webAddress "https://example.org/works/mulch"^^xsd:anyURI ;
+    sch:declaredChecked false .
+ex:mulch-credit a sch:AuthorCredit ; sch:creditFor ex:mulch ; sch:creditedName "Tamsin Holloway" ;
+    sch:creditPosition 1 .
+
+ex:seeds a sch:Work ; rdfs:label "A village seed swap, ten years on" ;
+    sch:hasKind sch:webArticle .
+ex:seeds-credit a sch:AuthorCredit ; sch:creditFor ex:seeds ; sch:creditedName "Tamsin Holloway" ;
+    sch:creditPosition 1 .
+
+ex:almanac a sch:Work ; rdfs:label "The allotment almanac" ;
+    sch:hasKind sch:book ;
+    sch:publicationDate "2019-04-02" ;
+    sch:hasIdentifier ex:almanac-id .
+ex:almanac-id a sch:ScholarlyIdentifier ; sch:inScheme sch:isbn ; ia:identifierText "0000000000000" .
+ex:almanac-credit a sch:AuthorCredit ; sch:creditFor ex:almanac ; sch:creditedName "Rowan Ashdown" ;
+    sch:creditPosition 1 .
+
+ex:notes a sch:Note ; rdfs:label "Notes on warm soil" ;
+    ia:hasPart ex:claim-heat , ex:claim-slugs , ex:claim-worms , ex:claim-frost .
+ex:notes-credit a sch:AuthorCredit ; sch:creditFor ex:notes ; sch:creditedName "Tamsin Holloway" ;
+    sch:creditPosition 1 .
+
+ex:rowan a cco:ont00001262 ; rdfs:label "Rowan Ashdown" .
+
+### What points to what
+
+ex:link-report a sch:WorkLink ; sch:linkFrom ex:notes ; sch:linkTo ex:compost ;
+    sch:hasLinkRelation sch:reportsOn ; sch:hasLinkBasis sch:asserted .
+ex:link-related a sch:WorkLink ; sch:linkFrom ex:notes ; sch:linkTo ex:compost ;
+    sch:hasLinkRelation sch:relatedTo ; sch:hasLinkBasis sch:generated .
+ex:link-noted a sch:WorkLink ; sch:linkFrom ex:notes ; sch:linkTo ex:compost ;
+    sch:hasLinkRelation sch:cites ; sch:hasLinkBasis sch:referenceList .
+ex:link-cites a sch:WorkLink ; sch:linkFrom ex:compost ; sch:linkTo ex:almanac ;
+    sch:hasLinkRelation sch:cites ; sch:hasLinkBasis sch:referenceList .
+
+### Topic assignments
+
+ex:assign-compost a sch:TopicAssignment ; sch:assignedWork ex:compost ; sch:assignedTopic ex:soil ;
+    sch:assignmentMethod "keyword" .
+ex:assign-almanac a sch:TopicAssignment ; sch:assignedWork ex:almanac ; sch:assignedTopic ex:soil ;
+    sch:assignmentMethod "curator" .
+ex:assign-seeds a sch:TopicAssignment ; sch:assignedWork ex:seeds ; sch:assignedTopic ex:gardening ;
+    sch:assignmentMethod "curator" .
+
+### Reading lists
+
+ex:club a sch:ReadingList ; rdfs:label "garden club list" ; sch:listsWork ex:compost , ex:mulch , ex:almanac .
+ex:plot a sch:ReadingList ; rdfs:label "plot holders list" ; sch:listsWork ex:compost , ex:almanac , ex:seeds .
+
+ex:club-compost a sch:ReadingRecord ; sch:recordOf ex:compost ; sch:onList ex:club ;
+    sch:hasReadingStatus sch:toRead ; sch:priority "high" ; sch:reader ex:rowan .
+ex:plot-compost a sch:ReadingRecord ; sch:recordOf ex:compost ; sch:onList ex:plot ;
+    sch:hasReadingStatus sch:read ; sch:priority "low" .
+ex:club-almanac a sch:ReadingRecord ; sch:recordOf ex:almanac ; sch:onList ex:club ;
+    sch:hasReadingStatus sch:reading .
+
+### Statements
+
+ex:claim-heat a sch:Statement ; rdfs:label "A heap under one cubic metre stays cool" ;
+    sch:citesSource ex:compost .
+ex:claim-slugs a sch:Statement ; rdfs:label "Deep mulch brings slugs" ; sch:citesSource ex:mulch .
+ex:claim-worms a sch:Statement ; rdfs:label "Worms return within a season" .
+ex:claim-frost a sch:Statement ; rdfs:label "Late frost spares warm beds" ; sch:citesSource ex:almanac .

@@ -1,0 +1,7 @@
+# breaks: UncitedStatement
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#> .
+@prefix ex: <https://example.org/scholarly/fixture/> .
+
+ex:s a sch:Statement ; rdfs:label "an invented claim" .

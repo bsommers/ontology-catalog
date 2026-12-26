@@ -1,0 +1,117 @@
+{
+ "cq1-works-on-a-topic": [
+  [
+   "A village seed swap, ten years on",
+   "Gardening",
+   "curator",
+   "https://example.org/shelf/seeds",
+   "https://example.org/shelf/gardening"
+  ],
+  [
+   "Compost heat in small heaps",
+   "Soil care",
+   "keyword",
+   "https://example.org/shelf/compost",
+   "https://example.org/shelf/soil"
+  ],
+  [
+   "The allotment almanac",
+   "Soil care",
+   "curator",
+   "https://example.org/shelf/almanac",
+   "https://example.org/shelf/soil"
+  ]
+ ],
+ "cq2-notes-on-a-work": [
+  [
+   "Notes on warm soil",
+   "cites",
+   "referenceList",
+   "https://example.org/shelf/notes",
+   "https://example.org/shelf/compost"
+  ],
+  [
+   "Notes on warm soil",
+   "relatedTo",
+   "generated",
+   "https://example.org/shelf/notes",
+   "https://example.org/shelf/compost"
+  ],
+  [
+   "Notes on warm soil",
+   "reportsOn",
+   "asserted",
+   "https://example.org/shelf/notes",
+   "https://example.org/shelf/compost"
+  ]
+ ],
+ "cq3-works-without-identifier": [
+  [
+   "A village seed swap, ten years on",
+   null,
+   "https://example.org/shelf/seeds"
+  ],
+  [
+   "Mulch depth and slugs",
+   "https://example.org/works/mulch",
+   "https://example.org/shelf/mulch"
+  ]
+ ],
+ "cq4-works-on-several-lists": [
+  [
+   "Compost heat in small heaps",
+   "garden club list",
+   "toRead",
+   "high",
+   "https://example.org/shelf/compost",
+   "https://example.org/shelf/club"
+  ],
+  [
+   "Compost heat in small heaps",
+   "plot holders list",
+   "read",
+   "low",
+   "https://example.org/shelf/compost",
+   "https://example.org/shelf/plot"
+  ],
+  [
+   "The allotment almanac",
+   "garden club list",
+   "reading",
+   null,
+   "https://example.org/shelf/almanac",
+   "https://example.org/shelf/club"
+  ],
+  [
+   "The allotment almanac",
+   "plot holders list",
+   null,
+   null,
+   "https://example.org/shelf/almanac",
+   "https://example.org/shelf/plot"
+  ]
+ ],
+ "cq5-unsupported-statements": [
+  [
+   "Deep mulch brings slugs",
+   "Mulch depth and slugs",
+   "source declared unchecked",
+   "https://example.org/shelf/claim-slugs",
+   "https://example.org/shelf/mulch"
+  ],
+  [
+   "Late frost spares warm beds",
+   "The allotment almanac",
+   "source not declared checked",
+   "https://example.org/shelf/claim-frost",
+   "https://example.org/shelf/almanac"
+  ],
+  [
+   "Worms return within a season",
+   null,
+   "cites no work",
+   "https://example.org/shelf/claim-worms",
+   null
+  ]
+ ]
+}

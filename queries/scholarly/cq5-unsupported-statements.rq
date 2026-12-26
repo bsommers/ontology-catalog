@@ -1,0 +1,22 @@
+# 5. Which statements cite no work, or a work that is not declared checked?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+SELECT DISTINCT ?statement ?source ?why ?statementNode ?sourceNode WHERE {
+  {
+    ?s a sch:Statement .
+    FILTER NOT EXISTS { ?s sch:citesSource ?any }
+    BIND ("cites no work" AS ?why)
+  } UNION {
+    ?s a sch:Statement ; sch:citesSource ?w .
+    FILTER NOT EXISTS { ?w sch:declaredChecked true }
+    OPTIONAL { ?w rdfs:label ?title }
+    BIND (COALESCE(?title, STR(?w)) AS ?source)
+    BIND (IF(EXISTS { ?w sch:declaredChecked false }, "source declared unchecked", "source not declared checked") AS ?why)
+  }
+  OPTIONAL { ?s rdfs:label ?text }
+  BIND (COALESCE(?text, STR(?s)) AS ?statement)
+  BIND (?s AS ?statementNode)
+  BIND (?w AS ?sourceNode)
+} ORDER BY ?statement ?source ?statementNode ?sourceNode

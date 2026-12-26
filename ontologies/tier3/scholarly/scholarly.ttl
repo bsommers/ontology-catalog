@@ -1,0 +1,366 @@
+# Tier 3: scholarly. Works that can be cited, the reading lists that hold them, which work points to
+# which and on what basis, and which works a statement cites.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#> .
+
+<https://bsommers.github.io/ontology-catalog/tier3/scholarly> a owl:Ontology ;
+    rdfs:label "scholarly ontology"@en ;
+    skos:definition "Works that can be cited, their identifiers and author credits, the reading lists that hold them, the topics they are filed under, the links between them and the statements that cite them."@en ;
+    owl:imports <https://bsommers.github.io/ontology-catalog/tier2/information-asset> ;
+    ocat:tier "3" ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
+    owl:versionInfo "0.1.0" .
+
+### Classes
+
+sch:Work a owl:Class ;
+    rdfs:subClassOf cco:ont00000958 ;
+    rdfs:label "work"@en ;
+    skos:definition "An Information Content Entity that is a piece of writing or other content that can be cited, whatever files or copies carry it."@en ;
+    skos:scopeNote "A work is the content, not its PDF, its web address or a stored copy. A work whose files are held can also be typed ia:InformationAsset, which gives it files, a licence and a version."@en .
+
+sch:Note a owl:Class ;
+    rdfs:subClassOf sch:Work , cco:ont00000853 ;
+    rdfs:label "note"@en ;
+    skos:definition "A Work that someone wrote to summarise or connect other works."@en .
+
+sch:Statement a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "statement"@en ;
+    skos:definition "A Descriptive Information Content Entity that is one sentence or claim made in a work."@en .
+
+sch:WorkKind a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "work kind"@en ;
+    skos:definition "A Descriptive Information Content Entity that names a kind of work."@en ;
+    skos:scopeNote "A note is not a kind: it is the class sch:Note."@en .
+
+sch:paper a owl:NamedIndividual , sch:WorkKind ;
+    rdfs:label "paper"@en ;
+    skos:definition "A work published as a paper in a journal or the proceedings of a conference."@en .
+
+sch:preprint a owl:NamedIndividual , sch:WorkKind ;
+    rdfs:label "preprint"@en ;
+    skos:definition "A paper made public by its authors before or without review by a venue."@en .
+
+sch:technicalPaper a owl:NamedIndividual , sch:WorkKind ;
+    rdfs:label "technical paper"@en ;
+    skos:definition "A work that its source calls a technical paper and that is not stated to be a paper of a journal or conference."@en .
+
+sch:policyDocument a owl:NamedIndividual , sch:WorkKind ;
+    rdfs:label "policy document"@en ;
+    skos:definition "A work that states a law, a policy or official guidance."@en .
+
+sch:webArticle a owl:NamedIndividual , sch:WorkKind ;
+    rdfs:label "web article"@en ;
+    skos:definition "An article published on a web site."@en .
+
+sch:softwareRepository a owl:NamedIndividual , sch:WorkKind ;
+    rdfs:label "software repository"@en ;
+    skos:definition "A source code repository cited as a work."@en .
+
+sch:book a owl:NamedIndividual , sch:WorkKind ;
+    rdfs:label "book"@en ;
+    skos:definition "A work published as a book."@en .
+
+sch:ScholarlyIdentifier a owl:Class ;
+    rdfs:subClassOf cco:ont00000649 ;
+    rdfs:label "scholarly identifier"@en ;
+    skos:definition "A Non-Name Identifier that designates one work within an identifier scheme."@en .
+
+sch:IdentifierScheme a owl:Class ;
+    rdfs:subClassOf cco:ont00000398 ;
+    rdfs:label "identifier scheme"@en ;
+    skos:definition "A system that assigns identifiers to works and says how they are written."@en .
+
+sch:doi a owl:NamedIndividual , sch:IdentifierScheme ;
+    rdfs:label "DOI"@en ;
+    skos:definition "Digital Object Identifiers, written in lower case from the prefix 10. without any address."@en .
+
+sch:arxiv a owl:NamedIndividual , sch:IdentifierScheme ;
+    rdfs:label "arXiv"@en ;
+    skos:definition "The identifiers of the arXiv preprint server, written without a version."@en .
+
+sch:isbn a owl:NamedIndividual , sch:IdentifierScheme ;
+    rdfs:label "ISBN"@en ;
+    skos:definition "International Standard Book Numbers, written without hyphens or spaces."@en .
+
+sch:openreview a owl:NamedIndividual , sch:IdentifierScheme ;
+    rdfs:label "OpenReview"@en ;
+    skos:definition "The identifiers of submissions on OpenReview."@en .
+
+sch:iacrEprint a owl:NamedIndividual , sch:IdentifierScheme ;
+    rdfs:label "IACR ePrint"@en ;
+    skos:definition "The identifiers of the IACR Cryptology ePrint Archive, a year and a number."@en .
+
+sch:AuthorCredit a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "author credit"@en ;
+    skos:definition "A Descriptive Information Content Entity that records that a work names an author at a position, as written."@en ;
+    skos:scopeNote "A credit is not a person. Two credits with the same name may be of two people."@en .
+
+sch:ReadingList a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "reading list"@en ;
+    skos:definition "A Descriptive Information Content Entity that lists works put together for reading."@en .
+
+sch:Topic a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "topic"@en ;
+    skos:definition "A Descriptive Information Content Entity that names a subject under which works are filed."@en ;
+    skos:scopeNote "Data also types each topic skos:Concept and orders topics with skos:broader and skos:related."@en .
+
+sch:TopicAssignment a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "topic assignment"@en ;
+    skos:definition "A Descriptive Information Content Entity that records that a work was filed under a topic, and by what method."@en .
+
+sch:WorkLink a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "work link"@en ;
+    skos:definition "A Descriptive Information Content Entity that records that one work points to another, with the relation and its basis."@en .
+
+sch:LinkRelation a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( sch:cites sch:reportsOn sch:relatedTo ) ] ;
+    rdfs:label "link relation"@en ;
+    skos:definition "A Descriptive Information Content Entity that names the way one work points to another."@en .
+
+sch:cites a owl:NamedIndividual , sch:LinkRelation ;
+    rdfs:label "cites"@en ;
+    skos:definition "The first work names the second in its list of references."@en .
+
+sch:reportsOn a owl:NamedIndividual , sch:LinkRelation ;
+    rdfs:label "reports on"@en ;
+    skos:definition "The first work was written to report what the second says."@en .
+
+sch:relatedTo a owl:NamedIndividual , sch:LinkRelation ;
+    rdfs:label "related to"@en ;
+    skos:definition "The first work is said to have to do with the second, with no claim that it cites it."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( sch:cites sch:reportsOn sch:relatedTo ) .
+
+sch:LinkBasis a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( sch:referenceList sch:asserted sch:generated ) ] ;
+    rdfs:label "link basis"@en ;
+    skos:definition "A Descriptive Information Content Entity that names where the knowledge of a work link came from."@en .
+
+sch:referenceList a owl:NamedIndividual , sch:LinkBasis ;
+    rdfs:label "from a reference list"@en ;
+    skos:definition "The link was read from the reference list of the first work."@en .
+
+sch:asserted a owl:NamedIndividual , sch:LinkBasis ;
+    rdfs:label "asserted"@en ;
+    skos:definition "Someone stated the link."@en .
+
+sch:generated a owl:NamedIndividual , sch:LinkBasis ;
+    rdfs:label "generated"@en ;
+    skos:definition "A program made the link."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( sch:referenceList sch:asserted sch:generated ) .
+
+sch:ReadingRecord a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "reading record"@en ;
+    skos:definition "A Descriptive Information Content Entity that records one reader's status and priority for a work on a list."@en .
+
+sch:ReadingStatus a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( sch:toRead sch:reading sch:read sch:archived ) ] ;
+    rdfs:label "reading status"@en ;
+    skos:definition "A Descriptive Information Content Entity that names how far a reader has got with a work."@en .
+
+sch:toRead a owl:NamedIndividual , sch:ReadingStatus ;
+    rdfs:label "to read"@en ;
+    skos:definition "The reader means to read the work and has not begun."@en .
+
+sch:reading a owl:NamedIndividual , sch:ReadingStatus ;
+    rdfs:label "reading"@en ;
+    skos:definition "The reader has begun the work and not finished it."@en .
+
+sch:read a owl:NamedIndividual , sch:ReadingStatus ;
+    rdfs:label "has been read"@en ;
+    skos:definition "The reader has read the work."@en .
+
+sch:archived a owl:NamedIndividual , sch:ReadingStatus ;
+    rdfs:label "archived"@en ;
+    skos:definition "The reader has put the work aside and keeps the record."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( sch:toRead sch:reading sch:read sch:archived ) .
+
+### Object properties
+
+sch:listsWork a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001982 ;
+    rdfs:label "lists work"@en ;
+    skos:definition "x lists work y iff x is a reading list with an entry for the work y."@en ;
+    rdfs:domain sch:ReadingList ;
+    rdfs:range sch:Work .
+
+sch:hasIdentifier a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001879 ;
+    rdfs:label "has identifier"@en ;
+    skos:definition "x has identifier y iff the scholarly identifier y designates the work x."@en ;
+    rdfs:domain sch:Work ;
+    rdfs:range sch:ScholarlyIdentifier .
+
+sch:inScheme a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "in scheme"@en ;
+    skos:definition "x in scheme y iff the identifier x was assigned by the scheme y."@en ;
+    rdfs:domain sch:ScholarlyIdentifier ;
+    rdfs:range sch:IdentifierScheme .
+
+sch:hasKind a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has work kind"@en ;
+    skos:definition "x has work kind y iff y names the kind of the work x."@en ;
+    rdfs:domain sch:Work ;
+    rdfs:range sch:WorkKind .
+
+sch:creditFor a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "credit for"@en ;
+    skos:definition "x credit for y iff the author credit x records a name that the work y gives."@en ;
+    rdfs:domain sch:AuthorCredit ;
+    rdfs:range sch:Work .
+
+sch:creditedAgent a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "credited agent"@en ;
+    skos:definition "x credited agent y iff the name of the author credit x is the name of the person or organization y."@en ;
+    rdfs:domain sch:AuthorCredit ;
+    rdfs:range obo:BFO_0000040 .
+
+sch:linkFrom a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "link from"@en ;
+    skos:definition "x link from y iff y is the work that points, in the work link x."@en ;
+    rdfs:domain sch:WorkLink ;
+    rdfs:range sch:Work .
+
+sch:linkTo a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "link to"@en ;
+    skos:definition "x link to y iff y is the work pointed to, in the work link x."@en ;
+    rdfs:domain sch:WorkLink ;
+    rdfs:range sch:Work .
+
+sch:hasLinkRelation a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has link relation"@en ;
+    skos:definition "x has link relation y iff y names the way the first work of the link x points to the second."@en ;
+    rdfs:domain sch:WorkLink ;
+    rdfs:range sch:LinkRelation .
+
+sch:hasLinkBasis a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has link basis"@en ;
+    skos:definition "x has link basis y iff y names where the knowledge of the link x came from."@en ;
+    rdfs:domain sch:WorkLink ;
+    rdfs:range sch:LinkBasis .
+
+sch:assignedWork a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "assigned work"@en ;
+    skos:definition "x assigned work y iff the topic assignment x files the work y."@en ;
+    rdfs:domain sch:TopicAssignment ;
+    rdfs:range sch:Work .
+
+sch:assignedTopic a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "assigned topic"@en ;
+    skos:definition "x assigned topic y iff the topic assignment x files a work under the topic y."@en ;
+    rdfs:domain sch:TopicAssignment ;
+    rdfs:range sch:Topic .
+
+sch:recordOf a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "record of"@en ;
+    skos:definition "x record of y iff the reading record x is about reading the work y."@en ;
+    rdfs:domain sch:ReadingRecord ;
+    rdfs:range sch:Work .
+
+sch:onList a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "on list"@en ;
+    skos:definition "x on list y iff the reading record x belongs to the reading list y."@en ;
+    rdfs:domain sch:ReadingRecord ;
+    rdfs:range sch:ReadingList .
+
+sch:reader a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "reader"@en ;
+    skos:definition "x reader y iff y is the person or organization whose reading the record x is about."@en ;
+    rdfs:domain sch:ReadingRecord ;
+    rdfs:range obo:BFO_0000040 .
+
+sch:hasReadingStatus a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has reading status"@en ;
+    skos:definition "x has reading status y iff y names how far the reader of the record x has got."@en ;
+    rdfs:domain sch:ReadingRecord ;
+    rdfs:range sch:ReadingStatus .
+
+sch:citesSource a owl:ObjectProperty ;
+    rdfs:label "cites source"@en ;
+    skos:definition "x cites source y iff the statement x names the work y as where it comes from."@en ;
+    rdfs:domain sch:Statement ;
+    rdfs:range sch:Work .
+
+### Datatype properties
+
+sch:creditedName a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "credited name"@en ;
+    skos:definition "x credited name y iff the text y is the name as the work writes it."@en ;
+    rdfs:domain sch:AuthorCredit ;
+    rdfs:range xsd:string .
+
+sch:creditPosition a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "credit position"@en ;
+    skos:definition "x credit position y iff the credit x is the y-th author that the work names."@en ;
+    rdfs:domain sch:AuthorCredit ;
+    rdfs:range xsd:positiveInteger .
+
+sch:andOthers a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "and others"@en ;
+    skos:definition "x and others y iff y states whether the work writes that more authors follow the name of the credit x, as with et al."@en ;
+    rdfs:domain sch:AuthorCredit ;
+    rdfs:range xsd:boolean .
+
+sch:publicationDate a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "publication date"@en ;
+    skos:definition "x publication date y iff the work x was published at the time written y, as YYYY, YYYY-MM or YYYY-MM-DD."@en ;
+    rdfs:domain sch:Work .
+
+sch:webAddress a owl:DatatypeProperty ;
+    rdfs:label "web address"@en ;
+    skos:definition "x web address y iff the work x can be reached at the address y."@en ;
+    rdfs:domain sch:Work ;
+    rdfs:range xsd:anyURI .
+
+sch:assignmentMethod a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "assignment method"@en ;
+    skos:definition "x assignment method y iff the text y names how the topic assignment x was made: keyword or curator."@en ;
+    rdfs:domain sch:TopicAssignment ;
+    rdfs:range xsd:string .
+
+sch:priority a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "reading priority"@en ;
+    skos:definition "x reading priority y iff the reading record x gives its work the priority y: high, medium or low."@en ;
+    rdfs:domain sch:ReadingRecord ;
+    rdfs:range xsd:string .
+
+sch:declaredChecked a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "declared checked"@en ;
+    skos:definition "x declared checked y iff y states whether someone has declared that the work x was checked."@en ;
+    rdfs:domain sch:Work ;
+    rdfs:range xsd:boolean .

@@ -1,0 +1,350 @@
+# Rules for scholarly data. Each rule is a named shape, so a result says which rule was broken.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#> .
+@prefix schs: <https://bsommers.github.io/ontology-catalog/shapes/scholarly#> .
+
+### Works and identifiers
+
+schs:WorkShape a sh:NodeShape ;
+    sh:targetClass sch:Work ;
+    sh:property schs:WorkLabel , schs:PublicationDateForm .
+
+schs:WorkLabel a sh:PropertyShape ;
+    sh:path <http://www.w3.org/2000/01/rdf-schema#label> ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:message "A work has exactly one title (rdfs:label)." .
+
+schs:PublicationDateForm a sh:PropertyShape ;
+    sh:path sch:publicationDate ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$" ;
+    sh:message "A work has at most one publication date, a plain string written YYYY, YYYY-MM or YYYY-MM-DD. The rule checks the written form only, not that the day is in the calendar." .
+
+schs:WorkKindOne a sh:NodeShape ;
+    sh:targetClass sch:Work ;
+    sh:sparql [
+        sh:message "A work that is not a note has exactly one kind (sch:hasKind), and a note at most one." ;
+        sh:select """
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+            SELECT DISTINCT $this WHERE {
+                {
+                    FILTER NOT EXISTS { $this a sch:Note }
+                    FILTER NOT EXISTS { $this sch:hasKind ?any }
+                } UNION {
+                    $this sch:hasKind ?one , ?other .
+                    FILTER (?one != ?other)
+                }
+            }
+        """ ] .
+
+schs:IdentifierShape a sh:NodeShape ;
+    sh:targetClass sch:ScholarlyIdentifier ;
+    sh:property schs:IdentifierSchemeOne , schs:IdentifierTextOne .
+
+schs:IdentifierSchemeOne a sh:PropertyShape ;
+    sh:path sch:inScheme ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class sch:IdentifierScheme ;
+    sh:message "An identifier is in exactly one scheme (sch:inScheme)." .
+
+schs:IdentifierTextOne a sh:PropertyShape ;
+    sh:path ia:identifierText ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:message "An identifier has exactly one text (ia:identifierText)." .
+
+schs:IdentifierForm a sh:NodeShape ;
+    sh:targetClass sch:ScholarlyIdentifier ;
+    sh:sparql [
+        sh:message "The text of an identifier has the form of its scheme. An arXiv identifier carries no version, a DOI is in lower case and an ISBN has no hyphens or spaces." ;
+        sh:select """
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+            SELECT DISTINCT $this WHERE {
+                $this sch:inScheme ?scheme ; ia:identifierText ?text .
+                FILTER ((?scheme = sch:doi && !REGEX(STR(?text), "^10[.][0-9]{4,9}/[^ A-Z]+$")) ||
+                        (?scheme = sch:arxiv && !REGEX(STR(?text), "^([0-9]{4}[.][0-9]{4,5}|[a-z-]+([.][A-Z]{2})?/[0-9]{7})$")) ||
+                        (?scheme = sch:isbn && !REGEX(STR(?text), "^([0-9]{9}[0-9X]|[0-9]{13})$")) ||
+                        (?scheme = sch:openreview && !REGEX(STR(?text), "^[A-Za-z0-9_-]{6,20}$")) ||
+                        (?scheme = sch:iacrEprint && !REGEX(STR(?text), "^[0-9]{4}/[0-9]{1,5}$")))
+            }
+        """ ] .
+
+schs:IdentifierUnique a sh:NodeShape ;
+    sh:targetClass sch:Work ;
+    sh:sparql [
+        sh:message "One scheme and text designate one work." ;
+        sh:select """
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+            SELECT DISTINCT $this WHERE {
+                $this sch:hasIdentifier ?mine .
+                ?mine sch:inScheme ?scheme ; ia:identifierText ?text .
+                ?theirs ia:identifierText ?text ; sch:inScheme ?scheme .
+                ?other sch:hasIdentifier ?theirs .
+                FILTER (?other != $this)
+            }
+        """ ] .
+
+### Credits
+
+schs:CreditShape a sh:NodeShape ;
+    sh:targetClass sch:AuthorCredit ;
+    sh:property schs:CreditWork , schs:CreditName , schs:CreditPosition .
+
+schs:CreditWork a sh:PropertyShape ;
+    sh:path sch:creditFor ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class sch:Work ;
+    sh:message "An author credit is for exactly one work (sch:creditFor)." .
+
+schs:CreditName a sh:PropertyShape ;
+    sh:path sch:creditedName ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:pattern "[^ ]" ;
+    sh:message "An author credit has exactly one name that is not blank." .
+
+schs:CreditPosition a sh:PropertyShape ;
+    sh:path sch:creditPosition ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:or ( [ sh:datatype xsd:integer ] [ sh:datatype xsd:nonNegativeInteger ] [ sh:datatype xsd:positiveInteger ] ) ;
+    sh:minInclusive 1 ;
+    sh:message "An author credit has exactly one position, a whole number from 1." .
+
+schs:CreditPositionUnique a sh:NodeShape ;
+    sh:targetClass sch:AuthorCredit ;
+    sh:sparql [
+        sh:message "No two credits of one work have the same position." ;
+        sh:select """
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+            SELECT DISTINCT $this WHERE {
+                $this sch:creditFor ?work ; sch:creditPosition ?position .
+                ?other sch:creditFor ?work ; sch:creditPosition ?position .
+                FILTER (?other != $this)
+            }
+        """ ] .
+
+### Links, topics and reading
+
+schs:LinkShape a sh:NodeShape ;
+    sh:targetClass sch:WorkLink ;
+    sh:property schs:LinkSource , schs:LinkTarget , schs:LinkRelationOne , schs:LinkBasisOne .
+
+schs:LinkSource a sh:PropertyShape ;
+    sh:path sch:linkFrom ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class sch:Work ;
+    sh:message "A link has exactly one source (sch:linkFrom), typed as a work." .
+
+schs:LinkTarget a sh:PropertyShape ;
+    sh:path sch:linkTo ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class sch:Work ;
+    sh:message "A link has exactly one target (sch:linkTo), typed as a work." .
+
+schs:LinkRelationOne a sh:PropertyShape ;
+    sh:path sch:hasLinkRelation ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:in ( sch:cites sch:reportsOn sch:relatedTo ) ;
+    sh:message "A link has exactly one relation: cites, reports on or related to." .
+
+schs:LinkBasisOne a sh:PropertyShape ;
+    sh:path sch:hasLinkBasis ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:in ( sch:referenceList sch:asserted sch:generated ) ;
+    sh:message "A link has exactly one basis: reference list, asserted or generated." .
+
+schs:CitationBasis a sh:NodeShape ;
+    sh:targetClass sch:WorkLink ;
+    sh:sparql [
+        sh:message "Only a link read from a reference list says that a work cites another." ;
+        sh:select """
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+            SELECT DISTINCT $this WHERE {
+                $this sch:hasLinkRelation sch:cites ; sch:hasLinkBasis ?basis .
+                FILTER (?basis != sch:referenceList)
+            }
+        """ ] .
+
+schs:AssignmentShape a sh:NodeShape ;
+    sh:targetClass sch:TopicAssignment ;
+    sh:property schs:AssignmentWork , schs:AssignmentTopic , schs:AssignmentMethod .
+
+schs:AssignmentWork a sh:PropertyShape ;
+    sh:path sch:assignedWork ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class sch:Work ;
+    sh:message "A topic assignment files exactly one work (sch:assignedWork)." .
+
+schs:AssignmentTopic a sh:PropertyShape ;
+    sh:path sch:assignedTopic ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class sch:Topic ;
+    sh:message "A topic assignment names exactly one topic (sch:assignedTopic) that the data declares." .
+
+schs:AssignmentMethod a sh:PropertyShape ;
+    sh:path sch:assignmentMethod ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:in ( "keyword" "curator" ) ;
+    sh:message "A topic assignment has exactly one method: keyword or curator." .
+
+schs:ReadingRecordShape a sh:NodeShape ;
+    sh:targetClass sch:ReadingRecord ;
+    sh:property schs:RecordWork , schs:RecordList , schs:RecordStatus , schs:RecordPriority .
+
+schs:RecordWork a sh:PropertyShape ;
+    sh:path sch:recordOf ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class sch:Work ;
+    sh:message "A reading record is of exactly one work (sch:recordOf)." .
+
+schs:RecordList a sh:PropertyShape ;
+    sh:path sch:onList ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class sch:ReadingList ;
+    sh:message "A reading record is on exactly one reading list (sch:onList)." .
+
+schs:RecordStatus a sh:PropertyShape ;
+    sh:path sch:hasReadingStatus ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:in ( sch:toRead sch:reading sch:read sch:archived ) ;
+    sh:message "A reading record has exactly one reading status." .
+
+schs:RecordPriority a sh:PropertyShape ;
+    sh:path sch:priority ;
+    sh:maxCount 1 ;
+    sh:in ( "high" "medium" "low" ) ;
+    sh:message "A reading record has at most one priority: high, medium or low." .
+
+### Warnings
+
+schs:NoIdentifier a sh:NodeShape ;
+    sh:severity sh:Warning ;
+    sh:targetClass sch:Work ;
+    sh:sparql [
+        sh:message "A work that is not a note has an identifier." ;
+        sh:select """
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+            SELECT DISTINCT $this WHERE {
+                FILTER NOT EXISTS { $this a sch:Note }
+                FILTER NOT EXISTS { $this sch:hasIdentifier ?any }
+            }
+        """ ] .
+
+schs:NoCredit a sh:NodeShape ;
+    sh:severity sh:Warning ;
+    sh:targetClass sch:Work ;
+    sh:sparql [
+        sh:message "A work names at least one author." ;
+        sh:select """
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+            SELECT DISTINCT $this WHERE {
+                FILTER NOT EXISTS { ?credit sch:creditFor $this }
+            }
+        """ ] .
+
+schs:WeakCredit a sh:NodeShape ;
+    sh:severity sh:Warning ;
+    sh:targetClass sch:AuthorCredit ;
+    sh:sparql [
+        sh:message "A name of one word, or one followed by others not named, does not say who the authors are." ;
+        sh:select """
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+            SELECT DISTINCT $this WHERE {
+                {
+                    $this sch:andOthers true .
+                } UNION {
+                    $this sch:creditedName ?name .
+                    FILTER (REGEX(STR(?name), "[^ ]") && !REGEX(STR(?name), "[^ ] +[^ ]"))
+                }
+            }
+        """ ] .
+
+schs:DateMatchesArxiv a sh:NodeShape ;
+    sh:severity sh:Warning ;
+    sh:targetClass sch:Work ;
+    sh:sparql [
+        sh:message "The month of publication differs from the month in the arXiv identifier." ;
+        sh:select """
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+            SELECT DISTINCT $this WHERE {
+                $this sch:publicationDate ?date ; sch:hasIdentifier ?id .
+                ?id sch:inScheme sch:arxiv ; ia:identifierText ?text .
+                FILTER (REGEX(STR(?date), "^[0-9]{4}-[0-9]{2}") && REGEX(STR(?text), "^[0-9]{4}[.]"))
+                FILTER (CONCAT(SUBSTR(STR(?date), 3, 2), SUBSTR(STR(?date), 6, 2)) != SUBSTR(STR(?text), 1, 4))
+            }
+        """ ] .
+
+schs:LaterTarget a sh:NodeShape ;
+    sh:severity sh:Warning ;
+    sh:targetClass sch:WorkLink ;
+    sh:sparql [
+        sh:message "A citation or an asserted link between two works that are not notes points to a later work." ;
+        sh:select """
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+            SELECT DISTINCT $this WHERE {
+                $this sch:linkFrom ?from ; sch:linkTo ?to .
+                FILTER (EXISTS { $this sch:hasLinkRelation sch:cites } || EXISTS { $this sch:hasLinkBasis sch:asserted })
+                FILTER NOT EXISTS { ?from a sch:Note }
+                FILTER NOT EXISTS { ?to a sch:Note }
+                ?from sch:publicationDate ?earlier .
+                ?to sch:publicationDate ?later .
+                FILTER (REGEX(STR(?earlier), "^[0-9]{4}") && REGEX(STR(?later), "^[0-9]{4}"))
+                FILTER (SUBSTR(STR(?later), 1, 4) > SUBSTR(STR(?earlier), 1, 4) ||
+                        (STRLEN(STR(?earlier)) >= 7 && STRLEN(STR(?later)) >= 7 &&
+                         SUBSTR(STR(?later), 1, 7) > SUBSTR(STR(?earlier), 1, 7)))
+            }
+        """ ] .
+
+schs:UncitedStatement a sh:NodeShape ;
+    sh:severity sh:Warning ;
+    sh:targetClass sch:Statement ;
+    sh:sparql [
+        sh:message "A statement cites a work." ;
+        sh:select """
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+            SELECT DISTINCT $this WHERE {
+                FILTER NOT EXISTS { $this sch:citesSource ?any }
+            }
+        """ ] .
+
+schs:UncheckedSource a sh:NodeShape ;
+    sh:severity sh:Warning ;
+    sh:targetClass sch:Work ;
+    sh:sparql [
+        sh:message "A statement cites this work, which is declared not checked." ;
+        sh:select """
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+            SELECT DISTINCT $this WHERE {
+                $this sch:declaredChecked false .
+                ?statement sch:citesSource $this .
+            }
+        """ ] .

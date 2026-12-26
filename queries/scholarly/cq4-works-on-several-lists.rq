@@ -1,0 +1,20 @@
+# 4. Which works are on more than one reading list, and what status and priority does each list give?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sch: <https://bsommers.github.io/ontology-catalog/tier3/scholarly#>
+SELECT DISTINCT ?work ?list ?status ?priority ?workNode ?listNode WHERE {
+  ?l a sch:ReadingList ; sch:listsWork ?w .
+  FILTER EXISTS { ?other sch:listsWork ?w . FILTER (?other != ?l) }
+  OPTIONAL {
+    ?record a sch:ReadingRecord ; sch:recordOf ?w ; sch:onList ?l ; sch:hasReadingStatus ?s .
+    OPTIONAL { ?record sch:priority ?priority }
+  }
+  OPTIONAL { ?w rdfs:label ?title }
+  OPTIONAL { ?l rdfs:label ?listName }
+  BIND (COALESCE(?title, STR(?w)) AS ?work)
+  BIND (COALESCE(?listName, STR(?l)) AS ?list)
+  BIND (STRAFTER(STR(?s), "#") AS ?status)
+  BIND (?w AS ?workNode)
+  BIND (?l AS ?listNode)
+} ORDER BY ?work ?list ?status ?priority ?workNode ?listNode
