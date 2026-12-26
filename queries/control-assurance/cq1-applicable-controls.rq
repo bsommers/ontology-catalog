@@ -1,6 +1,6 @@
 # 1. For one system, which controls apply under its chosen baseline and overlays, and what selected
 # each? Change the label in VALUES to ask about another system. A control has one row for each
-# baseline or overlay that selects it.
+# baseline or overlay that selects it. One with no label is shown by its IRI.
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX cco: <https://www.commoncoreontologies.org/>
 PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
@@ -20,6 +20,7 @@ SELECT DISTINCT ?controlId ?title ?selectedBy ?how ?priority WHERE {
     OPTIONAL { ?rule ca:priority ?priority }
   }
   ?control ca:controlId ?controlId .
-  ?source rdfs:label ?selectedBy .
+  OPTIONAL { ?source rdfs:label ?sourceLabel }
+  BIND (COALESCE(?sourceLabel, STR(?source)) AS ?selectedBy)
   OPTIONAL { ?control rdfs:label ?title }
 } ORDER BY ?controlId ?how ?selectedBy

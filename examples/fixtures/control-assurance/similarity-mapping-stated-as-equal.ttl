@@ -13,4 +13,4 @@ ex:ac-2 a ca:Control ; ca:controlId "AC-2" .
 ex:ann a cco:ont00001262 ; rdfs:label "Ann" .
 ex:bo a cco:ont00001262 ; rdfs:label "Bo" .
 ex:m a ca:RequirementMapping ; ca:mapsFrom ex:ac-2 ; ca:mapsTo ex:ac-2 ; ca:hasPredicate ca:equal ; ca:method "SIMILARITY" ; ca:firstReview ex:one .
-ex:one a ca:MappingReview ; cco:ont00001833 ex:ann ; ca:rationale "read both texts" .
+ex:one a ca:MappingReview ; cco:ont00001833 ex:ann ; ca:rationale "read both texts" ; ca:hasDecision ca:accept .

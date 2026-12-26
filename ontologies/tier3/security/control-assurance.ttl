@@ -42,9 +42,10 @@ ca:ControlFamily a owl:Class ;
     skos:definition "A Criterion Set holding the controls of a catalog that share one family code."@en .
 
 ca:ControlCatalog a owl:Class ;
-    rdfs:subClassOf assess:CriterionSet ;
+    rdfs:subClassOf cco:ont00000965 ;
     rdfs:label "control catalog"@en ;
-    skos:definition "A Criterion Set that is one published release of a list of controls."@en .
+    skos:definition "A Prescriptive Information Content Entity that is one published release of a list of controls."@en ;
+    skos:scopeNote "Not a criterion set: its direct parts are families, not criteria."@en .
 
 ca:Baseline a owl:Class ;
     rdfs:subClassOf assess:CriterionSet ;
@@ -52,9 +53,9 @@ ca:Baseline a owl:Class ;
     skos:definition "A Criterion Set that is a published starting set of controls for one level of impact or for privacy."@en .
 
 ca:Overlay a owl:Class ;
-    rdfs:subClassOf assess:CriterionSet ;
+    rdfs:subClassOf cco:ont00000965 ;
     rdfs:label "overlay"@en ;
-    skos:definition "A Criterion Set of tailoring rules for one use, applied on top of a baseline."@en ;
+    skos:definition "A Prescriptive Information Content Entity of tailoring rules for one use, applied on top of a baseline."@en ;
     skos:scopeNote "Its rules name the controls it brings in or tailors. An overlay adds and tailors; it removes no control."@en .
 
 ### Tailoring
@@ -169,6 +170,24 @@ ca:MappingReview a owl:Class ;
     rdfs:label "mapping review"@en ;
     skos:definition "An Act of Assessment in which a person examines a requirement mapping to accept or reject it."@en .
 
+ca:ReviewDecision a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( ca:accept ca:reject ) ] ;
+    rdfs:label "review decision"@en ;
+    skos:definition "A Descriptive Information Content Entity that names what a reviewer decided about a requirement mapping."@en .
+
+ca:accept a owl:NamedIndividual , ca:ReviewDecision ;
+    rdfs:label "accept"@en ;
+    skos:definition "The reviewer accepts the mapping as it is stated."@en .
+
+ca:reject a owl:NamedIndividual , ca:ReviewDecision ;
+    rdfs:label "reject"@en ;
+    skos:definition "The reviewer does not accept the mapping as it is stated."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( ca:accept ca:reject ) .
+
 ### Object properties
 
 ca:enhances a owl:ObjectProperty , owl:FunctionalProperty ;
@@ -275,6 +294,12 @@ ca:hasPredicate a owl:ObjectProperty , owl:FunctionalProperty ;
     skos:definition "x has predicate y iff y names the relation that the requirement mapping x states."@en ;
     rdfs:domain ca:RequirementMapping ;
     rdfs:range ca:MappingPredicate .
+
+ca:hasDecision a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has decision"@en ;
+    skos:definition "x has decision y iff y names what the reviewer decided in the mapping review x."@en ;
+    rdfs:domain ca:MappingReview ;
+    rdfs:range ca:ReviewDecision .
 
 ca:authoredBy a owl:ObjectProperty ;
     rdfs:label "authored by"@en ;

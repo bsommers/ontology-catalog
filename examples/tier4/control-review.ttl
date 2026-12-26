@@ -210,16 +210,19 @@ ex:map-logon a ca:RequirementMapping ; rdfs:label "house rule on logon limits" ;
     ca:requiresDualReview true ; ca:authoredBy ex:author-c ;
     ca:firstReview ex:map-logon-first ; ca:secondReview ex:map-logon-second .
 ex:map-logon-first a ca:MappingReview ; cco:ont00001833 ex:reviewer-a ;
-    ca:rationale "Both ask for a limit on failed logons and a lock." .
+    ca:rationale "Both ask for a limit on failed logons and a lock." ; ca:hasDecision ca:accept .
 ex:map-logon-second a ca:MappingReview ; cco:ont00001833 ex:reviewer-b ;
-    ca:rationale "Read both again and found the same." .
+    ca:rationale "Read both again and found the same." ; ca:hasDecision ca:accept .
 
 ex:map-idle a ca:RequirementMapping ; rdfs:label "house rule on idle sessions" ;
     ca:mapsFrom ex:hr-2 ; ca:mapsTo ex:ac-12 ; ca:hasPredicate ca:intersectsWith ;
     ca:requiresDualReview false ; ca:authoredBy ex:author-c ; ca:firstReview ex:map-idle-first .
 ex:map-idle-first a ca:MappingReview ; cco:ont00001833 ex:reviewer-a ;
-    ca:rationale "They share ending idle sessions; only the house rule asks for a record." .
+    ca:rationale "They share ending idle sessions; only the house rule asks for a record." ; ca:hasDecision ca:accept .
 
 ex:map-record a ca:RequirementMapping ; rdfs:label "house rule on records" ;
     ca:mapsFrom ex:hr-2 ; ca:mapsTo ex:au-2 ; ca:hasPredicate ca:relatedOnly ;
-    ca:method "SIMILARITY" ; ca:authoredBy ex:author-c .
+    ca:method "SIMILARITY" ; ca:authoredBy ex:author-c ; ca:firstReview ex:map-record-first .
+ex:map-record-first a ca:MappingReview ; cco:ont00001833 ex:reviewer-b ;
+    ca:rationale "The likeness is in the wording; the two ask for records of different things." ;
+    ca:hasDecision ca:reject .

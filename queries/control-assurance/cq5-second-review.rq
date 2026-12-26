@@ -1,6 +1,7 @@
 # 5. Which accepted mappings that need two reviews lack a second reviewer who is neither the first
 # reviewer nor the author? Every accepted mapping that needs two reviews is listed with what was
-# found. Any answer but "independent" lacks one; data that passes the rules has none.
+# found. Any answer but "independent" lacks two accepting reviews by two such people; data that
+# passes the rules has none.
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX cco: <https://www.commoncoreontologies.org/>
 PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
@@ -12,11 +13,17 @@ SELECT DISTINCT ?name ?from ?to ?first ?second ?answer WHERE {
   FILTER (?predicate != ca:relatedOnly)
   ?mapping ca:mapsFrom/ca:controlId ?from ; ca:mapsTo/ca:controlId ?to .
   OPTIONAL { ?mapping rdfs:label ?name }
-  OPTIONAL { ?mapping ca:firstReview/cco:ont00001833 ?one . OPTIONAL { ?one rdfs:label ?first } }
-  OPTIONAL { ?mapping ca:secondReview/cco:ont00001833 ?two . OPTIONAL { ?two rdfs:label ?second } }
+  OPTIONAL { ?mapping ca:firstReview ?r1 . ?r1 cco:ont00001833 ?one . OPTIONAL { ?one rdfs:label ?first } }
+  OPTIONAL { ?mapping ca:secondReview ?r2 . ?r2 cco:ont00001833 ?two . OPTIONAL { ?two rdfs:label ?second } }
   BIND (IF(!BOUND(?one), "no first review",
+        IF(!EXISTS { ?one a cco:ont00001262 }, "first reviewer is not a person",
         IF(!BOUND(?two), "no second review",
+        IF(!EXISTS { ?two a cco:ont00001262 }, "second reviewer is not a person",
         IF(sameTerm(?one, ?two), "second reviewer is the first",
-        IF(EXISTS { ?mapping ca:authoredBy ?two }, "second reviewer is the author", "independent"))))
-        AS ?answer)
+        IF(EXISTS { ?mapping ca:authoredBy ?two }, "second reviewer is the author",
+        IF(EXISTS { ?r1 ca:hasDecision ca:reject }, "first review rejects",
+        IF(!EXISTS { ?r1 ca:hasDecision ca:accept }, "first review has no decision",
+        IF(EXISTS { ?r2 ca:hasDecision ca:reject }, "second review rejects",
+        IF(!EXISTS { ?r2 ca:hasDecision ca:accept }, "second review has no decision",
+        "independent")))))))))) AS ?answer)
 } ORDER BY ?from ?to ?first ?second

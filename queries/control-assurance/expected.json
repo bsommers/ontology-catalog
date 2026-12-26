@@ -114,21 +114,27 @@
  ],
  "cq4-verdict-history": [
   [
+   "excerpt of NIST SP 800-53 Rev. 5",
    null,
    "inconclusive",
    "reviewer B",
+   "walk through",
    "undated"
   ],
   [
+   "excerpt of NIST SP 800-53 Rev. 5",
    "2026-09-01T10:00:00+00:00",
    "not met",
    "example checker",
+   "September checker run",
    "earlier"
   ],
   [
+   "excerpt of NIST SP 800-53 Rev. 5",
    "2026-11-10T16:00:00+00:00",
    "met",
    "reviewer A",
+   "November review",
    "latest"
   ]
  ],

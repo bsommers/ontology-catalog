@@ -11,4 +11,4 @@
 ex:ac a ca:ControlFamily ; ca:familyCode "AC" ; ia:hasPart ex:ac-2 .
 ex:ac-2 a ca:Control ; ca:controlId "AC-2" .
 ex:ac ia:hasPart ex:other .
-ex:other a ca:ControlEnhancement ; ca:controlId "AC-3(1)" ; ca:enhances ex:ac-2 .
+ex:other a ca:ControlEnhancement ; ca:controlId "AC-6(1)" ; ca:enhances ex:ac-2 .

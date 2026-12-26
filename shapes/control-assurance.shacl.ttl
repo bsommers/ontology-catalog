@@ -159,6 +159,20 @@ cas:AssignmentValue a sh:PropertyShape ;
     sh:minLength 1 ;
     sh:message "A parameter assignment has exactly one value that is not empty (ca:parameterValue)." .
 
+cas:OneAssignmentPerSlot a sh:NodeShape ;
+    sh:targetClass ca:TailoringRule ;
+    sh:sparql [
+        sh:message "A tailoring rule has at most one assignment for each slot." ;
+        sh:select """
+            PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+            SELECT DISTINCT $this WHERE {
+                $this ca:assigns ?one , ?other .
+                ?one ca:fillsSlot ?slot .
+                ?other ca:fillsSlot ?slot .
+                FILTER (?one != ?other)
+            }
+        """ ] .
+
 cas:SlotOfTailoredControl a sh:NodeShape ;
     sh:targetClass ca:ParameterAssignment ;
     sh:sparql [
@@ -323,6 +337,18 @@ cas:GapHasRemediation a sh:NodeShape ;
             }
         """ ] .
 
+### Who may judge
+
+cas:HumanRequirementShape a sh:NodeShape ;
+    sh:targetClass ca:HumanAssessmentRequirement ;
+    sh:property cas:RequirementRestricts .
+
+cas:RequirementRestricts a sh:PropertyShape ;
+    sh:path ca:restrictsControl ;
+    sh:minCount 1 ;
+    sh:class ca:Control ;
+    sh:message "A human assessment requirement restricts at least one control (ca:restrictsControl), and only things typed ca:Control." .
+
 ### Remediation
 
 cas:RemediationShape a sh:NodeShape ;
@@ -354,7 +380,35 @@ cas:RemediationTargetDate a sh:PropertyShape ;
 
 cas:MappingShape a sh:NodeShape ;
     sh:targetClass ca:RequirementMapping ;
-    sh:property cas:MappingFrom , cas:MappingTo , cas:MappingPredicateOne .
+    sh:property cas:MappingFrom , cas:MappingTo , cas:MappingPredicateOne , cas:OneFirstReview , cas:OneSecondReview .
+
+cas:OneFirstReview a sh:PropertyShape ;
+    sh:path ca:firstReview ;
+    sh:maxCount 1 ;
+    sh:message "A requirement mapping has at most one first review (ca:firstReview)." .
+
+cas:OneSecondReview a sh:PropertyShape ;
+    sh:path ca:secondReview ;
+    sh:maxCount 1 ;
+    sh:message "A requirement mapping has at most one second review (ca:secondReview)." .
+
+cas:MappingReviewShape a sh:NodeShape ;
+    sh:targetClass ca:MappingReview ;
+    sh:targetObjectsOf ca:firstReview , ca:secondReview ;
+    sh:property cas:ReviewReason , cas:ReviewDecisionOne .
+
+cas:ReviewReason a sh:PropertyShape ;
+    sh:path ca:rationale ;
+    sh:minCount 1 ;
+    sh:minLength 1 ;
+    sh:message "A mapping review gives a reason that is not empty (ca:rationale)." .
+
+cas:ReviewDecisionOne a sh:PropertyShape ;
+    sh:path ca:hasDecision ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:in ( ca:accept ca:reject ) ;
+    sh:message "A mapping review has exactly one decision: accept or reject (ca:hasDecision)." .
 
 cas:MappingFrom a sh:PropertyShape ;
     sh:path ca:mapsFrom ;
@@ -378,7 +432,7 @@ cas:MappingPredicateOne a sh:PropertyShape ;
 cas:AcceptedMappingReviewed a sh:NodeShape ;
     sh:targetClass ca:RequirementMapping ;
     sh:sparql [
-        sh:message "An accepted mapping has at least one review by a person, with a reason." ;
+        sh:message "An accepted mapping has at least one accepting review by a person, with a reason." ;
         sh:select """
             PREFIX cco: <https://www.commoncoreontologies.org/>
             PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
@@ -389,7 +443,7 @@ cas:AcceptedMappingReviewed a sh:NodeShape ;
                 $this ca:hasPredicate ?predicate .
                 FILTER (?predicate != ca:relatedOnly)
                 FILTER NOT EXISTS { $this ca:firstReview|ca:secondReview ?review .
-                ?review cco:ont00001833 ?person ; ca:rationale ?reason .
+                ?review cco:ont00001833 ?person ; ca:rationale ?reason ; ca:hasDecision ca:accept .
                 ?person a cco:ont00001262 .
                 FILTER (STRLEN(STR(?reason)) > 0) }
             }
@@ -398,7 +452,7 @@ cas:AcceptedMappingReviewed a sh:NodeShape ;
 cas:SecondReviewer a sh:NodeShape ;
     sh:targetClass ca:RequirementMapping ;
     sh:sparql [
-        sh:message "An accepted mapping that needs dual review has a second reviewer who is neither the first reviewer nor the author." ;
+        sh:message "An accepted mapping that needs dual review is accepted by a first reviewer and by a second who is neither the first reviewer nor the author." ;
         sh:select """
             PREFIX cco: <https://www.commoncoreontologies.org/>
             PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
@@ -408,8 +462,10 @@ cas:SecondReviewer a sh:NodeShape ;
             SELECT DISTINCT $this WHERE {
                 $this ca:requiresDualReview true ; ca:hasPredicate ?predicate .
                 FILTER (?predicate != ca:relatedOnly)
-                FILTER (NOT EXISTS { $this ca:firstReview/cco:ont00001833 ?one . ?one a cco:ont00001262 }
-                || NOT EXISTS { $this ca:secondReview/cco:ont00001833 ?two . ?two a cco:ont00001262 .
+                FILTER (NOT EXISTS { $this ca:firstReview ?first . ?first cco:ont00001833 ?one ; ca:hasDecision ca:accept .
+                ?one a cco:ont00001262 }
+                || NOT EXISTS { $this ca:secondReview ?second . ?second cco:ont00001833 ?two ; ca:hasDecision ca:accept .
+                ?two a cco:ont00001262 .
                 FILTER NOT EXISTS { $this ca:firstReview/cco:ont00001833 ?two }
                 FILTER NOT EXISTS { $this ca:authoredBy ?two } })
             }

@@ -1,6 +1,7 @@
 # 3. Which "met" verdicts on controls that need a person came from something other than a person?
 # Every met verdict on such a control is listed, with who or what gave it. The rows that answer the
-# question say "not a person"; data that passes the rules has none.
+# question say "not a person"; data that passes the rules has none. A subject with no label is shown
+# by its IRI.
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX cco: <https://www.commoncoreontologies.org/>
 PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
@@ -12,7 +13,8 @@ SELECT DISTINCT ?controlId ?subject ?assessedBy ?answer WHERE {
   ?verdict a assess:Verdict ; assess:againstCriterion ?control ; assess:hasValue assess:met ;
       assess:hasSubject ?s .
   ?control ca:controlId ?controlId .
-  ?s rdfs:label ?subject .
+  OPTIONAL { ?s rdfs:label ?subjectLabel }
+  BIND (COALESCE(?subjectLabel, STR(?s)) AS ?subject)
   OPTIONAL {
     ?assessment cco:ont00001986 ?verdict .
     OPTIONAL { ?assessment cco:ont00001833/rdfs:label ?person }

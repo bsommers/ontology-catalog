@@ -80,9 +80,12 @@ See [code-weakness.md](code-weakness.md).
   changes another, and a remediation item is not a suppression.
 - **Which controls need a person is data.** A `ca:HumanAssessmentRequirement` names them, so each
   organization names its own.
-- **A baseline and an overlay are both criterion sets.** A baseline's parts are controls. An overlay's
-  parts are tailoring rules that name controls, which stretches "criteria applied together". A query
-  for what applies reads both.
+- **A criterion set is a set whose parts are criteria.** A family and a baseline are criterion sets,
+  because their parts are controls. An overlay's parts are tailoring rules and a catalog's direct
+  parts are families, so both are plain prescriptive information. A query for what applies reads
+  baselines and overlays.
+- **A review states its decision.** `accept` and `reject` are a closed set. Only an accepting review
+  counts toward an accepted mapping.
 - **Queries for forbidden data list every case.** Questions 3 and 5 ask for data the rules refuse, so
   their queries list each case with a verdict on it and can run before or without validation.
 
