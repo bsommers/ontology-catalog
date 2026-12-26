@@ -1,0 +1,45 @@
+; Rules of the control assurance module that are about how things relate, written by hand.
+; Each axiom has the name of the SHACL rule it restates. The terms come from declarations.logic.
+(import "declarations.logic")
+
+; Text in shapes and data is a property in OntoLogic. The generator declares object properties only.
+(def-property ca:requiresDualReview ca:RequirementMapping Boolean)
+
+; A verdict on a control is the output of an assessment.
+(def-axiom "VerdictFromAssessment"
+  (forall (v c)
+    (implies (and (assess:Verdict v) (assess:againstCriterion v c) (ca:Control c))
+      (exists (a) (and (assess:Assessment a) (cco:ont00001986 a v))))))
+
+; A control that needs a person is judged met only by an act of a person, and by no software.
+(def-axiom "HumanOnly"
+  (forall (v c r)
+    (implies (and (assess:Verdict v) (assess:againstCriterion v c) (assess:hasValue v assess:met)
+                  (ca:HumanAssessmentRequirement r) (ca:restrictsControl r c))
+      (and (exists (a p) (and (assess:ActOfAssessment a) (cco:ont00001986 a v)
+                              (cco:ont00001833 a p) (cco:ont00001262 p)))
+           (not (exists (s) (and (sd:SoftwareExecution s) (cco:ont00001986 s v))))))))
+
+; An accepted mapping (any relation but related only) is accepted by a person in some review.
+; The SHACL rule also asks for a reason that is not empty. That is not stated here.
+(def-axiom "AcceptedMappingReviewed"
+  (forall (m k)
+    (implies (and (ca:RequirementMapping m) (ca:hasPredicate m k) (not (= k ca:relatedOnly)))
+      (exists (r p)
+        (and (or (ca:firstReview m r) (ca:secondReview m r))
+             (cco:ont00001833 r p) (cco:ont00001262 p) (ca:hasDecision r ca:accept))))))
+
+; With dual review, a person accepts first, and a second person who is not the first reviewer or
+; the author accepts too.
+(def-axiom "SecondReviewer"
+  (forall (m k)
+    (implies (and (ca:RequirementMapping m) (ca:requiresDualReview m)
+                  (ca:hasPredicate m k) (not (= k ca:relatedOnly)))
+      (and (exists (r p)
+             (and (ca:firstReview m r) (cco:ont00001833 r p) (cco:ont00001262 p)
+                  (ca:hasDecision r ca:accept)))
+           (exists (s q)
+             (and (ca:secondReview m s) (cco:ont00001833 s q) (cco:ont00001262 q)
+                  (ca:hasDecision s ca:accept)
+                  (not (exists (f) (and (ca:firstReview m f) (cco:ont00001833 f q))))
+                  (not (ca:authoredBy m q))))))))

@@ -1,0 +1,23 @@
+; Conflict: software must judge a person-only control met. ex:SoftwareOnlyScan can have no instances.
+(import "policy.logic")
+(namespace ex "https://example.org/control-assurance-companion#")
+
+; A kind of assessment that software does alone, and the kind of control it judges.
+(def-concept ex:SoftwareOnlyScan sd:SoftwareExecution)
+(def-concept ex:ScannedControl ca:Control)
+(def-axiom "scan-is-an-assessment"
+  (forall (s) (implies (ex:SoftwareOnlyScan s) (assess:Assessment s))))
+(def-axiom "scan-has-no-agent"
+  (forall (s p) (implies (ex:SoftwareOnlyScan s) (not (cco:ont00001833 s p)))))
+(def-axiom "scan-must-report-met"
+  (forall (s)
+    (implies (ex:SoftwareOnlyScan s)
+      (exists (v c)
+        (and (assess:Verdict v) (cco:ont00001986 s v) (assess:againstCriterion v c)
+             (ex:ScannedControl c) (assess:hasValue v assess:met))))))
+
+; The one detail: the scanned control needs a person.
+(def-axiom "scanned-control-and-person"
+  (forall (c)
+    (implies (ex:ScannedControl c)
+      (exists (r) (and (ca:HumanAssessmentRequirement r) (ca:restrictsControl r c))))))

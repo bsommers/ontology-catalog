@@ -184,6 +184,24 @@ def _cmd_site(cat: Catalog, args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_logic(cat: Catalog, args: argparse.Namespace) -> int:
+    from .logic import declarations, default_path
+    text = declarations(cat, args.module)
+    if args.check:
+        path = Path(args.out) if args.out else default_path(cat, args.module)
+        if path.is_file() and path.read_text() == text:
+            return 0
+        print(f"stale: {path}")
+        return 1
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(text)
+        print(f"wrote {args.out}")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
 def _cmd_modules(cat: Catalog, args: argparse.Namespace) -> int:
     for m in cat.modules.values():
         flag = " (generated)" if m.generated else (" (vendored)" if m.vendored else "")
@@ -247,6 +265,12 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("validate", help="check Turtle instance files against the SHACL shapes")
     s.add_argument("files", nargs="+")
     s.set_defaults(fn=_cmd_validate)
+    s = sub.add_parser("logic", help="write a module's declarations for the OntoLogic logic companion")
+    s.add_argument("module", help="module id, such as control-assurance")
+    s.add_argument("--out", help="write here instead of standard output")
+    s.add_argument("--check", action="store_true",
+                   help="exit 1 if --out (default: logic/MODULE/declarations.logic) is stale")
+    s.set_defaults(fn=_cmd_logic)
     s = sub.add_parser("site", help="build the GitHub Pages site that serves each module at its IRI")
     s.add_argument("--out", default="output/site", help="directory to write (emptied first)")
     s.set_defaults(fn=_cmd_site)

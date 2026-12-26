@@ -29,4 +29,7 @@ packages = ["src/ontology_catalog"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tests"]
-markers = ["reasoner: needs Java and owlready2 (HermiT)"]
+markers = [
+    "reasoner: needs Java and owlready2 (HermiT)",
+    "ontologic: needs OntoLogic and its provers; set ONTOLOGIC to the command",
+]

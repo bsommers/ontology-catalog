@@ -1,0 +1,20 @@
+; Near miss of conflict-single-reviewer.logic: the mapping needs one review only. Consistent.
+(import "policy.logic")
+(namespace ex "https://example.org/control-assurance-companion#")
+
+; A kind of mapping that states "equal" and that the first reviewer accepts alone.
+(def-concept ex:SoloAcceptedMapping ca:RequirementMapping)
+(def-axiom "solo-states-equal"
+  (forall (m) (implies (ex:SoloAcceptedMapping m) (ca:hasPredicate m ca:equal))))
+(def-axiom "solo-has-first-acceptance"
+  (forall (m)
+    (implies (ex:SoloAcceptedMapping m)
+      (exists (r p)
+        (and (ca:firstReview m r) (cco:ont00001833 r p) (cco:ont00001262 p)
+             (ca:hasDecision r ca:accept))))))
+(def-axiom "solo-has-no-second-review"
+  (forall (m r) (implies (ex:SoloAcceptedMapping m) (not (ca:secondReview m r)))))
+
+; The one detail: this kind of mapping does not need dual review.
+(def-axiom "solo-and-dual-review"
+  (forall (m) (implies (ex:SoloAcceptedMapping m) (not (ca:requiresDualReview m)))))
