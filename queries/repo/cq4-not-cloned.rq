@@ -1,0 +1,10 @@
+# 4. Which hosted repositories have no clone on this machine?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX reco: <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#>
+SELECT ?repository WHERE {
+  ?r a reco:HostedRepository ;
+     rdfs:label ?repository .
+  FILTER NOT EXISTS { ?clone reco:cloneOf ?r }
+} ORDER BY ?repository

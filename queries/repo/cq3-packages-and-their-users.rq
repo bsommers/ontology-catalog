@@ -1,0 +1,12 @@
+# 3. Which packages does each repository provide, in which ecosystem, and which repositories depend on some package of that repository?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX reco: <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#>
+SELECT ?provider ?package ?ecosystem ?userOfProvider WHERE {
+  ?r reco:providesPackage ?p ;
+     rdfs:label ?provider .
+  ?p reco:packageName ?package ;
+     reco:inEcosystem/rdfs:label ?ecosystem .
+  OPTIONAL { ?u reco:dependsOnPackageOf ?r ; rdfs:label ?userOfProvider }
+} ORDER BY ?provider ?package ?userOfProvider

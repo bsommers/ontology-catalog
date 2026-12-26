@@ -1,0 +1,30 @@
+{
+  "cq1-relations-of-one": [
+    ["Globex/Toolkit", "depends on source of", "manifest", "package.json:7", null],
+    ["acme/actions", "uses action from", "manifest", ".github/workflows/ci.yml:9", "v2"],
+    ["acme/actions", "uses action from", "manifest", ".github/workflows/release.yml:14", "v2"],
+    ["acme/gears", "depends on package of", "manifest", "pyproject.toml:12", ">=1.2"],
+    ["acme/gears", "links to", "mention", "README.md:30", null]
+  ],
+  "cq2-affected-by-a-change": [
+    ["acme/site"],
+    ["acme/widgets"]
+  ],
+  "cq3-packages-and-their-users": [
+    ["Globex/Toolkit", "@globex/toolkit", "npm", null],
+    ["acme/gears", "acme-gears", "PyPI", "acme/widgets"],
+    ["acme/widgets", "acme-widgets", "PyPI", null]
+  ],
+  "cq4-not-cloned": [
+    ["acme/actions"],
+    ["acme/site"]
+  ],
+  "cq5-mention-only": [
+    ["acme/gears", "initech/lib", "1"],
+    ["~/src/scratch", "acme/widgets", "1"]
+  ],
+  "cq6-owners": [
+    ["Globex", "person", "1", "0"],
+    ["acme", "organization", "4", "1"]
+  ]
+}

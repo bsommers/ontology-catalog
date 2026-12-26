@@ -95,6 +95,24 @@
       "shapes": ["shapes/game.shacl.ttl"]
     },
     {
+      "id": "repo-ecosystem",
+      "tier": 3,
+      "iri": "https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem",
+      "file": "ontologies/tier3/repo/repo-ecosystem.ttl",
+      "prefixes": {"reco": "https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#"},
+      "imports": ["software-development", "assessment"],
+      "shapes": ["shapes/repo.shacl.ttl"]
+    },
+    {
+      "id": "code-mapping",
+      "tier": 3,
+      "iri": "https://bsommers.github.io/ontology-catalog/tier3/code-mapping",
+      "file": "ontologies/tier3/code-map/code-mapping.ttl",
+      "prefixes": {"cmap": "https://bsommers.github.io/ontology-catalog/tier3/code-mapping#"},
+      "imports": ["information-asset", "software-development", "assessment", "repo-ecosystem"],
+      "shapes": ["shapes/code-mapping.shacl.ttl"]
+    },
+    {
       "id": "game-factory-lines",
       "tier": 3,
       "iri": "https://bsommers.github.io/ontology-catalog/tier3/game-factory-lines",

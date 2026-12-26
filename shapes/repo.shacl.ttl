@@ -1,0 +1,161 @@
+# Rules for repository ecosystem data. Each rule is a named shape, so a result says which rule was broken.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix reco: <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#> .
+@prefix rs: <https://bsommers.github.io/ontology-catalog/shapes/repo#> .
+
+rs:HostedRepositoryShape a sh:NodeShape ;
+    sh:targetClass reco:HostedRepository ;
+    sh:property rs:HostedForgeHost , rs:HostedSlug , rs:HostedOwner .
+
+rs:HostedForgeHost a sh:PropertyShape ;
+    sh:path reco:forgeHost ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^[A-Za-z0-9.-]+$" ;
+    sh:message "A hosted repository has exactly one forge host name (reco:forgeHost)." .
+
+rs:HostedSlug a sh:PropertyShape ;
+    sh:path reco:repositorySlug ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^[A-Za-z0-9_-][A-Za-z0-9._-]*/[A-Za-z0-9._-]*[A-Za-z0-9_-][A-Za-z0-9._-]*$" ;
+    sh:message "A hosted repository has exactly one slug of the form owner/name (reco:repositorySlug)." .
+
+rs:HostedOwner a sh:PropertyShape ;
+    sh:path reco:hasOwner ;
+    sh:maxCount 1 ;
+    sh:or ( [ sh:class cco:ont00001262 ] [ sh:class cco:ont00001180 ] ) ;
+    sh:message "A hosted repository has at most one owner, a person or an organization (reco:hasOwner)." .
+
+rs:HostedFlags a sh:NodeShape ;
+    sh:targetClass reco:HostedRepository ;
+    sh:sparql [
+        sh:message "Each flag of a hosted repository (reco:isPrivate, reco:isArchived, reco:isFork) is true or false." ;
+        sh:select """
+            PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+            PREFIX reco: <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#>
+            SELECT DISTINCT $this WHERE {
+                $this ?flag ?value .
+                FILTER (?flag IN (reco:isPrivate, reco:isArchived, reco:isFork))
+                FILTER (DATATYPE(?value) != xsd:boolean || STR(?value) NOT IN ("true", "false", "1", "0"))
+            }
+        """ ] .
+
+rs:LocalRepositoryShape a sh:NodeShape ;
+    sh:targetClass reco:LocalRepository ;
+    sh:property rs:LocalPath , rs:LocalCloneOf .
+
+rs:LocalPath a sh:PropertyShape ;
+    sh:path reco:directoryPath ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
+    sh:message "A local repository has exactly one directory path (reco:directoryPath)." .
+
+rs:LocalCloneOf a sh:PropertyShape ;
+    sh:path reco:cloneOf ;
+    sh:maxCount 1 ;
+    sh:class sd:SoftwareRepository ;
+    sh:message "A local repository is a clone of at most one repository (reco:cloneOf)." .
+
+rs:PackageShape a sh:NodeShape ;
+    sh:targetClass reco:Package ;
+    sh:property rs:PackageName , rs:PackageEcosystem .
+
+rs:PackageName a sh:PropertyShape ;
+    sh:path reco:packageName ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "[^ ]" ;
+    sh:message "A package has exactly one name (reco:packageName)." .
+
+rs:PackageEcosystem a sh:PropertyShape ;
+    sh:path reco:inEcosystem ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class reco:PackageEcosystem ;
+    sh:message "A package belongs to exactly one package ecosystem (reco:inEcosystem)." .
+
+rs:EvidenceShape a sh:NodeShape ;
+    sh:targetClass reco:RelationEvidence ;
+    sh:property rs:EvidenceSubject , rs:EvidenceTarget , rs:EvidenceRelation , rs:EvidenceLevel ,
+        rs:EvidenceFile , rs:EvidenceLine .
+
+rs:EvidenceSubject a sh:PropertyShape ;
+    sh:path assess:hasSubject ;
+    sh:maxCount 1 ;
+    sh:class sd:SoftwareRepository ;
+    sh:message "Relation evidence has one subject, the repository whose file was read (assess:hasSubject)." .
+
+rs:EvidenceTarget a sh:PropertyShape ;
+    sh:path reco:pointsAt ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class sd:SoftwareRepository ;
+    sh:message "Relation evidence points at exactly one repository (reco:pointsAt)." .
+
+rs:EvidenceRelation a sh:PropertyShape ;
+    sh:path reco:supportsRelation ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:in ( reco:declaresDependencyOn reco:dependsOnPackageOf reco:dependsOnSourceOf
+            reco:includesSubmodule reco:usesActionFrom reco:referencesPathIn reco:linksTo ) ;
+    sh:message "Relation evidence supports exactly one of the seven relations between repositories (reco:supportsRelation)." .
+
+rs:EvidenceLevel a sh:PropertyShape ;
+    sh:path reco:hasEvidenceLevel ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:in ( reco:mention reco:reference reco:manifest reco:declared ) ;
+    sh:message "Relation evidence has exactly one level: mention, reference, manifest or declared." .
+
+rs:EvidenceFile a sh:PropertyShape ;
+    sh:path reco:filePath ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^[^/]" ;
+    sh:message "Relation evidence names exactly one file, by a path from the top of its repository (reco:filePath)." .
+
+rs:EvidenceLine a sh:PropertyShape ;
+    sh:path reco:lineNumber ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 1 ;
+    sh:message "Relation evidence has at most one line number, counted from 1 (reco:lineNumber)." .
+
+rs:EvidenceBacksRelation a sh:NodeShape ;
+    sh:targetClass reco:RelationEvidence ;
+    sh:sparql [
+        sh:message "The relation that a piece of evidence supports must be stated between its subject and the repository it points at." ;
+        sh:select """
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX reco: <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#>
+            SELECT DISTINCT $this WHERE {
+                $this assess:hasSubject ?from ; reco:pointsAt ?to ; reco:supportsRelation ?relation .
+                FILTER NOT EXISTS { ?from ?relation ?to }
+            }
+        """ ] .
+
+rs:NoSelfRelation a sh:NodeShape ;
+    sh:targetClass sd:SoftwareRepository ;
+    sh:sparql [
+        sh:message "A repository does not depend on, refer to or link to itself." ;
+        sh:select """
+            PREFIX reco: <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#>
+            SELECT DISTINCT $this WHERE {
+                $this ?relation $this .
+                FILTER (?relation IN (reco:declaresDependencyOn, reco:dependsOnPackageOf,
+                    reco:dependsOnSourceOf, reco:includesSubmodule, reco:usesActionFrom,
+                    reco:referencesPathIn, reco:linksTo, reco:dependsOnRepository,
+                    reco:relatesToRepository))
+            }
+        """ ] .

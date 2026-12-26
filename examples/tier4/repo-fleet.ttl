@@ -1,0 +1,209 @@
+# Invented example: a small fleet of repositories as an inventory tool describes it.
+# Repositories, their clones and packages, and the evidence for what links them.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix reco: <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#> .
+
+<https://github.com/acme> a cco:ont00001180 ;
+    rdfs:label "acme" .
+
+<https://github.com/globex> a cco:ont00001262 ;
+    rdfs:label "Globex" .
+
+<https://github.com/acme/actions> a reco:HostedRepository ;
+    rdfs:label "acme/actions" ;
+    reco:forgeHost "github.com" ;
+    reco:repositorySlug "acme/actions" ;
+    reco:isPrivate false ;
+    reco:isArchived false ;
+    reco:isFork false ;
+    reco:hasOwner <https://github.com/acme> .
+
+<https://github.com/acme/gears> a reco:HostedRepository ;
+    rdfs:label "acme/gears" ;
+    reco:forgeHost "github.com" ;
+    reco:repositorySlug "acme/gears" ;
+    reco:isPrivate true ;
+    reco:isArchived false ;
+    reco:isFork false ;
+    reco:hasOwner <https://github.com/acme> ;
+    reco:providesPackage <urn:repograph:package:pypi:acme-gears> ;
+    reco:linksTo <https://github.com/initech/lib> .
+
+<https://github.com/acme/site> a reco:HostedRepository ;
+    rdfs:label "acme/site" ;
+    reco:forgeHost "github.com" ;
+    reco:repositorySlug "acme/site" ;
+    reco:isPrivate false ;
+    reco:isArchived true ;
+    reco:isFork false ;
+    reco:hasOwner <https://github.com/acme> ;
+    reco:declaresDependencyOn <https://github.com/acme/gears> ;
+    reco:includesSubmodule <https://github.com/acme/widgets> .
+
+<https://github.com/acme/widgets> a reco:HostedRepository ;
+    rdfs:label "acme/widgets" ;
+    reco:forgeHost "github.com" ;
+    reco:repositorySlug "acme/widgets" ;
+    reco:isPrivate false ;
+    reco:isArchived false ;
+    reco:isFork false ;
+    reco:hasOwner <https://github.com/acme> ;
+    reco:providesPackage <urn:repograph:package:pypi:acme-widgets> ;
+    reco:dependsOnPackageOf <https://github.com/acme/gears> ;
+    reco:dependsOnSourceOf <https://github.com/globex/toolkit> ;
+    reco:linksTo <https://github.com/acme/gears> ;
+    reco:usesActionFrom <https://github.com/acme/actions> .
+
+<https://github.com/globex/toolkit> a reco:HostedRepository ;
+    rdfs:label "Globex/Toolkit" ;
+    reco:forgeHost "github.com" ;
+    reco:repositorySlug "Globex/Toolkit" ;
+    reco:isPrivate false ;
+    reco:isArchived false ;
+    reco:isFork true ;
+    reco:hasOwner <https://github.com/globex> ;
+    reco:providesPackage <urn:repograph:package:npm:%40globex/toolkit> ;
+    reco:referencesPathIn <https://github.com/acme/gears> .
+
+<https://github.com/initech/lib> a reco:HostedRepository ;
+    rdfs:label "initech/lib" ;
+    reco:forgeHost "github.com" ;
+    reco:repositorySlug "initech/lib" .
+
+<urn:repograph:clone:~/src/acme/gears> a reco:LocalRepository ;
+    rdfs:label "~/src/acme/gears" ;
+    reco:directoryPath "~/src/acme/gears" ;
+    reco:checkedOutBranch "main" ;
+    reco:cloneOf <https://github.com/acme/gears> .
+
+<urn:repograph:clone:~/src/acme/widgets> a reco:LocalRepository ;
+    rdfs:label "~/src/acme/widgets" ;
+    reco:directoryPath "~/src/acme/widgets" ;
+    reco:checkedOutBranch "main" ;
+    reco:cloneOf <https://github.com/acme/widgets> .
+
+<urn:repograph:clone:~/src/globex/toolkit> a reco:LocalRepository ;
+    rdfs:label "~/src/globex/toolkit" ;
+    reco:directoryPath "~/src/globex/toolkit" ;
+    reco:checkedOutBranch "feature/sync" ;
+    reco:cloneOf <https://github.com/globex/toolkit> .
+
+<urn:repograph:clone:~/src/scratch> a reco:LocalRepository ;
+    rdfs:label "~/src/scratch" ;
+    reco:directoryPath "~/src/scratch" ;
+    reco:checkedOutBranch "main" ;
+    reco:referencesPathIn <https://github.com/acme/widgets> .
+
+<urn:repograph:clone:~/src/vendor/lib> a reco:LocalRepository ;
+    rdfs:label "~/src/vendor/lib" ;
+    reco:directoryPath "~/src/vendor/lib" ;
+    reco:cloneOf <https://github.com/initech/lib> .
+
+<urn:repograph:package:npm:%40globex/toolkit> a reco:Package ;
+    rdfs:label "@globex/toolkit" ;
+    reco:packageName "@globex/toolkit" ;
+    reco:inEcosystem reco:npm .
+
+<urn:repograph:package:pypi:acme-gears> a reco:Package ;
+    rdfs:label "acme-gears" ;
+    reco:packageName "acme-gears" ;
+    reco:inEcosystem reco:pypi .
+
+<urn:repograph:package:pypi:acme-widgets> a reco:Package ;
+    rdfs:label "acme-widgets" ;
+    reco:packageName "acme-widgets" ;
+    reco:inEcosystem reco:pypi .
+
+<urn:repograph:evidence:fb1c0f6072ae5d83> a reco:RelationEvidence ;
+    rdfs:label "README.md:20" ;
+    assess:hasSubject <https://github.com/acme/gears> ;
+    reco:pointsAt <https://github.com/initech/lib> ;
+    reco:supportsRelation reco:linksTo ;
+    reco:hasEvidenceLevel reco:mention ;
+    reco:filePath "README.md" ;
+    reco:lineNumber 20 .
+
+<urn:repograph:evidence:ae83a7301d2aff44> a reco:RelationEvidence ;
+    rdfs:label ".repograph.toml" ;
+    assess:hasSubject <https://github.com/acme/site> ;
+    reco:pointsAt <https://github.com/acme/gears> ;
+    reco:supportsRelation reco:declaresDependencyOn ;
+    reco:hasEvidenceLevel reco:declared ;
+    reco:filePath ".repograph.toml" .
+
+<urn:repograph:evidence:444b0731ef7f16e9> a reco:RelationEvidence ;
+    rdfs:label ".gitmodules:1" ;
+    assess:hasSubject <https://github.com/acme/site> ;
+    reco:pointsAt <https://github.com/acme/widgets> ;
+    reco:supportsRelation reco:includesSubmodule ;
+    reco:hasEvidenceLevel reco:manifest ;
+    reco:filePath ".gitmodules" ;
+    reco:lineNumber 1 .
+
+<urn:repograph:evidence:f65a1d0043d8ce60> a reco:RelationEvidence ;
+    rdfs:label ".github/workflows/ci.yml:9" ;
+    assess:hasSubject <https://github.com/acme/widgets> ;
+    reco:pointsAt <https://github.com/acme/actions> ;
+    reco:supportsRelation reco:usesActionFrom ;
+    reco:hasEvidenceLevel reco:manifest ;
+    reco:filePath ".github/workflows/ci.yml" ;
+    reco:lineNumber 9 ;
+    reco:detailText "v2" .
+
+<urn:repograph:evidence:5e7e8b4068f85059> a reco:RelationEvidence ;
+    rdfs:label ".github/workflows/release.yml:14" ;
+    assess:hasSubject <https://github.com/acme/widgets> ;
+    reco:pointsAt <https://github.com/acme/actions> ;
+    reco:supportsRelation reco:usesActionFrom ;
+    reco:hasEvidenceLevel reco:manifest ;
+    reco:filePath ".github/workflows/release.yml" ;
+    reco:lineNumber 14 ;
+    reco:detailText "v2" .
+
+<urn:repograph:evidence:b5881eb3f7d129d8> a reco:RelationEvidence ;
+    rdfs:label "pyproject.toml:12" ;
+    assess:hasSubject <https://github.com/acme/widgets> ;
+    reco:pointsAt <https://github.com/acme/gears> ;
+    reco:supportsRelation reco:dependsOnPackageOf ;
+    reco:hasEvidenceLevel reco:manifest ;
+    reco:filePath "pyproject.toml" ;
+    reco:lineNumber 12 ;
+    reco:detailText ">=1.2" .
+
+<urn:repograph:evidence:992d460654440cab> a reco:RelationEvidence ;
+    rdfs:label "README.md:30" ;
+    assess:hasSubject <https://github.com/acme/widgets> ;
+    reco:pointsAt <https://github.com/acme/gears> ;
+    reco:supportsRelation reco:linksTo ;
+    reco:hasEvidenceLevel reco:mention ;
+    reco:filePath "README.md" ;
+    reco:lineNumber 30 .
+
+<urn:repograph:evidence:765b0eb250e16775> a reco:RelationEvidence ;
+    rdfs:label "package.json:7" ;
+    assess:hasSubject <https://github.com/acme/widgets> ;
+    reco:pointsAt <https://github.com/globex/toolkit> ;
+    reco:supportsRelation reco:dependsOnSourceOf ;
+    reco:hasEvidenceLevel reco:manifest ;
+    reco:filePath "package.json" ;
+    reco:lineNumber 7 .
+
+<urn:repograph:evidence:ee5f629bf409e679> a reco:RelationEvidence ;
+    rdfs:label "scripts/sync.sh:4" ;
+    assess:hasSubject <https://github.com/globex/toolkit> ;
+    reco:pointsAt <https://github.com/acme/gears> ;
+    reco:supportsRelation reco:referencesPathIn ;
+    reco:hasEvidenceLevel reco:reference ;
+    reco:filePath "scripts/sync.sh" ;
+    reco:lineNumber 4 .
+
+<urn:repograph:evidence:2d4b8820f8b4ea96> a reco:RelationEvidence ;
+    rdfs:label "notes/inventory.md:31" ;
+    assess:hasSubject <urn:repograph:clone:~/src/scratch> ;
+    reco:pointsAt <https://github.com/acme/widgets> ;
+    reco:supportsRelation reco:referencesPathIn ;
+    reco:hasEvidenceLevel reco:mention ;
+    reco:filePath "notes/inventory.md" ;
+    reco:lineNumber 31 .

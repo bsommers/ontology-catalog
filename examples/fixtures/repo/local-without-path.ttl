@@ -1,0 +1,10 @@
+# breaks: LocalPath
+# A local repository that does not say where it is kept.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix reco: <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:clone a reco:LocalRepository ;
+    rdfs:label "a clone" .

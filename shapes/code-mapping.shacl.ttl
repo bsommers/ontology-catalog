@@ -1,0 +1,68 @@
+# SHACL rules for code-mapping and repository registry Tier-4 data.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix cmap: <https://bsommers.github.io/ontology-catalog/tier3/code-mapping#> .
+@prefix cms: <https://bsommers.github.io/ontology-catalog/shapes/code-mapping#> .
+
+cms:CodeGraphShape a sh:NodeShape ;
+    sh:targetClass cmap:CodeGraph ;
+    sh:property cms:CodeGraphRepo , cms:CodeGraphTool , cms:CodeGraphNodeCount , cms:CodeGraphEdgeCount .
+
+cms:CodeGraphRepo a sh:PropertyShape ;
+    sh:path cmap:mapsRepository ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class sd:SoftwareRepository ;
+    sh:message "A code graph maps exactly one software repository (cmap:mapsRepository)." .
+
+cms:CodeGraphTool a sh:PropertyShape ;
+    sh:path cmap:producedByTool ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class cmap:CodeMappingTool ;
+    sh:message "A code graph records the code mapping tool that produced it (cmap:producedByTool)." .
+
+cms:CodeGraphNodeCount a sh:PropertyShape ;
+    sh:path cmap:nodeCount ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 0 ;
+    sh:message "cmap:nodeCount must be a non-negative integer." .
+
+cms:CodeGraphEdgeCount a sh:PropertyShape ;
+    sh:path cmap:edgeCount ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 0 ;
+    sh:message "cmap:edgeCount must be a non-negative integer." .
+
+cms:MCPServerShape a sh:NodeShape ;
+    sh:targetClass cmap:MCPServer ;
+    sh:property cms:MCPServerEndpoint , cms:MCPServerReadOnly .
+
+cms:MCPServerEndpoint a sh:PropertyShape ;
+    sh:path cmap:endpointUrl ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^https?://|^stdio:" ;
+    sh:message "An MCP server declares an HTTP/HTTPS or stdio endpoint URL (cmap:endpointUrl)." .
+
+cms:MCPServerReadOnly a sh:PropertyShape ;
+    sh:path cmap:isReadOnly ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:boolean ;
+    sh:message "cmap:isReadOnly must be a boolean." .
+
+cms:PollingScheduleShape a sh:NodeShape ;
+    sh:targetClass cmap:PollingSchedule ;
+    sh:property cms:PollingCron .
+
+cms:PollingCron a sh:PropertyShape ;
+    sh:path cmap:cronExpression ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 9 ;
+    sh:message "A polling schedule has a cron expression (cmap:cronExpression)." .

@@ -1,0 +1,10 @@
+# breaks: PackageName
+# A package with no name to depend on it by.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix reco: <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:package a reco:Package ;
+    reco:inEcosystem reco:pypi .

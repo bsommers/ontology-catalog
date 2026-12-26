@@ -1,0 +1,191 @@
+# Tier 3: code mapping and repository registry. Models multi-graph code representations produced
+# by deterministic mapping tools, the graph database and MCP servers that serve them to coding
+# agents, and incremental polling schedules that avoid unnecessary recomputation.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix reco: <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#> .
+@prefix cmap: <https://bsommers.github.io/ontology-catalog/tier3/code-mapping#> .
+
+<https://bsommers.github.io/ontology-catalog/tier3/code-mapping> a owl:Ontology ;
+    rdfs:label "code mapping and registry ontology"@en ;
+    skos:definition "Multi-graph code maps, deterministic code-mapping tools, incremental polling schedules, graph database servers, MCP servers, and repository registries linked to the repository ecosystem ontology."@en ;
+    owl:imports <https://bsommers.github.io/ontology-catalog/tier2/information-asset> ,
+        <https://bsommers.github.io/ontology-catalog/tier2/software-development> ,
+        <https://bsommers.github.io/ontology-catalog/tier2/assessment> ,
+        <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem> ;
+    ocat:tier "3" ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
+    owl:versionInfo "0.1.0" .
+
+### Code graphs and structure
+
+cmap:CodeGraph a owl:Class ;
+    rdfs:subClassOf ia:InformationAsset ;
+    rdfs:label "code graph"@en ;
+    skos:definition "An Information Asset that represents a software repository's structure, symbols, modules, or dependencies as a graph of nodes and directed edges."@en .
+
+cmap:GraphNode a owl:Class ;
+    rdfs:subClassOf ia:InformationAsset ;
+    rdfs:label "graph node"@en ;
+    skos:definition "An Information Asset representing a single entity within a code graph, such as a file, symbol, module, or community cluster."@en .
+
+cmap:GraphEdge a owl:Class ;
+    rdfs:subClassOf ia:InformationAsset ;
+    rdfs:label "graph edge"@en ;
+    skos:definition "An Information Asset representing a typed directed relation between two nodes in a code graph."@en .
+
+cmap:SymbolNode a owl:Class ;
+    rdfs:subClassOf cmap:GraphNode ;
+    rdfs:label "symbol node"@en ;
+    skos:definition "A Graph Node representing a named code symbol such as a function, class, method, or constant."@en .
+
+cmap:ModuleNode a owl:Class ;
+    rdfs:subClassOf cmap:GraphNode ;
+    rdfs:label "module node"@en ;
+    skos:definition "A Graph Node representing a source file, package, or module."@en .
+
+### Registry, tools, and services
+
+cmap:RepositoryRegistry a owl:Class ;
+    rdfs:subClassOf ia:AssetLibrary ;
+    rdfs:label "repository registry"@en ;
+    skos:definition "An Asset Library that tracks hosted and local software repositories, their code graphs, inter-repository evidence, and ontology links."@en .
+
+cmap:CodeMappingTool a owl:Class ;
+    rdfs:subClassOf sd:ExecutableProgram ;
+    rdfs:label "code mapping tool"@en ;
+    skos:definition "An Executable Program that inspects a software repository and produces a code graph or relation evidence without requiring manual curation."@en .
+
+cmap:GraphDatabaseServer a owl:Class ;
+    rdfs:subClassOf sd:ExecutableProgram ;
+    rdfs:label "graph database server"@en ;
+    skos:definition "An Executable Program that stores, indexes, and serves property graphs or RDF graphs over a network protocol."@en .
+
+cmap:MCPServer a owl:Class ;
+    rdfs:subClassOf sd:ExecutableProgram ;
+    rdfs:label "MCP server"@en ;
+    skos:definition "An Executable Program that exposes structured tools and resources to AI coding agents via the Model Context Protocol."@en .
+
+cmap:PollingSchedule a owl:Class ;
+    rdfs:subClassOf sd:PipelineDefinition ;
+    rdfs:label "polling schedule"@en ;
+    skos:definition "A Pipeline Definition specifying a recurring cadence for discovering repositories and refreshing changed code graphs."@en .
+
+cmap:CodeMapRun a owl:Class ;
+    rdfs:subClassOf assess:ActOfAssessment ;
+    rdfs:label "code map run"@en ;
+    skos:definition "An Act of Assessment in which a registry poller scans repositories, skips unchanged ones, and updates code graphs for changed repositories."@en .
+
+### Named mapping tool individuals
+
+cmap:graphify a owl:NamedIndividual , cmap:CodeMappingTool ;
+    rdfs:label "graphify"@en ;
+    skos:definition "The graphify deterministic code-structure extractor invoked via `graphify update --no-cluster`."@en .
+
+cmap:codegraph a owl:NamedIndividual , cmap:CodeMappingTool ;
+    rdfs:label "codegraph"@en ;
+    skos:definition "The codegraph SQLite symbol and call-graph index reader."@en .
+
+cmap:gitnexus a owl:NamedIndividual , cmap:CodeMappingTool ;
+    rdfs:label "gitnexus"@en ;
+    skos:definition "The gitnexus repository code-intelligence index detector."@en .
+
+cmap:manifestScanner a owl:NamedIndividual , cmap:CodeMappingTool ;
+    rdfs:label "manifest scanner"@en ;
+    skos:definition "The dependency evidence scanner reading pyproject.toml, package.json, Cargo.toml, go.mod, .gitmodules, workflows, and documentation."@en .
+
+cmap:ontologyScanner a owl:NamedIndividual , cmap:CodeMappingTool ;
+    rdfs:label "ontology scanner"@en ;
+    skos:definition "The scanner that indexes published and unpublished BFO 4-tier ontology modules under the ontology workspace."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( cmap:graphify cmap:codegraph cmap:gitnexus cmap:manifestScanner cmap:ontologyScanner ) .
+
+### Object properties
+
+cmap:mapsRepository a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "maps repository"@en ;
+    skos:definition "x maps repository y iff x is a code graph generated from the source repository y."@en ;
+    rdfs:domain cmap:CodeGraph ;
+    rdfs:range sd:SoftwareRepository .
+
+cmap:producedByTool a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "produced by tool"@en ;
+    skos:definition "x produced by tool y iff the code graph x was produced by running the code mapping tool y."@en ;
+    rdfs:domain cmap:CodeGraph ;
+    rdfs:range cmap:CodeMappingTool .
+
+cmap:backedByDatabase a owl:ObjectProperty ;
+    rdfs:label "backed by database"@en ;
+    skos:definition "x backed by database y iff the registry or MCP server x persists and queries its graph data in the graph database server y."@en ;
+    rdfs:domain sd:ExecutableProgram ;
+    rdfs:range cmap:GraphDatabaseServer .
+
+cmap:exposesRegistry a owl:ObjectProperty ;
+    rdfs:label "exposes registry"@en ;
+    skos:definition "x exposes registry y iff the MCP server x provides agent-callable tools over the repository registry y."@en ;
+    rdfs:domain cmap:MCPServer ;
+    rdfs:range cmap:RepositoryRegistry .
+
+cmap:linksToOntologyModule a owl:ObjectProperty ;
+    rdfs:label "links to ontology module"@en ;
+    skos:definition "x links to ontology module y iff the repository registry x indexes and cross-references the ontology module y."@en ;
+    rdfs:domain cmap:RepositoryRegistry ;
+    rdfs:range ia:InformationAsset .
+
+cmap:triggeredBySchedule a owl:ObjectProperty ;
+    rdfs:label "triggered by schedule"@en ;
+    skos:definition "x triggered by schedule y iff the code map run x executes according to the polling schedule y."@en ;
+    rdfs:domain cmap:CodeMapRun ;
+    rdfs:range cmap:PollingSchedule .
+
+### Datatype properties
+
+cmap:changeSignature a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "change signature"@en ;
+    skos:definition "A content hash combining a repository's HEAD commit SHA and manifest hash, used to skip redundant code-map refreshes."@en ;
+    rdfs:domain reco:LocalRepository ;
+    rdfs:range xsd:string .
+
+cmap:nodeCount a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "node count"@en ;
+    skos:definition "The number of nodes stored in a code graph."@en ;
+    rdfs:domain cmap:CodeGraph ;
+    rdfs:range xsd:integer .
+
+cmap:edgeCount a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "edge count"@en ;
+    skos:definition "The number of directed edges stored in a code graph."@en ;
+    rdfs:domain cmap:CodeGraph ;
+    rdfs:range xsd:integer .
+
+cmap:cronExpression a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "cron expression"@en ;
+    skos:definition "The five-field cron schedule expression controlling when a polling schedule fires."@en ;
+    rdfs:domain cmap:PollingSchedule ;
+    rdfs:range xsd:string .
+
+cmap:llmTokensUsed a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "LLM tokens used"@en ;
+    skos:definition "The number of LLM tokens consumed during a code map run; zero for deterministic AST-only refreshes."@en ;
+    rdfs:domain cmap:CodeMapRun ;
+    rdfs:range xsd:integer .
+
+cmap:isReadOnly a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "is read only"@en ;
+    skos:definition "True when an MCP server intentionally disables write operations against its backing data store."@en ;
+    rdfs:domain cmap:MCPServer ;
+    rdfs:range xsd:boolean .
+
+cmap:endpointUrl a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "endpoint URL"@en ;
+    skos:definition "The network URL at which a graph database server or MCP server listens."@en ;
+    rdfs:domain sd:ExecutableProgram ;
+    rdfs:range xsd:string .

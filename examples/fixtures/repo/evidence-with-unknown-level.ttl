@@ -1,0 +1,24 @@
+# breaks: EvidenceLevel
+# An evidence level outside the four the module names.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix reco: <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:widgets a reco:HostedRepository ;
+    rdfs:label "acme/widgets" ;
+    reco:forgeHost "github.com" ;
+    reco:repositorySlug "acme/widgets" .
+ex:gears a reco:HostedRepository ;
+    rdfs:label "acme/gears" ;
+    reco:forgeHost "github.com" ;
+    reco:repositorySlug "acme/gears" .
+ex:widgets reco:dependsOnPackageOf ex:gears .
+ex:evidence a reco:RelationEvidence ;
+    assess:hasSubject ex:widgets ;
+    reco:pointsAt ex:gears ;
+    reco:supportsRelation reco:dependsOnPackageOf ;
+    reco:hasEvidenceLevel ex:certain ;
+    reco:filePath "pyproject.toml" ;
+    reco:lineNumber 12 .
