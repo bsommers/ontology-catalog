@@ -1,5 +1,6 @@
 # 2. Which findings from different detectors report the same defect?
 # The rule: the same file, the same weakness types with at least one, and start lines at most 3 apart.
+# There is one row for each pair of findings and each pair of start lines.
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX cco: <https://www.commoncoreontologies.org/>
 PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
@@ -7,18 +8,24 @@ PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-developme
 PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
 PREFIX cw: <https://bsommers.github.io/ontology-catalog/tier3/code-weakness#>
 SELECT ?file ?detector ?finding ?line ?otherDetector ?otherFinding ?otherLine WHERE {
-  ?scan sd:executesSoftware ?d ; cco:ont00001986 ?f .
-  ?otherScan sd:executesSoftware ?e ; cco:ont00001986 ?g .
-  ?d a cw:Detector ; rdfs:label ?detector .
-  ?e a cw:Detector ; rdfs:label ?otherDetector .
-  FILTER (STR(?d) < STR(?e))
-  ?f rdfs:label ?finding ; assess:hasSubject ?region .
-  ?g rdfs:label ?otherFinding ; assess:hasSubject ?otherRegion .
-  ?region cw:inFile ?sameFile ; cw:startLine ?line .
-  ?otherRegion cw:inFile ?sameFile ; cw:startLine ?otherLine .
-  ?sameFile rdfs:label ?file .
-  FILTER (ABS(?line - ?otherLine) <= 3)
-  FILTER EXISTS { ?f cw:ofWeaknessType ?any }
-  FILTER NOT EXISTS { ?f cw:ofWeaknessType ?w . FILTER NOT EXISTS { ?g cw:ofWeaknessType ?w } }
-  FILTER NOT EXISTS { ?g cw:ofWeaknessType ?v . FILTER NOT EXISTS { ?f cw:ofWeaknessType ?v } }
-} ORDER BY ?file ?line ?otherLine
+  {
+    # The findings themselves are kept in here, so that two places starting on one line give one
+    # row, and two findings that read alike give two.
+    SELECT DISTINCT ?f ?g ?file ?detector ?finding ?line ?otherDetector ?otherFinding ?otherLine WHERE {
+      ?scan sd:executesSoftware ?d ; cco:ont00001986 ?f .
+      ?otherScan sd:executesSoftware ?e ; cco:ont00001986 ?g .
+      ?d a cw:Detector ; rdfs:label ?detector .
+      ?e a cw:Detector ; rdfs:label ?otherDetector .
+      FILTER (STR(?d) < STR(?e))
+      ?f rdfs:label ?finding ; assess:hasSubject ?region .
+      ?g rdfs:label ?otherFinding ; assess:hasSubject ?otherRegion .
+      ?region cw:inFile ?sameFile ; cw:startLine ?line .
+      ?otherRegion cw:inFile ?sameFile ; cw:startLine ?otherLine .
+      ?sameFile rdfs:label ?file .
+      FILTER (ABS(?line - ?otherLine) <= 3)
+      FILTER EXISTS { ?f cw:ofWeaknessType ?any }
+      FILTER NOT EXISTS { ?f cw:ofWeaknessType ?w . FILTER NOT EXISTS { ?g cw:ofWeaknessType ?w } }
+      FILTER NOT EXISTS { ?g cw:ofWeaknessType ?v . FILTER NOT EXISTS { ?f cw:ofWeaknessType ?v } }
+    }
+  }
+} ORDER BY ?file ?line ?otherLine ?finding ?otherFinding

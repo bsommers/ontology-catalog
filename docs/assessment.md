@@ -94,7 +94,7 @@ and its first line says which rule it breaks.
 | `RatingDerivation` | a rating is derived only from a rating of the same finding on another scale |
 | `SeverityPerScale` | a finding has at most one rating on each scale |
 | `LevelScale` | a level is a step of exactly one scale |
-| `LevelRank` | a level has exactly one rank, from 0 |
+| `LevelRank` | a level has exactly one rank, a whole number from 0 (`xsd:integer` or the declared `xsd:nonNegativeInteger`) |
 | `FindingProofLevel` | at most one proof level, one of the three |
 | `ProofNeedsEvidence` | confirmed and likely need evidence |
 | `FindingProbability` | at most one probability, from 0 to 1 |

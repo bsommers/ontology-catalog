@@ -166,7 +166,7 @@ as:LevelRank a sh:PropertyShape ;
     sh:path assess:levelRank ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
-    sh:datatype xsd:integer ;
+    sh:or ( [ sh:datatype xsd:integer ] [ sh:datatype xsd:nonNegativeInteger ] [ sh:datatype xsd:positiveInteger ] ) ;
     sh:minInclusive 0 ;
     sh:message "A severity level has exactly one rank (assess:levelRank), a whole number from 0." .
 

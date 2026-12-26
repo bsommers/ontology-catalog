@@ -90,3 +90,29 @@ def test_module_is_small(cat, graphs):
     classes = [s for s in graphs["assessment"].subjects(RDF.type, OWL.Class)
                if str(s).startswith(cat.prefixes["assess"])]
     assert 8 <= len(classes) <= 15
+
+
+LEVELS = """
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/t/> .
+ex:scale a assess:SeverityScale ; rdfs:label "two steps" .
+ex:low a assess:SeverityLevel ; rdfs:label "low" ; assess:onScale ex:scale ; assess:levelRank 0 .
+ex:high a assess:SeverityLevel ; rdfs:label "high" ; assess:onScale ex:scale ; assess:levelRank %s .
+"""
+
+
+def test_a_rank_may_carry_the_datatype_the_property_declares(cat, merged):
+    """Turtle's short form gives xsd:integer; the declared range is xsd:nonNegativeInteger. Both are right."""
+    data = Graph().parse(data=LEVELS % '"1"^^xsd:nonNegativeInteger', format="turtle")
+    conforms, _, report = shacl_report(cat, data, merged)
+    assert conforms, report
+
+
+@pytest.mark.parametrize("rank", ['"1"', "1.5", "-1"])
+def test_a_rank_that_is_not_a_whole_number_from_zero_is_refused(cat, merged, rank):
+    data = Graph().parse(data=LEVELS % rank, format="turtle")
+    conforms, results, _ = shacl_report(cat, data, merged)
+    assert not conforms
+    assert {str(r) for r in results.objects(None, SH.sourceShape)} == {RULES + "LevelRank"}

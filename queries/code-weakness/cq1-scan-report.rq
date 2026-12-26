@@ -1,7 +1,7 @@
 # 1. For one scan, which weaknesses were reported: in which file and at which line, under which rule,
 # of which weakness type, and how severe on which scale?
 # Change the label in VALUES to ask about another scan. A finding has one row for each rating;
-# "mapped" marks a rating worked out from another one.
+# "mapped" marks a rating worked out from another one. A finding about a whole file has no line.
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX cco: <https://www.commoncoreontologies.org/>
 PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
@@ -11,8 +11,12 @@ PREFIX cw: <https://bsommers.github.io/ontology-catalog/tier3/code-weakness#>
 SELECT ?file ?line ?rule ?weakness ?severity ?scale ?origin WHERE {
   VALUES ?scanLabel { "alphascan run 2" }
   ?scan rdfs:label ?scanLabel ; cco:ont00001986 ?finding .
-  ?finding a cw:WeaknessFinding ; assess:hasSubject ?region .
-  ?region cw:inFile/rdfs:label ?file ; cw:startLine ?line .
+  ?finding a cw:WeaknessFinding ; assess:hasSubject ?subject .
+  # The subject is a code region in a file, or the file itself.
+  ?subject cw:inFile? ?inFile .
+  FILTER NOT EXISTS { ?inFile cw:inFile ?outer }
+  ?inFile rdfs:label ?file .
+  OPTIONAL { ?subject cw:startLine ?line }
   OPTIONAL { ?finding assess:againstCriterion/cw:ruleId ?rule }
   OPTIONAL { ?finding cw:ofWeaknessType/cw:weaknessId ?weakness }
   OPTIONAL {

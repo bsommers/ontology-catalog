@@ -1,7 +1,9 @@
 # 5. Compared with an earlier scan of the same code, which findings are new, which are still there
 # and which are gone?
-# Findings are matched by fingerprint: the same algorithm and the same text. A finding with no
-# fingerprint cannot be matched and is left out.
+# Two findings are the same one when they share a fingerprint: the same algorithm and the same text.
+# One shared fingerprint is enough, so a finding whose surroundings changed is still matched. A
+# finding with no fingerprint cannot be matched and is left out. Each finding has one row; ?id tells
+# apart two findings that read alike.
 # Each half names the scan and its baseline itself: a variable bound outside a UNION is not bound
 # inside it.
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -10,21 +12,26 @@ PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#
 PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
 PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
 PREFIX cw: <https://bsommers.github.io/ontology-catalog/tier3/code-weakness#>
-SELECT DISTINCT ?scan ?state ?finding WHERE {
+SELECT ?scan ?state ?finding ?id WHERE {
   {
-    ?s rdfs:label ?scan ; cw:hasBaseline ?baseline ; cco:ont00001986 ?f .
-    ?f rdfs:label ?finding ; cw:hasFingerprint ?print .
-    ?print ia:identifierText ?text ; cw:fingerprintAlgorithm ?algorithm .
-    BIND (IF(EXISTS { ?baseline cco:ont00001986 ?old . ?old cw:hasFingerprint ?oldPrint .
+    ?s rdfs:label ?scan ; cw:hasBaseline ?baseline ; cco:ont00001986 ?id .
+    FILTER EXISTS { ?id cw:hasFingerprint ?any }
+    BIND (IF(EXISTS { ?id cw:hasFingerprint ?print .
+                      ?print ia:identifierText ?text ; cw:fingerprintAlgorithm ?algorithm .
+                      ?baseline cco:ont00001986 ?old .
+                      ?old cw:hasFingerprint ?oldPrint .
                       ?oldPrint ia:identifierText ?text ; cw:fingerprintAlgorithm ?algorithm },
              "still there", "new") AS ?state)
   } UNION {
     ?s rdfs:label ?scan ; cw:hasBaseline ?baseline .
-    ?baseline cco:ont00001986 ?f .
-    ?f rdfs:label ?finding ; cw:hasFingerprint ?print .
-    ?print ia:identifierText ?text ; cw:fingerprintAlgorithm ?algorithm .
-    FILTER NOT EXISTS { ?s cco:ont00001986 ?current . ?current cw:hasFingerprint ?currentPrint .
+    ?baseline cco:ont00001986 ?id .
+    FILTER EXISTS { ?id cw:hasFingerprint ?any }
+    FILTER NOT EXISTS { ?id cw:hasFingerprint ?print .
+                        ?print ia:identifierText ?text ; cw:fingerprintAlgorithm ?algorithm .
+                        ?s cco:ont00001986 ?current .
+                        ?current cw:hasFingerprint ?currentPrint .
                         ?currentPrint ia:identifierText ?text ; cw:fingerprintAlgorithm ?algorithm }
     BIND ("gone" AS ?state)
   }
-} ORDER BY ?scan ?state ?finding
+  OPTIONAL { ?id rdfs:label ?finding }
+} ORDER BY ?scan ?state ?finding ?id

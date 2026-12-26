@@ -73,7 +73,7 @@ cws:RegionStartLine a sh:PropertyShape ;
     sh:path cw:startLine ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
-    sh:datatype xsd:integer ;
+    sh:or ( [ sh:datatype xsd:integer ] [ sh:datatype xsd:nonNegativeInteger ] [ sh:datatype xsd:positiveInteger ] ) ;
     sh:minInclusive 1 ;
     sh:message "A code region has exactly one start line (cw:startLine), a whole number from 1." .
 
@@ -110,7 +110,7 @@ cws:StepIndex a sh:PropertyShape ;
     sh:path cw:stepIndex ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
-    sh:datatype xsd:integer ;
+    sh:or ( [ sh:datatype xsd:integer ] [ sh:datatype xsd:nonNegativeInteger ] [ sh:datatype xsd:positiveInteger ] ) ;
     sh:minInclusive 0 ;
     sh:message "A flow step has exactly one index (cw:stepIndex), a whole number from 0." .
 

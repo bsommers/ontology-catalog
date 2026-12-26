@@ -104,17 +104,27 @@ file per rule, and its first line says which rule it breaks.
 | `CapabilityWeaknessType` | a declared capability names at least one weakness type |
 | `SecuritySeverityRange` | a security severity score is from 0 to 10 |
 
+A line or an index is a whole number, written the short way (`7`, which Turtle reads as
+`xsd:integer`) or with the datatype the property declares (`"7"^^xsd:positiveInteger`).
+
 The queries in `queries/code-weakness/` answer the competency questions over
 `examples/tier4/weakness-scans.ttl`; `expected.json` holds the answers.
 
 How the queries decide:
 
+- **Scan report (1):** one row for each rating of each finding. A finding about a whole file has a
+  row with no line.
 - **Same defect (2):** the same file, the same weakness types with at least one, and start lines at
-  most 3 apart.
+  most 3 apart. One row for each pair of findings and pair of start lines.
+- **Flow steps (3):** each row names its flow, because a finding may have several. A step need not
+  have words of its own.
 - **Found, missed, flagged though safe (4):** only for weakness types the detector claims, in the
   language it claims them for, on samples one of its scans examined. A finding counts when it is of
-  the labelled type and anywhere in the sample; the line is not compared.
-- **New, still there, gone (5):** by fingerprint. A finding with no fingerprint is left out.
+  the labelled type and anywhere in the sample; the line is not compared. The answer is given for
+  each scan, because two scans of one sample need not agree.
+- **New, still there, gone (5):** two findings are the same one when they share a fingerprint, and one
+  shared fingerprint is enough. Each finding has one row and one state, and the last column names
+  it, since two findings may read alike. A finding with no fingerprint is left out.
 
 ## Importing SARIF
 

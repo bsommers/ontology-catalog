@@ -136,12 +136,16 @@ def test_two_scans_of_the_same_code_answer_what_changed(cat, merged, sample):
     assert errors == []
     data = rdfs_entail(_graph(first) + _graph(second), merged)
     query = (ROOT / "queries/code-weakness/cq5-since-baseline.rq").read_text()
-    assert [[str(v) for v in row] for row in data.query(query)] == [
+    rows = [[str(v) for v in row] for row in data.query(query)]
+    assert [row[:3] for row in rows] == [
         ["alphascan scan tuesday", "gone", "request data reaches an old page"],
         ["alphascan scan tuesday", "new", "request data reaches a debug page"],
         ["alphascan scan tuesday", "new", "request data reaches a page"],
         ["alphascan scan tuesday", "still there", "request data reaches a query"],
     ]
+    # The last column names the finding: the one that is gone is the earlier scan's.
+    assert [row[3].startswith(f"{BASE}scan/monday/") for row in rows] == [True, False, False, False]
+    assert all(row[3].startswith(f"{BASE}scan/") for row in rows)
 
 
 def test_conversion_is_deterministic(cat, sample):
