@@ -14,6 +14,13 @@ Written before the classes. The module is done when data using it can answer eac
 4. At a given time, which findings are still open, and which are suppressed, why and until when?
 5. For each set of criteria, how many results are met, not met, inconclusive and not assessed?
 
+Added for version 0.3.0, again before the terms:
+
+6. For one subject, what was the result for each criterion each time it was assessed, and which
+   result is the latest?
+7. Which criteria do not apply to which subject and why, and which are only partly met and on what
+   evidence?
+
 ## Terms
 
 Module `ontologies/tier2/assessment.ttl`, prefix `assess:`. It imports `information-asset`.
