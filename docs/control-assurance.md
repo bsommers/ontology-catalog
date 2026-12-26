@@ -163,16 +163,57 @@ uses a few identifiers and titles of NIST SP 800-53 and none of its control text
 Data that conforms to the rules gives questions 3 and 5 no bad rows. So the example shows only the good
 answers to those two, and the tests show the others on small invented data.
 
+## Importing the NIST catalog
+
+`ocat convert-controls FILE` turns a JSON index of the NIST SP 800-53 Rev. 5 controls into data for
+this module. `data/tier4/sp800-53-r5.ttl` is the result for `vendor/nist/sp800-53-r5-index.json`,
+release 5.1.1, and a test keeps the two in step.
+
+```
+uv run ocat convert-controls vendor/nist/sp800-53-r5-index.json --validate --out data/tier4/sp800-53-r5.ttl
+```
+
+The vendored index keeps only NIST's facts. To rebuild it from a fuller index, then convert again:
+
+```
+uv run ocat convert-controls full-index.json --reduce --out vendor/nist/sp800-53-r5-index.json
+```
+
+What is read and what is written:
+
+| In the index | In the data |
+|---|---|
+| `version`, `source_url` | one `ca:ControlCatalog` with the release in its label and `dcterms:source` |
+| `controls[].family` | a `ca:ControlFamily` with `ca:familyCode` and NIST's name for it |
+| a control with no `base` | a `ca:Control` with `ca:controlId` and its title as label |
+| a control with a `base` | a `ca:ControlEnhancement` with `ca:enhances` |
+| `withdrawn_ids` | `ca:withdrawnControlId` literals on the catalog |
+
+The index holds family codes and no names, so the twenty names are a table in `controls.py`. The
+default IRIs begin `https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/`. `--base`
+sets another prefix.
+
+Left out: all control text and summaries, parameters and baselines. Each field that is dropped is
+counted in a comment at the top of the output. The index does not say where a withdrawn control was
+incorporated or moved, so the data does not say it either.
+
+An index that fails a check gives errors and no output. The checks cover the form of each
+identifier, its family, its title, its base control, and identifiers that appear twice.
+
+The output is in `data/tier4/`, not `examples/tier4/`. `ocat check` validates every example, and
+this file made it take about 52 seconds instead of 14. A test validates it against every shape.
+`ocat check` and `ocat reason` do not load it. To use it, load it beside your own data.
+
 ## Not covered
 
 Planned next steps:
 
 - The logic companion, which would find clashes between rules with no data.
-- A generator for the full NIST SP 800-53 index.
 - Typed bounds on parameter values. A value is kept as written.
 
 Not planned yet:
 
 - Allow or deny decisions of an access gate.
 - Control statement text, parameter labels and assessment objectives.
+- NIST baselines and parameter slots from the index.
 - How much of a control is met when it is partly met.

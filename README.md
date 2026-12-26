@@ -18,7 +18,7 @@ samples whose answer is known.
 | 3 domain | repository ecosystems | `repo-ecosystem` (`reco:`) |
 | 3 domain | code weakness | `code-weakness` (`cw:`) |
 | 3 domain | control assurance | `control-assurance` (`ca:`) |
-| 4 instance | individual games, runs, fleets of repositories and scans | `examples/tier4/` |
+| 4 instance | individual games, runs, fleets of repositories and scans | `examples/tier4/`, `data/tier4/` |
 | bridge | alignments | `bridge-game-factory-lines`, `bridge-action-catalog` |
 
 A module may only use terms from modules it imports, and never from a higher tier. `ocat check`
@@ -57,7 +57,7 @@ uv run ocat modules          # list modules by tier
 uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 2 s)
                              # shapes come from the modules that declare them in catalog.json
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 337 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 397 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
@@ -73,6 +73,7 @@ to local files.
 | `ocat reason [--no-examples]` | Runs HermiT over the merged catalog. |
 | `ocat convert-game FILE [--base IRI] [--out F] [--validate]` | Converts a game's `*.ontology.json` (game-factory/ontology@1) to tier 4 Turtle. |
 | `ocat convert-sarif FILE [--base IRI] [--scan NAME] [--strip-prefix P] [--baseline IRI] [--out F] [--validate]` | Converts scan results in SARIF 2.1.0 to tier 4 Turtle under `code-weakness`. |
+| `ocat convert-controls FILE [--base IRI] [--out F] [--validate \| --reduce]` | Converts a JSON index of NIST SP 800-53 controls to tier 4 Turtle under `control-assurance`. |
 | `ocat validate FILES` | Checks Turtle instance files against every declared SHACL file. |
 | `ocat site [--out DIR]` | Builds the static site that serves each module at its IRI (`<iri>.html` with one anchor per term, and `<iri>.ttl`). |
 
@@ -94,6 +95,8 @@ action catalog), `game-factory-lines.ttl` (from the vocabulary packs), both brid
 `examples/tier4/knights.ttl`, `catalog-v001.xml` and the alignment report. `ocat check` fails when any
 of them is stale. `examples/tier4/alphascan-import.ttl` is written by `ocat convert-sarif` from
 `examples/sarif/alphascan.sarif.json`, and a test fails when it is stale.
+`data/tier4/sp800-53-r5.ttl` is written by `ocat convert-controls` from
+`vendor/nist/sp800-53-r5-index.json`, and a test fails when it is stale.
 
 ## Further reading
 
@@ -112,4 +115,4 @@ of them is stale. `examples/tier4/alphascan-import.ttl` is written by `ocat conv
 
 ## Licence
 
-The catalog's own modules are Apache-2.0. BFO is CC BY 4.0 and CCO is BSD-3-Clause; see `vendor/`.
+The catalog's own modules are Apache-2.0. BFO is CC BY 4.0 and CCO is BSD-3-Clause; the NIST control facts are public domain; see `vendor/`.
