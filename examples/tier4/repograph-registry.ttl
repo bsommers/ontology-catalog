@@ -1,0 +1,61 @@
+# Tier-4 instance graph describing the local repograph registry stack, Neo4j graph DB,
+# dual MCP servers (repograph-mcp + read-only ontology-mcp), polling schedule, and
+# links to the BFO 4-tier ontology catalog and unpublished ontology modules.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix reco: <https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem#> .
+@prefix cmap: <https://bsommers.github.io/ontology-catalog/tier3/code-mapping#> .
+
+<urn:repograph:registry:local> a cmap:RepositoryRegistry ;
+    rdfs:label "local repograph registry"@en ;
+    cmap:linksToOntologyModule <urn:repograph:ontology:repo-ecosystem> ,
+        <urn:repograph:ontology:code-mapping> ,
+        <urn:repograph:ontology:bfo-4-tier-software-dev> ,
+        <urn:repograph:ontology:ontological-firewall> .
+
+<urn:repograph:db:neo4j> a cmap:GraphDatabaseServer ;
+    rdfs:label "repograph-neo4j (Neo4j 5 Community)"@en ;
+    cmap:endpointUrl "bolt://127.0.0.1:7688" .
+
+<urn:repograph:mcp:repograph> a cmap:MCPServer ;
+    rdfs:label "repograph-mcp"@en ;
+    cmap:endpointUrl "http://127.0.0.1:8797/mcp" ;
+    cmap:isReadOnly false ;
+    cmap:backedByDatabase <urn:repograph:db:neo4j> ;
+    cmap:exposesRegistry <urn:repograph:registry:local> .
+
+<urn:repograph:mcp:ontology-ro> a cmap:MCPServer ;
+    rdfs:label "ontology-mcp (read-only)"@en ;
+    cmap:endpointUrl "http://127.0.0.1:8798/mcp" ;
+    cmap:isReadOnly true ;
+    cmap:backedByDatabase <urn:repograph:db:neo4j> ;
+    cmap:exposesRegistry <urn:repograph:registry:local> .
+
+<urn:repograph:schedule:cron-6h> a cmap:PollingSchedule ;
+    rdfs:label "repograph incremental 6-hour cron"@en ;
+    cmap:cronExpression "15 */6 * * *" .
+
+<urn:repograph:clone:~/src/repograph> a reco:LocalRepository ;
+    rdfs:label "~/src/repograph"@en ;
+    reco:directoryPath "~/src/repograph" ;
+    reco:checkedOutBranch "main" .
+
+<urn:repograph:graph:graphify:repograph> a cmap:CodeGraph ;
+    rdfs:label "graphify code graph for ~/src/repograph"@en ;
+    cmap:mapsRepository <urn:repograph:clone:~/src/repograph> ;
+    cmap:producedByTool cmap:graphify ;
+    cmap:nodeCount 0 ;
+    cmap:edgeCount 0 .
+
+<urn:repograph:ontology:repo-ecosystem> a ia:InformationAsset ;
+    rdfs:label "repo-ecosystem (Tier 3)"@en .
+
+<urn:repograph:ontology:code-mapping> a ia:InformationAsset ;
+    rdfs:label "code-mapping (Tier 3)"@en .
+
+<urn:repograph:ontology:bfo-4-tier-software-dev> a ia:InformationAsset ;
+    rdfs:label "BFO-4-tier software-dev (unpublished Tier 3)"@en .
+
+<urn:repograph:ontology:ontological-firewall> a ia:InformationAsset ;
+    rdfs:label "ontological-firewall darkos_domain (unpublished Tier 3)"@en .
