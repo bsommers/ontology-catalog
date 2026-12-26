@@ -105,3 +105,10 @@ def test_loop_using_an_unimplemented_action_warns(cat, merged):
     ont.set((GACT["ai.face"], status, Literal("gap")))
     ok, text = shacl_validate(cat, g, ont)
     assert ok and "no factory module fully implements" in text
+
+
+@pytest.mark.parametrize("term, pack_term", [(GPROD.Approval, "gw:Approval"), (GPROD.GatewayJob, "gw:Job")])
+def test_gateway_definitions_say_which_source_they_follow(cat, merged, term, pack_term):
+    notes = [str(n) for n in merged.objects(term, URIRef("http://www.w3.org/2004/02/skos/core#scopeNote"))]
+    assert len(notes) == 1
+    assert pack_term in notes[0] and "game-factory-gateway" in notes[0]

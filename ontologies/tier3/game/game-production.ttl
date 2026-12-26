@@ -144,7 +144,8 @@ gprod:StationExecution a owl:Class ;
 gprod:GatewayJob a owl:Class ;
     rdfs:subClassOf gprod:ProductionRun ;
     rdfs:label "gateway job"@en ;
-    skos:definition "A Production Run that a gateway dispatches, spanning one or more station executions under one policy and budget."@en .
+    skos:definition "A Production Run that a gateway dispatches, spanning one or more station executions under one policy and budget."@en ;
+    skos:scopeNote "This definition follows the game-factory-lines vocabulary term gw:Job. The running game-factory-gateway differs: it emits one job for each capability call, not one that spans stations."@en .
 
 gprod:CapabilityCall a owl:Class ;
     rdfs:subClassOf sd:OperationInvocation ;
@@ -230,7 +231,8 @@ gprod:ProductionPolicy a owl:Class ;
 gprod:Approval a owl:Class ;
     rdfs:subClassOf cco:ont00000751 ;
     rdfs:label "approval"@en ;
-    skos:definition "An Action Permission that a person grants for one station execution or gateway job that a production policy holds for approval."@en .
+    skos:definition "An Action Permission that a person grants for one station execution or gateway job that a production policy holds for approval."@en ;
+    skos:scopeNote "This definition is the catalog's reading of the game-factory-lines vocabulary term gw:Approval, a recorded approval decision. The running game-factory-gateway differs: it approves by a pattern that names capabilities, and records no person who granted it."@en .
 
 ### Object properties: the plan
 
