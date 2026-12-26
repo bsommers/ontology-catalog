@@ -60,7 +60,7 @@ uv run ocat modules          # list modules by tier
 uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 14 s)
                              # shapes come from the modules that declare them in catalog.json
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 726 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 781 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
@@ -70,11 +70,11 @@ to local files.
 
 | Command | Does |
 |---|---|
-| `ocat import-game-factory --source ~/src/fun` | Snapshots the game-factory inputs into `sources/game-factory/` and records the commit and SHA-256 of each in `sources.lock.json`. |
+| `ocat import-game-factory --source DIR` | Snapshots the inputs from the `game-factory` and `game-factory-lines` checkouts under `DIR` into `sources/game-factory/` and records the commit and SHA-256 of each in `sources.lock.json`. |
 | `ocat generate [--check]` | Rebuilds the generated modules, both bridges, the Protégé catalog, the knights example and `docs/reports/game-factory-alignment.md`. With `--check`, lists stale files and exits 1. |
 | `ocat check [--json]` | Runs every structural check and validates `examples/tier4/` against every declared SHACL file. |
 | `ocat reason [--no-examples]` | Runs HermiT over the merged catalog. |
-| `ocat convert-game FILE [--base IRI] [--out F] [--validate]` | Converts a game's `*.ontology.json` (game-factory/ontology@1) to tier 4 Turtle. |
+| `ocat convert-game FILE [--base IRI] [--out F] [--validate]` | Converts a game's `*.ontology.json` (game-factory/ontology@1) to tier 4 Turtle. A file that game-factory's own rules refuse is rejected. A game name that is not a slug stays the label, and the identifier is derived from it. |
 | `ocat convert-sarif FILE [--base IRI] [--scan NAME] [--strip-prefix P] [--baseline IRI] [--out F] [--validate]` | Converts scan results in SARIF 2.1.0 to tier 4 Turtle under `code-weakness`. |
 | `ocat convert-controls FILE [--base IRI] [--out F] [--validate \| --reduce]` | Converts a JSON index of NIST SP 800-53 controls to tier 4 Turtle under `control-assurance`. `--reduce` writes the index from NIST's OSCAL catalog. |
 | `ocat convert-reading FILE... --base IRI [--taxonomy FILE] [--out F] [--validate]` | Converts corpus files of a reading collection to tier 4 Turtle under `scholarly`. |

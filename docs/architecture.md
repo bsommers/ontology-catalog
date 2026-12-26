@@ -8,7 +8,7 @@ generates some modules from game-factory sources and checks all of them.
 ```mermaid
 flowchart LR
   subgraph game-factory checkouts
-    ac[game-factory-action-catalog<br/>actions.json, kinds.json, examples]
+    ac[game-factory<br/>actions.json, kinds.json, examples]
     gl[game-factory-lines<br/>vocab/*.vocab.json, flx.context.jsonld]
   end
   ac -- ocat import-game-factory --> snap[sources/game-factory/<br/>+ sources.lock.json]
@@ -24,6 +24,12 @@ Generation reads only the snapshot, never the live checkouts, so it is repeatabl
 `ocat generate --check` can say whether committed files are current. The lock file records, for each
 input, the repository commit, branch, whether the file is tracked and whether it had local changes.
 
+The snapshot is taken from the main branches of `game-factory` and `game-factory-lines`. It holds 51
+actions, 11 entity kinds and 13 relations, and eight vocabulary packs. `gm`, `gf` and `fm` are at
+version 1.2.0 and the other five at 1.0.0. `ocat generate` stops if a kind or relation of
+`kinds.json` has no catalog term in `convert.py`, or if the mapping table names a term the packs lack.
+The alignment report lists every pack term that is not mapped.
+
 ## Modules (`src/ontology_catalog/`)
 
 | File | Responsibility |
@@ -32,7 +38,7 @@ input, the repository commit, branch, whether the file is tracked and whether it
 | `turtle.py` | Deterministic Turtle writer: sorted, declares only the prefixes used, so generated files diff cleanly. |
 | `sources.py` | Snapshots the inputs and verifies them against the lock. |
 | `generate.py` | Builds the generated modules, the bridges, the Protégé catalog and the alignment report. Refuses to run if a pack's namespace differs from `catalog.json`. |
-| `convert.py` | Converts game-factory/ontology@1 JSON to tier 4 Turtle, with the same rules as game-factory's own validator. |
+| `convert.py` | Converts game-factory/ontology@1 JSON to tier 4 Turtle. Checks the file against game-factory's schema and rules first, returns errors and never raises, invents nothing, and counts what it leaves out. A game name that is not a slug stays the label; the module says how its identifier is derived. |
 | `sarif.py` | Converts SARIF 2.1.0 scan results to tier 4 Turtle under `code-weakness`. Checks the file first, invents nothing, and counts what it leaves out. |
 | `controls.py` | Converts a JSON index of NIST SP 800-53 controls to tier 4 Turtle under `control-assurance`, and reduces an index to NIST's facts. Checks the input first and counts what it leaves out. |
 | `reading.py` | Converts corpus and taxonomy files of a reading collection to tier 4 Turtle under `scholarly`. Checks the files first, invents nothing, copies no abstract or note, and counts what it leaves out. |
