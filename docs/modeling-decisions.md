@@ -89,6 +89,26 @@ See [code-weakness.md](code-weakness.md).
 - **Queries for forbidden data list every case.** Questions 3 and 5 ask for data the rules refuse, so
   their queries list each case with a verdict on it and can run before or without validation.
 
+## Tier 3: scholarly
+
+See [scholarly.md](scholarly.md).
+
+- **A work is not an information asset.** `ia:InformationAsset` is content that an agent manages and
+  stores as files. A cited book on a reading list is neither. So `sch:Work` sits directly under CCO's
+  information content entity. A work whose files are held can also be typed `ia:InformationAsset`,
+  which gives it files, a licence and a version. No tier 2 file changed.
+- **A reading list is not a manifest of assets**, for the same reason. It is a descriptive ICE with its
+  own `sch:listsWork`, under the CCO property that `ia:listsAsset` sits under.
+- **A work identifier sits beside `ia:AssetIdentifier`**, under CCO's non-name identifier.
+- **A link between works is an individual**, not a triple, because it carries a relation and a basis.
+  A link without a reference list behind it cannot say "cites".
+- **A credit is a record, not a person.** A name on a work does not say who it is.
+- **Closed values are individuals** (link relation, link basis, reading status). Priority and
+  assignment method are strings, as priority and method are in control assurance.
+- **A publication date has no range**, because HermiT handles no date type that can say "a year".
+- **Citing a source is not being about it.** A statement that cites a work is about its own subject,
+  not about the work. So `sch:citesSource` has no parent property. CCO has no property for citing.
+
 ## Tier 3: two sides of a game
 
 A game has an in-world side and a real-world side, and the catalog keeps them apart.
