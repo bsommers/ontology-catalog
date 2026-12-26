@@ -1,4 +1,6 @@
 # 5. For each set of criteria, how many results are of each value?
+# Every round of assessment is counted, so these are not the current totals: question 6 gives the
+# latest result.
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX cco: <https://www.commoncoreontologies.org/>
 PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>

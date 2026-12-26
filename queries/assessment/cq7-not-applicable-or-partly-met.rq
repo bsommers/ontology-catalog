@@ -1,18 +1,18 @@
 # 7. Which criteria do not apply to which subject and why, and which are only partly met and on what
 # evidence?
-# ?why is the stated reason when there is one, and otherwise the evidence.
+# A row holds the stated reason and one piece of evidence, either of which may be missing. A result
+# with several pieces of evidence has one row for each.
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX cco: <https://www.commoncoreontologies.org/>
 PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
 PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
 PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
-SELECT ?subject ?criterion ?result ?why WHERE {
+SELECT DISTINCT ?subject ?criterion ?result ?reason ?evidence WHERE {
   ?v a assess:Verdict ; assess:hasSubject/rdfs:label ?subject ;
      assess:againstCriterion/rdfs:label ?criterion ; assess:hasValue ?value .
   FILTER (?value IN (assess:notApplicable, assess:partlyMet))
   ?value rdfs:label ?result .
   OPTIONAL { ?v assess:reason ?reason }
   OPTIONAL { ?v assess:hasEvidence/rdfs:label ?evidence }
-  BIND (COALESCE(?reason, ?evidence) AS ?why)
-} ORDER BY ?subject ?criterion ?result
+} ORDER BY ?subject ?criterion ?result ?reason ?evidence

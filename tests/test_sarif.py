@@ -357,3 +357,53 @@ def test_a_scan_time_that_is_not_a_utc_time_is_an_error(cat, invocation, message
     text, errors = _convert(cat, _invoked(invocation))
     assert text == ""
     assert any(message in e for e in errors), errors
+
+
+@pytest.mark.parametrize("stated, written", [
+    ("2026-03-02", "2026-03-02T00:00:00Z"),
+    ("2026-03-02Z", "2026-03-02T00:00:00Z"),
+    ("2026-03-02T09Z", "2026-03-02T09:00:00Z"),
+    ("2026-03-02T09:00Z", "2026-03-02T09:00:00Z"),
+    ("2026-03-02T09:00:00.1234567Z", "2026-03-02T09:00:00.123456Z"),
+    ("2026-03-02T09:00:00.000000000001Z", "2026-03-02T09:00:00.000000Z"),
+])
+def test_every_utc_form_of_a_time_is_written_as_a_date_time(cat, stated, written):
+    text, errors = _convert(cat, _invoked({"startTimeUtc": stated}))
+    assert errors == []
+    assert f'assess:startedAt "{written}"^^xsd:dateTime' in text
+
+
+@pytest.mark.parametrize("value", ["2026-03-02T24:00:00Z", "2026-03-02T24:00Z", "2016-12-31T23:59:60Z",
+                                   "2016-12-31T23:59:60.5Z"])
+def test_a_time_that_a_date_time_cannot_hold_is_left_out_and_counted(cat, value):
+    text, errors = _convert(cat, _invoked({"startTimeUtc": "2016-01-01T00:00:00Z", "endTimeUtc": value}))
+    assert errors == []
+    assert "#   1 x times that xsd:dateTime cannot hold" in text.splitlines()
+    assert "assess:startedAt" in text and "assess:endedAt" not in text
+
+
+@pytest.mark.parametrize("value", ["2026-02-30", "2026-02-30T23:59:60Z", "2026-03-02T24:00:01Z",
+                                   "2026-03-02T25:00:00Z", "2026-03-02T09:61Z", "2026-03-02T09:00:61Z",
+                                   "2026-03-02T09:00", "2026-03-02T09:00+00:00", ["2026-03-02"]])
+def test_a_time_that_is_nonsense_stays_an_error(cat, value):
+    text, errors = _convert(cat, _invoked({"startTimeUtc": value}))
+    assert text == ""
+    assert any("startTimeUtc" in e for e in errors), errors
+
+
+@pytest.mark.parametrize("start, end", [
+    ("2026-03-02T09:00:00Z", "2026-03-02"),
+    ("2026-03-02T09:00:30Z", "2026-03-02T09:00Z"),
+])
+def test_an_end_stated_less_precisely_than_the_start_does_not_refuse_the_file(cat, merged, start, end):
+    """The end is not before the start as far as it was stated, but written out it would be."""
+    text, errors = _convert(cat, _invoked({"startTimeUtc": start, "endTimeUtc": end}))
+    assert errors == []
+    assert "#   1 x end times stated too roughly to follow the start" in text.splitlines()
+    assert "assess:startedAt" in text and "assess:endedAt" not in text
+    assert shacl_report(cat, _graph(text), merged)[0]
+
+
+def test_an_end_on_an_earlier_day_than_the_start_is_still_an_error(cat):
+    _, errors = _convert(cat, _invoked({"startTimeUtc": "2026-03-02T09:00:00Z", "endTimeUtc": "2026-03-01"}))
+    assert any("ends before it starts" in e for e in errors), errors

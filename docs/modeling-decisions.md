@@ -25,7 +25,7 @@ whole stack keeps one upper ontology and one set of disjointness axioms.
 - A verdict is information about a subject (a Descriptive ICE), never a quality of it, so two
   assessments can disagree without making the data inconsistent. It is not a CCO Measurement, which
   would tie it to a measured quality.
-- The four verdict values are individuals of a closed, pairwise different set. A missing check is
+- The six verdict values are individuals of a closed, pairwise different set. A missing check is
   stated (`notAssessed`, with a reason), so it cannot be mistaken for a pass.
 - Evidence is a relation, not a class: any information can serve.
 - A suppression is prescriptive: it directs how a finding is treated and leaves the finding in place.

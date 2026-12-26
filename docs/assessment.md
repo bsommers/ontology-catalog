@@ -131,6 +131,11 @@ rule, and its first line says which rule it breaks.
 | `ProofNeedsEvidence` | confirmed and likely need evidence |
 | `FindingProbability` | at most one probability, from 0 to 1 |
 
+Questions 1 and 5 cover every round of assessment, not only the newest. Question 1 names the
+assessment of each row. Question 6 gives the latest result, and marks results that end at the same
+instant as tied. Question 7 shows the reason and the evidence in separate columns, with one row for
+each piece of evidence.
+
 The queries in `queries/assessment/` answer the competency questions over
 `examples/tier4/build-check.ttl`, `code-scan.ttl` and `access-review.ttl` together; `expected.json`
 holds the answers. `access-review.ttl` shows two reviews of one service three months apart.

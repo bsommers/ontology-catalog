@@ -31,7 +31,9 @@ COMPUTED_FINGERPRINT = "ocat-rule-file-line/1"
 _CWE_ID = re.compile(r"^CWE-0*([1-9][0-9]{0,6})$", re.IGNORECASE)
 _CWE_TAG = re.compile(r"^(?:.*/)?cwe-0*([1-9][0-9]{0,6})$", re.IGNORECASE)
 _SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:")
-_UTC = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?Z$")
+# The UTC forms of SARIF 3.9: a date alone, or a date and a time to the hour, minute, second or less.
+_UTC = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2})"
+                  r"(?:T([0-9]{2})(?::([0-9]{2})(?::([0-9]{2})(\.[0-9]+)?)?)?Z|Z)?")
 _IRI = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:[^\s<>\"{}|\\^`]+$")
 _LABEL_MAX = 200
 
@@ -51,6 +53,30 @@ def _as_dict(value) -> dict:
 def _index(value, size: int) -> int | None:
     """value, when it is a position in a list of that size."""
     return value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value < size else None
+
+
+def _utc_time(value) -> tuple[str | None, datetime | None, int] | None:
+    """(xsd:dateTime text, moment, how many of hour, minute and second were stated) of a UTC time.
+    None when value is not one. The text is None when the time exists but xsd:dateTime cannot hold it:
+    hour 24 or a leap second."""
+    m = _UTC.fullmatch(value) if isinstance(value, str) else None
+    if not m:
+        return None
+    date, hour, minute, second = m.group(1), int(m.group(2) or 0), int(m.group(3) or 0), int(m.group(4) or 0)
+    fraction = (m.group(5) or "")[:7]
+    try:
+        day = datetime.fromisoformat(f"{date}T00:00:00+00:00")
+    except ValueError:
+        return None
+    if hour == 24:
+        return (None, None, 0) if not (minute or second or (m.group(5) or "").strip(".0")) else None
+    if hour > 23 or minute > 59 or second > 60:
+        return None
+    if second == 60:
+        return None, None, 0
+    moment = day.replace(hour=hour, minute=minute, second=second, microsecond=int(fraction[1:].ljust(6, "0")))
+    precision = sum(m.group(i) is not None for i in (2, 3, 4))
+    return f"{date}T{hour:02}:{minute:02}:{second:02}{fraction}Z", moment, precision
 
 
 def _cwe(text, pattern=_CWE_ID) -> str | None:
@@ -104,23 +130,33 @@ class _Run:
         if len(invocations) > 1:
             self._skip("times of a run with several invocations")
             return None, None
-        stated, moments = {}, {}
+        times = {}
         for key in ("startTimeUtc", "endTimeUtc"):
             value = _as_dict(invocations[0]).get(key)
             if value is None:
                 continue
-            try:
-                moments[key] = datetime.fromisoformat(value[:-1] + "+00:00") if isinstance(value, str) and _UTC.fullmatch(value) else None
-            except ValueError:
-                moments[key] = None
-            if moments[key] is None:
+            read = _utc_time(value)
+            if read is None:
                 shown = value if isinstance(value, str) and len(value) <= 40 else type(value).__name__
                 self.errors.append(f"{where}.invocations[0].{key}: {shown!r} is not a UTC time such as 2026-03-02T09:00:00Z")
+            elif read[0] is None:
+                self._skip("times that xsd:dateTime cannot hold")
             else:
-                stated[key] = value
-        if len(stated) == 2 and len(moments) == 2 and moments["endTimeUtc"] < moments["startTimeUtc"]:
-            self.errors.append(f"{where}.invocations[0]: the run ends before it starts")
-        return stated.get("startTimeUtc"), stated.get("endTimeUtc")
+                times[key] = read
+        started, start, start_precision = times.get("startTimeUtc", (None, None, 0))
+        ended, end, end_precision = times.get("endTimeUtc", (None, None, 0))
+        if started and ended and end < start:
+            # An end stated more roughly than the start is compared only as far as it was stated.
+            cut = start
+            if end_precision < start_precision or end.microsecond == 0:
+                dropped = ("hour", "minute", "second")[end_precision:]
+                cut = start.replace(microsecond=0, **dict.fromkeys(dropped, 0))
+            if end < cut:
+                self.errors.append(f"{where}.invocations[0]: the run ends before it starts")
+            else:
+                self._skip("end times stated too roughly to follow the start")
+                ended = None
+        return started, ended
 
     def _skip(self, what: str) -> None:
         self.left_out[what] = self.left_out.get(what, 0) + 1

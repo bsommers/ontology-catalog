@@ -2,6 +2,8 @@
 # result is the latest?
 # Change the subject in VALUES to ask about another one. A result whose assessment gives no end time
 # cannot be put in order and is left out.
+# Two results can end at the same instant, from two assessments or from one. Neither is later, so
+# each is marked "latest, tied".
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX cco: <https://www.commoncoreontologies.org/>
 PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
@@ -17,5 +19,9 @@ SELECT ?criterion ?ended ?result ?latest WHERE {
   BIND (IF(EXISTS { ?other cco:ont00001986 ?w ; assess:endedAt ?later .
                     ?w a assess:Verdict ; assess:hasSubject ?subject ; assess:againstCriterion ?c .
                     FILTER (?later > ?ended) },
-           "", "latest") AS ?latest)
-} ORDER BY ?criterion ?ended
+           "",
+           IF(EXISTS { ?peer cco:ont00001986 ?x ; assess:endedAt ?same .
+                       ?x a assess:Verdict ; assess:hasSubject ?subject ; assess:againstCriterion ?c .
+                       FILTER (?x != ?v && ?same = ?ended) },
+              "latest, tied", "latest")) AS ?latest)
+} ORDER BY ?criterion ?ended ?result

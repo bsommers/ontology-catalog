@@ -146,3 +146,57 @@ def test_example_shows_every_verdict_value_and_both_times(data, graphs):
     values = set(graphs["assessment"].subjects(RDF.type, ASSESS.VerdictValue))
     assert set(data.objects(None, ASSESS.hasValue)) == values
     assert set(data.subjects(ASSESS.startedAt, None)) and set(data.subjects(ASSESS.endedAt, None))
+
+
+def _answer(merged, query: str, turtle: str) -> list:
+    g = rdfs_entail(Graph().parse(data=QUERY_PREFIXES + turtle, format="turtle"), merged)
+    text = (ROOT / f"queries/assessment/{query}.rq").read_text()
+    return [[None if v is None else str(v) for v in row] for row in g.query(text)]
+
+
+QUERY_PREFIXES = """
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ex: <https://example.org/access-review/> .
+ex:orders-service rdfs:label "service" .
+ex:c rdfs:label "criterion" .
+"""
+
+
+def _verdict(name: str, value: str, extra: str = "") -> str:
+    return (f"ex:{name} a assess:Verdict ; assess:hasSubject ex:orders-service ; "
+            f"assess:againstCriterion ex:c ; assess:hasValue assess:{value} {extra} .\n")
+
+
+def test_partly_met_shows_both_its_reason_and_each_piece_of_evidence_once(merged):
+    rows = _answer(merged, "cq7-not-applicable-or-partly-met",
+                   _verdict("v", "partlyMet", '; assess:reason "why" ; assess:hasEvidence ex:e1 , ex:e2')
+                   + 'ex:e1 rdfs:label "first" . ex:e2 rdfs:label "second" .')
+    assert rows == [["service", "criterion", "partly met", "why", "first"],
+                    ["service", "criterion", "partly met", "why", "second"]]
+
+
+def _ended(name: str, when: str, *verdicts: str) -> str:
+    return (f'ex:{name} assess:endedAt "{when}"^^xsd:dateTime ; '
+            f'cco:ont00001986 {", ".join("ex:" + v for v in verdicts)} .\n')
+
+
+@pytest.mark.parametrize("assessments", [
+    _ended("a", "2026-03-02T10:00:00Z", "v") + _ended("b", "2026-03-02T10:00:00Z", "w"),
+    _ended("a", "2026-03-02T10:00:00Z", "v") + _ended("b", "2026-03-02T12:00:00+02:00", "w"),
+    _ended("a", "2026-03-02T10:00:00Z", "v", "w"),
+], ids=["same-end", "same-instant-other-zone", "one-assessment"])
+def test_results_that_are_equally_late_are_shown_as_tied(merged, assessments):
+    rows = _answer(merged, "cq6-results-over-time",
+                   _verdict("old", "met") + _ended("z", "2026-01-01T00:00:00Z", "old")
+                   + _verdict("v", "met") + _verdict("w", "notMet") + assessments)
+    assert [(r[2], r[3]) for r in rows] == [("met", ""), ("met", "latest, tied"), ("not met", "latest, tied")]
+
+
+def test_not_met_says_which_assessment_each_row_comes_from(merged):
+    rows = _answer(merged, "cq1-not-met",
+                   _verdict("v", "notMet", "; assess:hasEvidence ex:e") + 'ex:e rdfs:label "log" .\n'
+                   + 'ex:a rdfs:label "spring" ; cco:ont00001986 ex:v .')
+    assert rows == [["service", "criterion", "spring", "log"]]

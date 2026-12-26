@@ -171,11 +171,17 @@ It invents nothing:
 The mapping to five levels uses the score first: from 9 critical, from 7 high, from 4 medium, above 0
 low. Otherwise the level: error is high, warning medium, note low, none informational.
 
+A time may be any UTC form SARIF allows. It is written as a dateTime: a date alone becomes midnight,
+missing minutes and seconds become zero, and digits past the sixth of a fraction are cut. Hour 24 and
+second 60 cannot be written, so such a time is left out and counted. An end that is stated more
+roughly than the start, and would fall before it once written out, is left out and counted too.
+
 A file is refused, with no output, when it is not SARIF 2.1.0, has no tool name, has a level or score
-outside its scale, a line number below 1, a start or end that is not a UTC time, or a location that
-is a path on a machine and not in the code. `--strip-prefix` removes the machine part. `--base` must be an IRI that ends with `/`. A path
-written with percent signs is decoded. What the module cannot hold yet is left out, and the first
-lines of the output count it.
+outside its scale, a line number below 1, a start or end that is not a UTC time, a run that ends
+before it starts, or a location that is a path on a machine and not in the code. `--strip-prefix`
+removes the machine part. `--base` must be an IRI that ends with `/`. A path written with percent
+signs is decoded. What the module cannot hold yet is left out, and the first lines of the output
+count it.
 
 ## Not covered
 

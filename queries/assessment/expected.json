@@ -1,9 +1,9 @@
 {
   "cq1-not-met": [
-    ["example orders service", "each account has only the access it needs", "spring list of accounts"],
-    ["example orders service", "keys are changed every 90 days", "spring list of keys"],
-    ["settings.py", "debug mode is off", "debug mode is switched on"],
-    ["settings.py", "no secret is written into source code", "a string that looks like a key on line 12"]
+    ["example orders service", "each account has only the access it needs", "spring access review", "spring list of accounts"],
+    ["example orders service", "keys are changed every 90 days", "spring access review", "spring list of keys"],
+    ["settings.py", "debug mode is off", "examplescan run", "debug mode is switched on"],
+    ["settings.py", "no secret is written into source code", "examplescan run", "a string that looks like a key on line 12"]
   ],
   "cq2-subject-results": [
     ["every control responds", "inconclusive", null],
@@ -43,7 +43,7 @@
     ["keys are changed every 90 days", "2026-06-02T15:30:00+00:00", "met", "latest"]
   ],
   "cq7-not-applicable-or-partly-met": [
-    ["example orders service", "doors open only by badge", "not applicable", "the service runs in a rented hall, and its doors are the owner's to control"],
-    ["example orders service", "each account has only the access it needs", "partly met", "summer list of accounts, three still too wide"]
+    ["example orders service", "doors open only by badge", "not applicable", "the service runs in a rented hall, and its doors are the owner's to control", null],
+    ["example orders service", "each account has only the access it needs", "partly met", null, "summer list of accounts, three still too wide"]
   ]
 }
