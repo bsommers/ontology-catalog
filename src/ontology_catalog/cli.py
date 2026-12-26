@@ -98,7 +98,7 @@ def _cmd_convert_sarif(cat: Catalog, args: argparse.Namespace) -> int:
             print(report, file=sys.stderr)
             return 1
     if args.out:
-        Path(args.out).write_text(text)
+        Path(args.out).write_text(text, encoding="utf-8")
         print(f"wrote {args.out}")
     else:
         sys.stdout.write(text)
@@ -108,8 +108,16 @@ def _cmd_convert_sarif(cat: Catalog, args: argparse.Namespace) -> int:
 def _cmd_convert_controls(cat: Catalog, args: argparse.Namespace) -> int:
     from .checks import shacl_validate
     from .controls import convert_controls_file, reduce_index_file
+    out = Path(args.out) if args.out else None
+    if out and out.exists() and Path(args.file).exists() and out.samefile(args.file):
+        print("error: --out is the input file, which would be overwritten", file=sys.stderr)
+        return 1
+    if args.source_url is not None and not args.reduce:
+        print("error: --source-url goes with --reduce", file=sys.stderr)
+        return 1
+    left_out: dict[str, int] = {}
     if args.reduce:
-        text, errors = reduce_index_file(Path(args.file))
+        text, errors = reduce_index_file(Path(args.file), source_url=args.source_url, left_out=left_out)
     else:
         text, errors = convert_controls_file(cat, Path(args.file), base=args.base)
     if errors:
@@ -121,8 +129,14 @@ def _cmd_convert_controls(cat: Catalog, args: argparse.Namespace) -> int:
         if not ok:
             print(report, file=sys.stderr)
             return 1
-    if args.out:
-        Path(args.out).write_text(text)
+    for what, n in sorted(left_out.items()):
+        print(f"left out: {n} x {what}", file=sys.stderr)
+    if out:
+        try:
+            out.write_text(text, encoding="utf-8")
+        except OSError as exc:
+            print(f"error: cannot write {args.out} ({exc.strerror})", file=sys.stderr)
+            return 1
         print(f"wrote {args.out}")
     else:
         sys.stdout.write(text)
@@ -192,10 +206,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--base", help="IRI prefix for the catalog and its controls "
                                   "(default: catalog base + data/nist/sp800-53-r5/)")
     s.add_argument("--out", help="write here instead of standard output")
+    s.add_argument("--source-url", help="with --reduce: where the input was taken from")
     either = s.add_mutually_exclusive_group()
     either.add_argument("--validate", action="store_true", help="also check the result against the SHACL shapes")
     either.add_argument("--reduce", action="store_true",
-                        help="write the index with only NIST's facts instead of Turtle, as kept under vendor/")
+                        help="write the index with only NIST's facts instead of Turtle, as kept under vendor/; "
+                             "also reads NIST's OSCAL catalog")
     s.set_defaults(fn=_cmd_convert_controls)
     s = sub.add_parser("validate", help="check Turtle instance files against the SHACL shapes")
     s.add_argument("files", nargs="+")

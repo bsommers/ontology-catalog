@@ -17,7 +17,23 @@ table.
 
 | File | What it is | Source | Licence |
 |---|---|---|---|
-| `nist/sp800-53-r5-index.json` | identifiers, titles, family codes, enhancements and withdrawn identifiers of the controls, release 5.1.1 | [NIST SP 800-53 Rev. 5](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final) | public domain (a work of the US government) |
+| `nist/sp800-53-r5-index.json` | identifiers, titles, family codes and names, enhancements and withdrawn identifiers of the NIST SP 800-53 Rev. 5 controls, version 5.2.0 | [usnistgov/oscal-content](https://github.com/usnistgov/oscal-content), tag `v1.6.0` | public domain (NIST's works are US government works) |
 
-Descriptive text and every other field were left out. `ocat convert-controls FILE --reduce` writes
-this form from a fuller index.
+The file it was made from:
+
+- Name: `NIST_SP-800-53_rev5_catalog.json`
+- URL: <https://raw.githubusercontent.com/usnistgov/oscal-content/v1.6.0/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json>
+- SHA-256: `64ca6b4161de51ab6af098a7d101d326f14c95e1abf721396cd8a049e8115eeb`
+- Version it states: 5.2.0
+
+It is not committed. To rebuild the index, download it and run this from the repository root:
+
+```
+uv run ocat convert-controls NIST_SP-800-53_rev5_catalog.json --reduce \
+  --source-url https://raw.githubusercontent.com/usnistgov/oscal-content/v1.6.0/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json \
+  --out vendor/nist/sp800-53-r5-index.json
+```
+
+Descriptive text and every other field were left out. So were the titles of the 182 withdrawn
+controls, and the links that say where they went: 166 `incorporated-into` and 34 `moved-to`. The
+module has no property for those links.

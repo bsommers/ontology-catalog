@@ -2,14 +2,13 @@
 
 The index is checked before anything is written, and an index that fails yields errors and no output.
 
-- Only NIST's facts are written: identifiers, titles, family codes, which control an enhancement adds
-  to, and which identifiers are withdrawn. Descriptive text and every other field are left out and
+- Only NIST's facts are written: identifiers, titles, family codes and names, which control an
+  enhancement adds to, and which identifiers are withdrawn. Descriptive text and every other field are left out and
   counted in the header of the output.
 - Nothing is invented. A withdrawn identifier is a literal on the catalog, with no title, and nothing
   says where it went unless the index says so.
-- The twenty family names are NIST's and are kept here, because the index holds only their codes.
-
 `reduce_index` writes the same index with only those facts, which is the form kept under vendor/.
+It reads such an index, or NIST's own OSCAL catalog in JSON.
 """
 from __future__ import annotations
 
@@ -20,33 +19,13 @@ from pathlib import Path
 from .catalog import Catalog
 from .turtle import Lit, TurtleDoc
 
-FAMILIES = {
-    "AC": "Access Control",
-    "AT": "Awareness and Training",
-    "AU": "Audit and Accountability",
-    "CA": "Assessment, Authorization, and Monitoring",
-    "CM": "Configuration Management",
-    "CP": "Contingency Planning",
-    "IA": "Identification and Authentication",
-    "IR": "Incident Response",
-    "MA": "Maintenance",
-    "MP": "Media Protection",
-    "PE": "Physical and Environmental Protection",
-    "PL": "Planning",
-    "PM": "Program Management",
-    "PS": "Personnel Security",
-    "PT": "Personally Identifiable Information Processing and Transparency",
-    "RA": "Risk Assessment",
-    "SA": "System and Services Acquisition",
-    "SC": "System and Communications Protection",
-    "SI": "System and Information Integrity",
-    "SR": "Supply Chain Risk Management",
-}
-_TOP = ("version", "source_url", "controls", "withdrawn_ids")
+_TOP = ("version", "source_url", "families", "controls", "withdrawn_ids")
 _FIELDS = ("id", "family", "title", "base")
+# NIST writes numbers without leading zeros, so one control has one spelling and the order is total.
 # Four digits are far more than the list uses, and keep the numbers small enough to sort by.
-_ID = re.compile(r"([A-Z]{2})-([0-9]{1,4})(?:\(([0-9]{1,4})\))?")
-_IRI = re.compile(r"[A-Za-z][A-Za-z0-9+.\-]*:[^\s<>\"{}|\\^`]+")
+_ID = re.compile(r"([A-Z]{2})-([1-9][0-9]{0,3})(?:\(([1-9][0-9]{0,3})\))?")
+_CODE = re.compile(r"[A-Z]{2}")
+_IRI = re.compile(r"[A-Za-z][A-Za-z0-9+.\-]*:[^\x00-\x20\x7f-\x9f\s<>\"{}|\\^`]+")
 _FIELD_NAME = re.compile(r"[A-Za-z0-9_\-]{1,40}")
 
 
@@ -64,11 +43,11 @@ def _text(value) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
-def _identifier(value, where: str, errors: list[str]) -> str | None:
+def _identifier(value, where: str, codes: set[str], errors: list[str]) -> str | None:
     match = _ID.fullmatch(value) if isinstance(value, str) else None
     if not match:
         errors.append(f"{where}: {_shown(value)} is not a control identifier such as AC-2 or AC-2(1)")
-    elif match.group(1) not in FAMILIES:
+    elif match.group(1) not in codes:
         errors.append(f"{where}: {value!r} has an unknown family code")
     else:
         return value
@@ -78,6 +57,32 @@ def _identifier(value, where: str, errors: list[str]) -> str | None:
 def _count(left_out: dict[str, int], name, prefix: str = "") -> None:
     what = prefix + (name if isinstance(name, str) and _FIELD_NAME.fullmatch(name) else "fields with unusual names")
     left_out[what] = left_out.get(what, 0) + 1
+
+
+def _families(listed, errors: list[str], left_out: dict[str, int]) -> dict[str, str]:
+    """{code: name}."""
+    names: dict[str, str] = {}
+    if not isinstance(listed, list) or not listed:
+        errors.append("families: expected a list of at least one family")
+        return names
+    for i, family in enumerate(listed):
+        where = f"families[{i}]"
+        if not isinstance(family, dict):
+            errors.append(f"{where}: expected an object")
+            continue
+        for key in family:
+            if key not in ("code", "title"):
+                _count(left_out, key)
+        code, title = family.get("code"), family.get("title")
+        if not (isinstance(code, str) and _CODE.fullmatch(code)):
+            errors.append(f"{where}.code: {_shown(code)} is not a family code such as AC")
+            continue
+        if code in names:
+            errors.append(f"{where}: {code} appears twice")
+        if not _text(title):
+            errors.append(f"{where} ({code}): title is not a text with something in it")
+        names[code] = title
+    return names
 
 
 def _read(doc) -> tuple[dict, list[str], dict[str, int]]:
@@ -91,9 +96,10 @@ def _read(doc) -> tuple[dict, list[str], dict[str, int]]:
             _count(left_out, key, "top-level ")
     version, source_url = doc.get("version"), doc.get("source_url")
     if not _text(version):
-        errors.append("version: expected the release, such as 5.1.1")
+        errors.append("version: expected the release, such as 5.2.0")
     if source_url is not None and not (isinstance(source_url, str) and _IRI.fullmatch(source_url)):
         errors.append(f"source_url: {_shown(source_url)} is not an IRI")
+    names = _families(doc.get("families"), errors, left_out)
     listed = doc.get("controls")
     if not isinstance(listed, list) or not listed:
         errors.append("controls: expected a list of at least one control")
@@ -107,7 +113,7 @@ def _read(doc) -> tuple[dict, list[str], dict[str, int]]:
         for key in control:
             if key not in _FIELDS:
                 _count(left_out, key)
-        identifier = _identifier(control.get("id"), f"{where}.id", errors)
+        identifier = _identifier(control.get("id"), f"{where}.id", set(names), errors)
         if identifier is None:
             continue
         where = f"{where} ({identifier})"
@@ -134,7 +140,7 @@ def _read(doc) -> tuple[dict, list[str], dict[str, int]]:
         listed = []
     withdrawn: set[str] = set()
     for i, value in enumerate(listed):
-        identifier = _identifier(value, f"withdrawn_ids[{i}]", errors)
+        identifier = _identifier(value, f"withdrawn_ids[{i}]", set(names), errors)
         if identifier is None:
             continue
         if identifier in withdrawn:
@@ -145,6 +151,7 @@ def _read(doc) -> tuple[dict, list[str], dict[str, int]]:
     if errors:
         return {}, errors, left_out
     facts = {"version": version, "source_url": source_url,
+             "families": [{"code": code, "title": names[code]} for code in sorted(names)],
              "controls": [controls[i] for i in sorted(controls, key=_order)],
              "withdrawn_ids": sorted(withdrawn, key=_order)}
     return facts, errors, left_out
@@ -158,11 +165,97 @@ def _writable(text: str) -> tuple[str, list[str]]:
     return text, []
 
 
-def reduce_index(doc) -> tuple[str, list[str]]:
-    """Returns (json, errors): the index with only NIST's facts, one control to a line."""
-    facts, errors, _ = _read(doc)
+def _dicts(value, where: str, errors: list[str]) -> list[dict]:
+    if value is None:
+        return []
+    if not (isinstance(value, list) and all(isinstance(item, dict) for item in value)):
+        errors.append(f"{where}: expected a list of objects")
+        return []
+    return value
+
+
+def _props(item: dict, name: str, where: str, errors: list[str]) -> list:
+    """The values of the props of that name which have no class (a class marks another spelling)."""
+    return [p.get("value") for p in _dicts(item.get("props"), f"{where}.props", errors)
+            if p.get("name") == name and "class" not in p]
+
+
+def _trimmed(value):
+    """NIST's file has a title that ends in a space."""
+    return value.strip() if isinstance(value, str) else value
+
+
+def _from_oscal(doc: dict, left_out: dict[str, int]) -> tuple[dict, list[str]]:
+    """NIST's OSCAL catalog as an index. What an index has no place for is counted."""
+    errors: list[str] = []
+    catalog = doc["catalog"]
+    if not isinstance(catalog, dict):
+        return {}, ["catalog: expected an object"]
+    for key in catalog:
+        if key not in ("metadata", "groups"):
+            _count(left_out, key, "catalog ")
+    metadata = catalog.get("metadata")
+    index = {"version": metadata.get("version") if isinstance(metadata, dict) else None,
+             "families": [], "controls": [], "withdrawn_ids": []}
+    for g, group in enumerate(_dicts(catalog.get("groups"), "catalog.groups", errors)):
+        where = f"groups[{g}]"
+        codes = _props(group, "label", where, errors)
+        if len(codes) != 1 or not isinstance(codes[0], str):
+            errors.append(f"{where}: expected one label, the family code")
+            continue
+        code = codes[0]
+        index["families"].append({"code": code, "title": _trimmed(group.get("title"))})
+        todo = [(c, None) for c in _dicts(group.get("controls"), f"{where}.controls", errors)]
+        for control, base in todo:  # enhancements are added to the end as they are met
+            labels = _props(control, "label", where, errors)
+            if len(labels) != 1 or not isinstance(labels[0], str):
+                errors.append(f"{where}: a control has no single label, its identifier")
+                continue
+            label = labels[0]
+            status = _props(control, "status", label, errors)
+            if status not in ([], ["withdrawn"]):
+                errors.append(f"{where}: {_shown(label)} has a status that is not known")
+            todo += [(c, label) for c in _dicts(control.get("controls"), f"{where}.controls", errors)]
+            for key in control:
+                if key not in ("id", "title", "props", "controls", "links"):
+                    _count(left_out, key)
+            for link in _dicts(control.get("links"), f"{where}.links", errors):
+                rel = link.get("rel")
+                name = rel if isinstance(rel, str) and _FIELD_NAME.fullmatch(rel) else "unusual"
+                what = f"links ({name})"
+                left_out[what] = left_out.get(what, 0) + 1
+            if status:
+                index["withdrawn_ids"].append(label)
+                left_out["titles of withdrawn controls"] = left_out.get("titles of withdrawn controls", 0) + 1
+                if label[:2] != code:
+                    errors.append(f"{where}: {_shown(label)} is not of the family {_shown(code)}")
+            else:
+                entry = {"id": label, "family": code, "title": _trimmed(control.get("title"))}
+                if base is not None:
+                    entry["base"] = base
+                index["controls"].append(entry)
+    return index, errors
+
+
+def reduce_index(doc, source_url: str | None = None,
+                 left_out: dict[str, int] | None = None) -> tuple[str, list[str]]:
+    """Returns (json, errors): the index with only NIST's facts, one control to a line.
+
+    `doc` is an index, or NIST's OSCAL catalog. `source_url` says where it was taken from. What was
+    dropped is counted into `left_out`, because the result keeps no record of it.
+    """
+    dropped: dict[str, int] = {}
+    if isinstance(doc, dict) and "catalog" in doc:
+        doc, errors = _from_oscal(doc, dropped)
+        if errors:
+            return "", errors
+    if source_url is not None and isinstance(doc, dict):
+        doc = doc | {"source_url": source_url}
+    facts, errors, more = _read(doc)
     if errors:
         return "", errors
+    if left_out is not None:
+        left_out.update(dropped | more)
 
     def dump(value) -> str:
         return json.dumps(value, ensure_ascii=False)
@@ -171,7 +264,8 @@ def reduce_index(doc) -> tuple[str, list[str]]:
         return f'"{key}": [' + ",".join(f"\n{dump(item)}" for item in facts[key]) + "\n]"
 
     parts = [f'"{key}": {dump(facts[key])}' for key in ("version", "source_url") if facts[key] is not None]
-    return _writable("{\n" + ",\n".join(parts + [block("controls"), block("withdrawn_ids")]) + "\n}\n")
+    parts += [block(key) for key in ("families", "controls", "withdrawn_ids")]
+    return _writable("{\n" + ",\n".join(parts) + "\n}\n")
 
 
 def convert_controls(cat: Catalog, doc, source: str, base: str | None = None) -> tuple[str, list[str]]:
@@ -194,6 +288,7 @@ def convert_controls(cat: Catalog, doc, source: str, base: str | None = None) ->
         families.setdefault(control["family"], []).append(control)
     out = TurtleDoc(cat.prefixes, "")
     version, source_url = facts["version"], facts["source_url"]
+    names = {f["code"]: f["title"] for f in facts["families"]}
     out.add(f"<{base}catalog>", [
         ("a", ["ca:ControlCatalog"]),
         ("rdfs:label", [Lit(f"NIST SP 800-53 Rev. 5, release {version}")]),
@@ -204,7 +299,7 @@ def convert_controls(cat: Catalog, doc, source: str, base: str | None = None) ->
     for code, members in sorted(families.items()):
         out.add(f"<{base}family/{code}>", [
             ("a", ["ca:ControlFamily"]),
-            ("rdfs:label", [Lit(FAMILIES[code])]),
+            ("rdfs:label", [Lit(names[code])]),
             ("ca:familyCode", [Lit(code)]),
             ("ia:hasPart", [control_iri(c["id"]) for c in members]),
         ])
@@ -225,9 +320,31 @@ def convert_controls(cat: Catalog, doc, source: str, base: str | None = None) ->
     return _writable(out.render())
 
 
+class _Twice(Exception):
+    """A key given twice in one object, where JSON readers keep only the last value."""
+
+
+def _once(pairs: list[tuple[str, object]]) -> dict:
+    found = dict(pairs)
+    if len(found) != len(pairs):
+        seen: set[str] = set()
+        for key, _ in pairs:
+            if key in seen:
+                raise _Twice(key)
+            seen.add(key)
+    return found
+
+
 def _load(path: Path) -> tuple[object, list[str]]:
+    """A missing file is left to the caller; every other failure to read is an error here."""
     try:
-        return json.loads(path.read_text(encoding="utf-8-sig")), []
+        return json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=_once), []
+    except FileNotFoundError:
+        raise
+    except OSError as exc:
+        return None, [f"{path.name}: cannot be read ({exc.strerror})"]
+    except _Twice as exc:
+        return None, [f"{path.name}: the key {_shown(exc.args[0])} is given twice in one object"]
     except json.JSONDecodeError as exc:
         return None, [f"{path.name}: not JSON ({exc.msg} at line {exc.lineno})"]
     except UnicodeDecodeError:
@@ -249,6 +366,7 @@ def convert_controls_file(cat: Catalog, path: Path, base: str | None = None) -> 
     return convert_controls(cat, doc, source=source, base=base)
 
 
-def reduce_index_file(path: Path) -> tuple[str, list[str]]:
+def reduce_index_file(path: Path, source_url: str | None = None,
+                      left_out: dict[str, int] | None = None) -> tuple[str, list[str]]:
     doc, errors = _load(path)
-    return ("", errors) if errors else reduce_index(doc)
+    return ("", errors) if errors else reduce_index(doc, source_url=source_url, left_out=left_out)

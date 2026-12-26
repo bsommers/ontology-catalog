@@ -1,12 +1,15 @@
 import copy
 import json
+import os
+import subprocess
+import sys
 
 import pytest
 from rdflib import RDF, RDFS, Graph, Namespace
 
 from ontology_catalog import cli
 from ontology_catalog.checks import shacl_report
-from ontology_catalog.controls import FAMILIES, convert_controls, convert_controls_file, reduce_index
+from ontology_catalog.controls import convert_controls, convert_controls_file, reduce_index, reduce_index_file
 from conftest import ROOT
 
 CA = Namespace("https://bsommers.github.io/ontology-catalog/tier3/control-assurance#")
@@ -18,6 +21,7 @@ BASE = "https://example.org/nist/"
 SMALL = {
     "version": "5.1.1",
     "source_url": "https://example.org/sp800-53",
+    "families": [{"code": "AC", "title": "Access Control"}, {"code": "AT", "title": "Awareness and Training"}],
     "controls": [
         {"id": "AC-2", "family": "AC", "title": "Account Management"},
         {"id": "AC-2(1)", "family": "AC", "title": "Automated Management", "base": "AC-2"},
@@ -53,7 +57,7 @@ def test_committed_output_conforms_to_every_shape(cat, merged, output):
 
 
 def test_vendored_file_holds_only_the_facts(cat, index):
-    assert set(index) == {"version", "source_url", "controls", "withdrawn_ids"}
+    assert set(index) == {"version", "source_url", "families", "controls", "withdrawn_ids"}
     assert {k for c in index["controls"] for k in c} == {"id", "family", "title", "base"}
     assert reduce_index(index) == (VENDORED.read_text(), [])
 
@@ -86,10 +90,160 @@ def test_controls_are_individuals_never_classes(output):
     assert not list(output.subjects(RDFS.subClassOf, None))
 
 
-def test_family_table_covers_the_codes_in_the_index(index):
+def test_family_names_cover_the_codes_in_the_index(index, output):
     codes = {c["family"] for c in index["controls"]} | {i[:2] for i in index["withdrawn_ids"]}
-    assert codes == set(FAMILIES)
-    assert len(FAMILIES) == 20
+    assert codes == {f["code"] for f in index["families"]}
+    assert len(codes) == 20
+    names = {str(output.value(f, RDFS.label)) for f in output.subjects(RDF.type, CA.ControlFamily)}
+    assert names == {f["title"] for f in index["families"]}
+
+
+def test_the_vendored_release_has_what_its_version_says(index):
+    assert tuple(map(int, index["version"].split("."))) >= (5, 1, 1)
+    assert "IA-13" in {c["id"] for c in index["controls"]}
+
+
+def _prop(name, value, **more):
+    return {"name": name, "value": value, **more}
+
+
+def _oscal_control(label, title, withdrawn=False, links=(), controls=()):
+    props = [_prop("label", "PADDED", **{"class": "zero-padded"}), _prop("label", label)]
+    if withdrawn:
+        props.append(_prop("status", "withdrawn"))
+    control = {"id": label.lower(), "title": title, "props": props,
+               "links": [{"href": href, "rel": rel} for rel, href in links]}
+    if controls:
+        control["controls"] = list(controls)
+    return control
+
+
+OSCAL = {"catalog": {
+    "uuid": "0",
+    "metadata": {"title": "t", "version": "5.2.0"},
+    "groups": [
+        {"id": "ac", "class": "family", "title": "Access Control", "props": [_prop("label", "AC")], "controls": [
+            _oscal_control("AC-2", "Account Management", controls=[
+                _oscal_control("AC-2(1)", "Automated Management"),
+                _oscal_control("AC-2(10)", "Old", True, [("incorporated-into", "#ac-2")])]),
+            _oscal_control("AC-13", "Gone", True, [("moved-to", "#ac-2")])]},
+        {"id": "at", "class": "family", "title": "Awareness and Training", "props": [_prop("label", "AT")],
+         "controls": [_oscal_control("AT-1", "Policy")]},
+    ],
+    "back-matter": {},
+}}
+
+
+def test_reducing_reads_nists_oscal_catalog():
+    left_out = {}
+    text, errors = reduce_index(OSCAL, source_url=SMALL["source_url"], left_out=left_out)
+    assert errors == []
+    assert json.loads(text) == SMALL | {"version": "5.2.0", "withdrawn_ids": ["AC-2(10)", "AC-13"]}
+    assert left_out["links (incorporated-into)"] == 1 and left_out["links (moved-to)"] == 1
+    assert left_out["titles of withdrawn controls"] == 2
+
+
+def test_spaces_around_a_title_are_dropped():
+    doc = copy.deepcopy(OSCAL)
+    group = doc["catalog"]["groups"][1]
+    group["title"] += " "
+    group["controls"][0]["title"] += " "
+    text, errors = reduce_index(doc)
+    assert errors == []
+    assert [f["title"] for f in json.loads(text)["families"]][1] == "Awareness and Training"
+    assert json.loads(text)["controls"][-1]["title"] == "Policy"
+
+
+def _oscal(change):
+    doc = copy.deepcopy(OSCAL)
+    change(doc["catalog"])
+    return doc
+
+
+@pytest.mark.parametrize("value", [None, True, 0, "", "x", [], {}, [None], [{}], {"a": 1}])
+def test_nothing_raises_on_an_odd_oscal_catalog(value):
+    docs = [{"catalog": value}]
+    docs += [_oscal(lambda c: c.update({key: value})) for key in ("metadata", "groups")]
+    docs += [_oscal(lambda c: c["groups"][0].update({key: value})) for key in ("title", "props", "controls")]
+    docs += [_oscal(lambda c: c["groups"][0]["controls"][0].update({key: value}))
+             for key in ("title", "props", "controls", "links")]
+    for doc in docs:
+        text, errors = reduce_index(doc)
+        assert bool(text) != bool(errors)
+
+
+@pytest.mark.parametrize("identifier", ["AC-02", "AC-002", "AC-0", "AC-2(01)", "AC-2(0)"])
+@pytest.mark.parametrize("where", ["control", "withdrawn"])
+def test_an_identifier_not_as_nist_writes_it_is_refused(cat, identifier, where):
+    doc = copy.deepcopy(SMALL)
+    if where == "withdrawn":
+        doc["withdrawn_ids"].append(identifier)
+    else:
+        control = {"id": identifier, "family": "AC", "title": "Again"}
+        if "(" in identifier:
+            control["base"] = "AC-2"
+        doc["controls"].append(control)
+    for text, errors in (convert_controls(cat, doc, "x.json"), reduce_index(doc)):
+        assert text == "" and any(identifier in e for e in errors)
+
+
+@pytest.mark.parametrize("bad", ["\x00", "\x01", "\x1f", "\x7f", "\x85", " "])
+def test_an_iri_with_a_control_character_or_space_is_refused(cat, bad):
+    doc = SMALL | {"source_url": f"https://example.org/a{bad}b"}
+    for text, errors in (convert_controls(cat, doc, "x.json"), reduce_index(doc),
+                         convert_controls(cat, SMALL, "x.json", base=f"https://example.org/a{bad}b/")):
+        assert text == "" and errors
+
+
+def test_a_key_given_twice_is_refused(cat, tmp_path):
+    path = tmp_path / "index.json"
+    path.write_text(json.dumps(SMALL).replace('"version"', '"version": "1", "version"'), encoding="utf-8")
+    for text, errors in (convert_controls_file(cat, path), reduce_index_file(path)):
+        assert text == "" and "version" in errors[0]
+
+
+@pytest.mark.parametrize("extra", [["--reduce"], []], ids=["reduce", "convert"])
+def test_cli_does_not_overwrite_its_input(tmp_path, capsys, extra):
+    path = tmp_path / "index.json"
+    path.write_text(json.dumps(SMALL), encoding="utf-8")
+    (tmp_path / "link.json").symlink_to(path)
+    for out in (path, tmp_path / "link.json"):
+        assert cli.main(["convert-controls", str(path), *extra, "--out", str(out)]) == 1
+        assert "error:" in capsys.readouterr().err
+        assert path.read_text(encoding="utf-8") == json.dumps(SMALL)
+
+
+@pytest.mark.parametrize("extra", [["--reduce"], []], ids=["reduce", "convert"])
+def test_cli_says_when_it_cannot_read_or_write(tmp_path, capsys, extra):
+    good = tmp_path / "good.json"
+    good.write_text(json.dumps(SMALL), encoding="utf-8")
+    assert cli.main(["convert-controls", str(tmp_path), *extra]) == 1
+    assert "error:" in capsys.readouterr().err
+    assert cli.main(["convert-controls", str(good), *extra, "--out", str(tmp_path)]) == 1
+    assert "error:" in capsys.readouterr().err
+
+
+def test_cli_writes_utf_8_whatever_the_locale(tmp_path):
+    good = tmp_path / "good.json"
+    good.write_text(json.dumps(_control(0, title="Review \u2014 Access")), encoding="utf-8")
+    env = os.environ | {"LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
+    for command in (["convert-controls", str(good)], ["convert-controls", str(good), "--reduce"],
+                    ["convert-sarif", str(ROOT / "examples/sarif/alphascan.sarif.json")]):
+        out = tmp_path / "out"
+        run = subprocess.run([sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning:ontology_catalog.cli",
+                              "-m", "ontology_catalog.cli", *command, "--out", str(out)],
+                             env=env, capture_output=True, cwd=ROOT)
+        assert run.returncode == 0, run.stderr
+        out.read_bytes().decode("utf-8")
+
+
+def test_cli_reduce_reports_what_it_left_out(tmp_path, capsys):
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps(OSCAL), encoding="utf-8")
+    assert cli.main(["convert-controls", str(path), "--reduce", "--source-url", SMALL["source_url"]]) == 0
+    out = capsys.readouterr()
+    assert json.loads(out.out)["source_url"] == SMALL["source_url"]
+    assert "left out: 1 x links (moved-to)" in out.err
 
 
 def test_output_does_not_depend_on_the_order_of_the_input(cat):
@@ -174,6 +328,9 @@ BAD = {
     "withdrawn identifier of an unknown family": _with(lambda d: d["withdrawn_ids"].append("ZZ-1")),
     "withdrawn twice": _with(lambda d: d["withdrawn_ids"].append("AC-13")),
     "withdrawn and active": _with(lambda d: d["withdrawn_ids"].append("AT-1")),
+    "no families": _with(lambda d: d.pop("families")),
+    "family without a name": _with(lambda d: d["families"][0].pop("title")),
+    "family listed twice": _with(lambda d: d["families"].append(dict(d["families"][0]))),
     "half a surrogate pair": _control(0, title="\ud800"),
 }
 

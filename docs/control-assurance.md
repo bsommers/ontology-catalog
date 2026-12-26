@@ -167,38 +167,38 @@ answers to those two, and the tests show the others on small invented data.
 
 `ocat convert-controls FILE` turns a JSON index of the NIST SP 800-53 Rev. 5 controls into data for
 this module. `data/tier4/sp800-53-r5.ttl` is the result for `vendor/nist/sp800-53-r5-index.json`,
-release 5.1.1, and a test keeps the two in step.
+version 5.2.0, and a test keeps the two in step.
 
 ```
 uv run ocat convert-controls vendor/nist/sp800-53-r5-index.json --validate --out data/tier4/sp800-53-r5.ttl
 ```
 
-The vendored index keeps only NIST's facts. To rebuild it from a fuller index, then convert again:
-
-```
-uv run ocat convert-controls full-index.json --reduce --out vendor/nist/sp800-53-r5-index.json
-```
+The vendored index keeps only NIST's facts. `--reduce` writes it from NIST's own OSCAL catalog in
+JSON, or from a fuller index. `vendor/README.md` names the file used and gives the command.
 
 What is read and what is written:
 
 | In the index | In the data |
 |---|---|
-| `version`, `source_url` | one `ca:ControlCatalog` with the release in its label and `dcterms:source` |
-| `controls[].family` | a `ca:ControlFamily` with `ca:familyCode` and NIST's name for it |
+| `version`, `source_url` | one `ca:ControlCatalog` with the version in its label and `dcterms:source` |
+| `families` and `controls[].family` | a `ca:ControlFamily` with `ca:familyCode` and NIST's name for it |
 | a control with no `base` | a `ca:Control` with `ca:controlId` and its title as label |
 | a control with a `base` | a `ca:ControlEnhancement` with `ca:enhances` |
 | `withdrawn_ids` | `ca:withdrawnControlId` literals on the catalog |
 
-The index holds family codes and no names, so the twenty names are a table in `controls.py`. The
-default IRIs begin `https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/`. `--base`
+The default IRIs begin `https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/`. `--base`
 sets another prefix.
 
-Left out: all control text and summaries, parameters and baselines. Each field that is dropped is
-counted in a comment at the top of the output. The index does not say where a withdrawn control was
-incorporated or moved, so the data does not say it either.
+Left out: all control text, parameters, links and the titles of withdrawn controls. When an index is
+converted directly, each field that is dropped is counted in a comment at the top of the output.
+`--reduce` prints its counts to standard error. The index it writes keeps no record of them.
+
+NIST's catalog says where many withdrawn controls were incorporated or moved. The module has no
+property for that, so neither the index nor the data says it.
 
 An index that fails a check gives errors and no output. The checks cover the form of each
-identifier, its family, its title, its base control, and identifiers that appear twice.
+identifier, its family, its title, its base control, identifiers that appear twice and keys that
+appear twice. Identifiers must be written as NIST writes them, so `AC-02` is refused.
 
 The output is in `data/tier4/`, not `examples/tier4/`. `ocat check` validates every example, and
 this file made it take about 52 seconds instead of 14. A test validates it against every shape.

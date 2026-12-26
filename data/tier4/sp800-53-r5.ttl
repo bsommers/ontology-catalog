@@ -6,8 +6,8 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
 <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/catalog> a ca:ControlCatalog ;
-    rdfs:label "NIST SP 800-53 Rev. 5, release 5.1.1" ;
-    dcterms:source <https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final> ;
+    rdfs:label "NIST SP 800-53 Rev. 5, release 5.2.0" ;
+    dcterms:source <https://raw.githubusercontent.com/usnistgov/oscal-content/v1.6.0/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json> ;
     ia:hasPart <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/family/AC> ,
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/family/AT> ,
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/family/AU> ,
@@ -624,7 +624,11 @@
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-12(3)> ,
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-12(4)> ,
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-12(5)> ,
-        <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-12(6)> .
+        <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-12(6)> ,
+        <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-13> ,
+        <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-13(1)> ,
+        <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-13(2)> ,
+        <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-13(3)> .
 
 <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/family/IR> a ca:ControlFamily ;
     rdfs:label "Incident Response" ;
@@ -1003,6 +1007,7 @@
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-15(10)> ,
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-15(11)> ,
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-15(12)> ,
+        <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-15(13)> ,
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-16> ,
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-17> ,
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-17(1)> ,
@@ -1017,7 +1022,8 @@
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-20> ,
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-21> ,
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-22> ,
-        <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-23> .
+        <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-23> ,
+        <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-24> .
 
 <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/family/SC> a ca:ControlFamily ;
     rdfs:label "System and Communications Protection" ;
@@ -1172,6 +1178,7 @@
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SI-2(4)> ,
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SI-2(5)> ,
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SI-2(6)> ,
+        <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SI-2(7)> ,
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SI-3> ,
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SI-3(4)> ,
         <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SI-3(6)> ,
@@ -3144,6 +3151,25 @@
     ca:controlId "IA-12(6)" ;
     ca:enhances <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-12> .
 
+<https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-13> a ca:Control ;
+    rdfs:label "Identity Providers and Authorization Servers" ;
+    ca:controlId "IA-13" .
+
+<https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-13(1)> a ca:ControlEnhancement ;
+    rdfs:label "Protection of Cryptographic Keys" ;
+    ca:controlId "IA-13(1)" ;
+    ca:enhances <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-13> .
+
+<https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-13(2)> a ca:ControlEnhancement ;
+    rdfs:label "Verification of Identity Assertions and Access Tokens" ;
+    ca:controlId "IA-13(2)" ;
+    ca:enhances <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-13> .
+
+<https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-13(3)> a ca:ControlEnhancement ;
+    rdfs:label "Token Management" ;
+    ca:controlId "IA-13(3)" ;
+    ca:enhances <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IA-13> .
+
 <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/IR-1> a ca:Control ;
     rdfs:label "Policy and Procedures" ;
     ca:controlId "IR-1" .
@@ -4712,6 +4738,11 @@
     ca:controlId "SA-15(12)" ;
     ca:enhances <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-15> .
 
+<https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-15(13)> a ca:ControlEnhancement ;
+    rdfs:label "Logging Syntax" ;
+    ca:controlId "SA-15(13)" ;
+    ca:enhances <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-15> .
+
 <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-16> a ca:Control ;
     rdfs:label "Developer-provided Training" ;
     ca:controlId "SA-16" .
@@ -4780,6 +4811,10 @@
 <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-23> a ca:Control ;
     rdfs:label "Specialization" ;
     ca:controlId "SA-23" .
+
+<https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SA-24> a ca:Control ;
+    rdfs:label "Design For Cyber Resiliency" ;
+    ca:controlId "SA-24" .
 
 <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SC-1> a ca:Control ;
     rdfs:label "Policy and Procedures" ;
@@ -5460,6 +5495,11 @@
 <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SI-2(6)> a ca:ControlEnhancement ;
     rdfs:label "Removal of Previous Versions of Software and Firmware" ;
     ca:controlId "SI-2(6)" ;
+    ca:enhances <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SI-2> .
+
+<https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SI-2(7)> a ca:ControlEnhancement ;
+    rdfs:label "Root Cause Analysis" ;
+    ca:controlId "SI-2(7)" ;
     ca:enhances <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SI-2> .
 
 <https://bsommers.github.io/ontology-catalog/data/nist/sp800-53-r5/control/SI-3> a ca:Control ;

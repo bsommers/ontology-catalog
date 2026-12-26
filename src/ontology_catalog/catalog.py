@@ -62,7 +62,7 @@ class Module:
 class Catalog:
     def __init__(self, root: Path | None = None):
         self.root = root or find_root()
-        data = json.loads((self.root / "catalog.json").read_text())
+        data = json.loads((self.root / "catalog.json").read_text(encoding="utf-8"))
         self.base: str = data["base"]
         self.modules: dict[str, Module] = {}
         for m in data["modules"]:

@@ -54,10 +54,10 @@ Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/). The reasoner also needs
 ```bash
 uv sync                      # rdflib, pyshacl; add --all-extras for the HermiT reasoner
 uv run ocat modules          # list modules by tier
-uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 2 s)
+uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 14 s)
                              # shapes come from the modules that declare them in catalog.json
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 397 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 436 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
@@ -73,7 +73,7 @@ to local files.
 | `ocat reason [--no-examples]` | Runs HermiT over the merged catalog. |
 | `ocat convert-game FILE [--base IRI] [--out F] [--validate]` | Converts a game's `*.ontology.json` (game-factory/ontology@1) to tier 4 Turtle. |
 | `ocat convert-sarif FILE [--base IRI] [--scan NAME] [--strip-prefix P] [--baseline IRI] [--out F] [--validate]` | Converts scan results in SARIF 2.1.0 to tier 4 Turtle under `code-weakness`. |
-| `ocat convert-controls FILE [--base IRI] [--out F] [--validate \| --reduce]` | Converts a JSON index of NIST SP 800-53 controls to tier 4 Turtle under `control-assurance`. |
+| `ocat convert-controls FILE [--base IRI] [--out F] [--validate \| --reduce]` | Converts a JSON index of NIST SP 800-53 controls to tier 4 Turtle under `control-assurance`. `--reduce` writes the index from NIST's OSCAL catalog. |
 | `ocat validate FILES` | Checks Turtle instance files against every declared SHACL file. |
 | `ocat site [--out DIR]` | Builds the static site that serves each module at its IRI (`<iri>.html` with one anchor per term, and `<iri>.ttl`). |
 
