@@ -253,6 +253,9 @@ ONTOLOGIC=ontologic-exe uv run pytest tests/test_logic.py
 The solvers Z3 and CVC5 must be installed. Without `ONTOLOGIC` the solver tests are skipped. A
 solver test fails if OntoLogic gives no verdict, or says it did not send an axiom to the solver.
 
+OntoLogic 1.8.3 needs a UTF-8 locale. Under the plain C locale it stops with an encoding error and
+exit code 1, whatever the file says. Set `LC_ALL=C.UTF-8` if your shell has no UTF-8 locale.
+
 Read the output of `ontologic-exe`, not only its exit code:
 
 - Exit code 0 does not always mean that every rule was checked. With a misspelt individual in an
