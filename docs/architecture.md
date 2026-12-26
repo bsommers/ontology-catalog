@@ -45,7 +45,7 @@ The alignment report lists every pack class, property and concept scheme that is
 | `reading.py` | Converts corpus and taxonomy files of a reading collection to tier 4 Turtle under `scholarly`. Checks the files first, invents nothing, copies no abstract or note, and counts what it leaves out. |
 | `logic.py` | Writes a module's declarations in OntoLogic from its Turtle and shapes files, and finds names in `.logic` files that nothing declares. The output for `control-assurance` is in `logic/control-assurance/`, beside the hand-written rules, the conflict and near-miss files and `results.txt`. See [control assurance](control-assurance.md#logic-companion). |
 | `checks.py` | The structural checks and SHACL validation. |
-| `bar.py` | The checks of [the bar for a domain](bar.md), for the modules marked in `catalog.json`. |
+| `bar.py` | The checks of [the bar for a domain](bar.md), for the modules marked in `catalog.json`. `bar_rules.py` holds those of rules and examples, `bar_data.py` the patterns for addresses and credentials, `bar_base.py` what they share. |
 | `reason.py` | Merges the catalog to RDF/XML and runs HermiT through owlready2. |
 | `cli.py` | The `ocat` command. |
 

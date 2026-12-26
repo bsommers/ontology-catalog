@@ -6,7 +6,19 @@ A new tier 3 module has to meet nine items. A module is held to them when its en
 
 `ocat check` fails on a finding for a held module. Each finding names the item, the module and the
 file. `ocat bar [MODULE]` prints every item for every tier 3 module, or for one. It exits 1 only when
-a held module has an item that is not met.
+a held module has an item that is not met. `ocat bar --deep [MODULE]` also validates every broken
+example against the shapes. That is slow, so `ocat check` and plain `ocat bar` do not do it.
+
+## Fields in catalog.json
+
+| Field | Value | Meaning |
+|---|---|---|
+| `bar` | true or false | The module is held to the bar. Only a tier 3 module can be. |
+| `logic` | true or false | The module has a logic companion in `logic/<module>/`. A missing or empty folder is then a finding. |
+| `bar_hosts` | list of host names | More hosts that the module's examples may name, such as `["schema.org"]`. |
+
+A missing field, `null` and `0` mean false. Any other value of `bar` or `logic` that is not a JSON
+boolean is an error.
 
 ## The items
 
@@ -29,21 +41,81 @@ than 20 named classes gets a notice. The notice does not fail the check.
 
 ## What is checked and what is not
 
-| Item | `ocat check` fails when | A person or another command must check |
-|---|---|---|
-| 1 | `docs/<module>.md` has no "Competency questions" section, or it does not have 3 to 5 numbered questions | that the questions were written before the classes (the files cannot show it) |
-| 2 | a class lacks exactly one English label and definition (`documented`), has a second label or definition in another language or none, or does not reach `bfo:entity` (`grounded`) | that the labels and definitions are good |
-| 3 | the module imports a term it may not (`tiers`, `declared`), describes a term outside its namespace, builds on an unknown vocabulary, or its shapes use a term that is not imported or not declared | terms named only inside the text of a SPARQL rule or query |
-| 4 | any check fails | `ocat reason` for HermiT (needs Java) |
-| 5 | there is no named rule, a rule has no broken example, a broken example names no rule, no example uses the module, or that example does not conform | that each broken example fails for its rule (`tests/test_<module>.py`) |
-| 6 | a question does not have exactly one `cq<number>-*.rq` file, a query has no expected answer, or an expected answer has no query | that each query gives its answer (`tests/test_<module>.py`) |
-| 7 | the module's examples or broken examples hold a web address outside the allowed list, an email address outside `example.org`, an IPv4 address outside the documentation and loopback ranges, or what looks like a credential | that no name is a real person, and host names written without `http://` or `https://` |
-| 8 | the generated declarations are stale, a `.logic` file uses an undeclared name, or `policy.logic` does not import the declarations | that the policy says what was meant |
-| 9 | `results.txt` lacks a result for a `.logic` file with Z3 or CVC5, records the wrong exit code, or there is no `conflict-*.logic` file | running the solvers, and that `results.txt` is from the current files |
+A file that cannot be read, is not UTF-8 or does not parse is a finding that names the file. A module,
+shapes file or `catalog.json` that does not parse stops every other check.
 
-The allowed web addresses are those of `example.org` and its subdomains, `example.com`,
-`example.net`, loopback and documentation IP addresses, the catalog's own base address, the
-namespaces in `catalog.json`, `www.w3.org`, `purl.obolibrary.org`, `purl.org/dc` and the Common Core
-Ontologies.
+| Item | `ocat check` fails when | `ocat bar --deep` adds | A person or another command must check |
+|---|---|---|---|
+| 1 | `docs/<module>.md` has no "Competency questions" section, it does not have 3 to 5 questions numbered 1, 2, 3 in order, or a question has fewer than three words. Comments and code fences are ignored | nothing | that the questions were written before the classes (the files cannot show it), and that they are good questions |
+| 2 | a class lacks exactly one English label and definition (`documented`), has a second label or definition in another language or none, or does not reach `bfo:entity` (`grounded`) | nothing | that the labels and definitions are good |
+| 3 | an IRI in the ontology or shapes files is not allowed (see below), the module describes a term outside its namespace, a shapes file uses a term that is declared nowhere, or a class has the label of an imported term | nothing | terms named only in the text of a SPARQL rule or query. A copy under a different label cannot be found from files. A property with the label of an imported term gets a notice only |
+| 4 | any check fails | nothing | `ocat reason` for HermiT (needs Java) |
+| 5 | there is no rule, a rule has no broken example, a broken example names no rule, is not valid Turtle or holds no triple, no example uses the module, or that example does not conform | a broken example that breaks no rule, does not break the rule it names, or also breaks another rule | without `--deep`: that each broken example fails for its rule |
+| 6 | a question does not have exactly one `cq<number>-*.rq` file, a query is empty or has no `SELECT` or `ASK`, a query has no expected answer, an expected answer has no query or the wrong kind, or there are no questions | nothing | that each query gives its answer (`tests/test_<module>.py`) |
+| 7 | an example or broken example holds what the patterns below match | nothing | that no name is a real person, and that there is no secret or host name the patterns miss |
+| 8 | the logic folder is missing or empty, a `.logic` file is empty, has unbalanced parentheses, an unterminated string or a malformed form, the declarations are stale, a name is undeclared, or `policy.logic` does not import the declarations | nothing | that the policy says what was meant |
+| 9 | `results.txt` lacks a result for a `.logic` file with Z3 or CVC5, records the wrong exit code, or there is no `conflict-*.logic` file | nothing | running the solvers. `results.txt` is written by hand, so it may be stale |
+
+Item 4 of `ocat bar` counts only the findings about the module: its ontology, shapes, examples,
+broken examples, queries, docs and logic files, and the files of the modules it imports. It says how
+many other findings the catalog has.
+
+## Item 3: which IRIs are allowed
+
+Every IRI in the module's ontology and shapes files is judged: subject, predicate, object and
+datatype, also inside blank nodes and lists. It must be one of these:
+
+- in the module's own namespace, or in `shapes/<name>#` under the catalog's base for its own shapes
+  file `shapes/<name>.shacl.ttl`
+- in the namespace of a module it imports, directly or through imports, or that module's ontology IRI
+- in RDF, RDFS, OWL, XSD, SKOS, Dublin Core terms or SHACL
+- `https://www.apache.org/licenses/LICENSE-2.0`
+
+## Item 5: what a rule is
+
+A rule is a named shape (an IRI) in the module's shapes files that carries a constraint of its own:
+a constraint such as `sh:minCount`, `sh:class`, `sh:not` or `sh:sparql`. A shape that is used only
+inside another one, by `sh:node`, `sh:not`, `sh:and`, `sh:or`, `sh:xone` or
+`sh:qualifiedValueShape`, is not a rule. `sh:property` alone does not make its owner a rule.
+
+Each broken example is in `examples/fixtures/<module>/` and starts with `# breaks: <RuleName>`. A
+rule with severity `sh:Warning` leaves its broken example conforming. `--deep` accepts that.
 
 The module's tier 4 examples are the files in `examples/tier4/` that use its namespace.
+
+## Item 6: expected answers
+
+`expected.json` maps the query file name, without `.rq`, to its answer. For a `SELECT` query the
+answer is a list of rows, and each row is a list. An empty list means "no rows" and is allowed. For
+an `ASK` query the answer is `true` or `false`.
+
+## Item 7: what is matched
+
+These are patterns. **They can miss a secret**, and they cannot tell whether a name is real.
+
+Addresses, in any `scheme://` form:
+
+- a `user:password@` part is always a finding, and so is a backslash in the host part
+- the host must be `example.com`, `example.net`, `example.org` or below one of them; end in
+  `.example`, `.test`, `.invalid` or `.localhost`; be `localhost`, a loopback address or a
+  documentation address; be the host of the catalog's base, of a standard vocabulary or of a
+  namespace of an imported module; or be listed in `bar_hosts`
+- `doi.org` is not allowed by default, because a real DOI points at real people's work
+
+A host name written without a scheme is not seen.
+
+An email address must be at `example.org` or below it. This includes `mailto:`.
+
+An IPv4 address must be in `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` or `127.0.0.0/8`. A
+four-part version number such as `1.2.3.4` reads as an address. An IPv6 address must be in
+`2001:db8::/32` or be `::1`.
+
+Credentials:
+
+- `password`, `passwd`, `pwd`, `secret`, `token`, `api key`, `access key` or `credential`, also
+  inside a longer name such as `AWS_SECRET_ACCESS_KEY`, followed by `=` or `:` and one value that
+  ends the line or the quoted string
+- an `Authorization:` header with a value
+- an AWS access key id, a GitHub token prefix, a JSON web token, or a private key header
+- a run of 32 or more hexadecimal or base64 characters shortly after one of the key words
+- a property whose name contains password, passwd, secret, token or credential, with a literal value

@@ -60,7 +60,7 @@ uv run ocat modules          # list modules by tier
 uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 14 s)
                              # shapes come from the modules that declare them in catalog.json
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 839 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 1047 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
@@ -73,7 +73,7 @@ to local files.
 | `ocat import-game-factory --source DIR` | Snapshots the inputs from the `game-factory` and `game-factory-lines` checkouts under `DIR` into `sources/game-factory/` and records the commit and SHA-256 of each in `sources.lock.json`. |
 | `ocat generate [--check]` | Rebuilds the generated modules, both bridges, the Protégé catalog, the three game examples and `docs/reports/game-factory-alignment.md`. With `--check`, lists stale files and exits 1. |
 | `ocat check [--json]` | Runs every structural check and validates `examples/tier4/` against every declared SHACL file. |
-| `ocat bar [MODULE]` | Prints how each tier 3 module stands against [the bar for a domain](docs/bar.md). Exits 1 if a module held to it fails an item. |
+| `ocat bar [--deep] [MODULE]` | Prints how each tier 3 module stands against [the bar for a domain](docs/bar.md). Exits 1 if a module held to it fails an item. `--deep` also validates every broken example, which is slow. |
 | `ocat reason [--no-examples]` | Runs HermiT over the merged catalog. |
 | `ocat convert-game FILE [--base IRI] [--out F] [--validate]` | Converts a game's `*.ontology.json` (game-factory/ontology@1) to tier 4 Turtle. The file must hold `version` 1, `extends`, `game` and `entities`, and must pass game-factory's schema and rules. Unknown properties are rejected. Duplicate JSON keys are rejected. A file written for the older converter may need `"version": 1`. See [convert-game](docs/architecture.md#convert-game). |
 | `ocat convert-sarif FILE [--base IRI] [--scan NAME] [--strip-prefix P] [--baseline IRI] [--out F] [--validate]` | Converts scan results in SARIF 2.1.0 to tier 4 Turtle under `code-weakness`. |
