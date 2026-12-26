@@ -16,7 +16,7 @@
     ocat:tier "3" ;
     ocat:generatedBy "ocat generate" ;
     ocat:sourceFile "sources/game-factory/action-catalog/actions.json" ;
-    ocat:sourceSha256 "sources/game-factory/action-catalog/actions.json a77e2acbdd25687ff18f910cc2d001fe1e31c6ed7353ed05c5dbd0c38ebbec23" ;
+    ocat:sourceSha256 "sources/game-factory/action-catalog/actions.json b7c7c159b3a390afe34e7b944940fd09d50e01cf17f7cbf039f8f9626cbdeab3" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
     owl:versionInfo "0.1.0" .
 
@@ -102,8 +102,14 @@ gact:module.boss3d a gact:GameplayModule ;
 gact:module.brawler25d a gact:GameplayModule ;
     rdfs:label "brawler25d"@en .
 
+gact:module.build_core a gact:GameplayModule ;
+    rdfs:label "build_core"@en .
+
 gact:module.combat3d a gact:GameplayModule ;
     rdfs:label "combat3d"@en .
+
+gact:module.combat_ext a gact:GameplayModule ;
+    rdfs:label "combat_ext"@en .
 
 gact:module.dialog a gact:GameplayModule ;
     rdfs:label "dialog"@en .
@@ -111,11 +117,29 @@ gact:module.dialog a gact:GameplayModule ;
 gact:module.fighter2d a gact:GameplayModule ;
     rdfs:label "fighter2d"@en .
 
+gact:module.interact_core a gact:GameplayModule ;
+    rdfs:label "interact_core"@en .
+
+gact:module.inventory_core a gact:GameplayModule ;
+    rdfs:label "inventory_core"@en .
+
 gact:module.level3d a gact:GameplayModule ;
     rdfs:label "level3d"@en .
 
 gact:module.locomotion3d a gact:GameplayModule ;
     rdfs:label "locomotion3d"@en .
+
+gact:module.move_modes a gact:GameplayModule ;
+    rdfs:label "move_modes"@en .
+
+gact:module.patrol a gact:GameplayModule ;
+    rdfs:label "patrol"@en .
+
+gact:module.respawn_core a gact:GameplayModule ;
+    rdfs:label "respawn_core"@en .
+
+gact:module.settlements a gact:GameplayModule ;
+    rdfs:label "settlements"@en .
 
 gact:ai.face a gact:ActionType , skos:Concept ;
     skos:prefLabel "face"@en ;
@@ -167,10 +191,9 @@ gact:ai.patrol a gact:ActionType , skos:Concept ;
     skos:definition "Roam around a home point."@en ;
     skos:broader gact:ai ;
     skos:inScheme gact:ActionCatalog ;
-    skos:scopeNote "Random wander only; no authored patrol route."@en ;
-    ocat:implementationStatus "partial" ;
-    gact:implementedByModule gact:module.ai3d ;
-    ocat:implementedByRef "ai3d: do wander (templates/web-project/src/lib/ai3d.js)" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.ai3d , gact:module.patrol ;
+    ocat:implementedByRef "ai3d: do wander (templates/web-project/src/lib/ai3d.js)" , "patrol: step (authored route: loop/pingpong/once, waits, resume) (templates/godot-action3d/scripts/actions/patrol.gd)" .
 
 gact:ai.seek a gact:ActionType , skos:Concept ;
     skos:prefLabel "seek"@en ;
@@ -195,18 +218,18 @@ gact:building.break a gact:ActionType , skos:Concept ;
     skos:definition "Remove or destroy a placed piece."@en ;
     skos:broader gact:building ;
     skos:inScheme gact:ActionCatalog ;
-    skos:scopeNote "Breakable props in the brawler only."@en ;
-    ocat:implementationStatus "partial" ;
-    gact:implementedByModule gact:module.brawler25d ;
-    ocat:implementedByRef "brawler25d: propHit -> broke (templates/web-project/src/lib/brawler25d.js)" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.brawler25d , gact:module.build_core ;
+    ocat:implementedByRef "brawler25d: propHit -> broke (templates/web-project/src/lib/brawler25d.js)" , "build_core: damage -> broken (per-piece hp, unsupported list) (templates/godot-action3d/scripts/actions/build_core.gd)" .
 
 gact:building.place a gact:ActionType , skos:Concept ;
     skos:prefLabel "place"@en ;
     skos:definition "Place a brick or module in the world at runtime."@en ;
     skos:broader gact:building ;
     skos:inScheme gact:ActionCatalog ;
-    skos:scopeNote "buildings.* generates static facades and kits; nothing places pieces during play."@en ;
-    ocat:implementationStatus "gap" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.build_core , gact:module.settlements ;
+    ocat:implementedByRef "build_core: place / attach_cell (grid footprint, rotation, support) (templates/godot-action3d/scripts/actions/build_core.gd)" , "settlements: build (templates/genres/isometric-builder/src/settlements.js)" .
 
 gact:defense.armor a gact:ActionType , skos:Concept ;
     skos:prefLabel "armor"@en ;
@@ -262,39 +285,51 @@ gact:interaction.drop a gact:ActionType , skos:Concept ;
     skos:definition "Put a carried or held item back in the world."@en ;
     skos:broader gact:interaction ;
     skos:inScheme gact:ActionCatalog ;
-    ocat:implementationStatus "gap" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.inventory_core ;
+    ocat:implementedByRef "inventory_core: drop / release (templates/godot-action3d/scripts/actions/inventory_core.gd)" .
 
 gact:interaction.grab a gact:ActionType , skos:Concept ;
     skos:prefLabel "grab"@en ;
     skos:definition "Hold a world object or ledge."@en ;
     skos:broader gact:interaction ;
     skos:inScheme gact:ActionCatalog ;
-    ocat:implementationStatus "gap" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.inventory_core ;
+    ocat:implementedByRef "inventory_core: grab (held object) (templates/godot-action3d/scripts/actions/inventory_core.gd)" .
 
 gact:interaction.interact a gact:ActionType , skos:Concept ;
     skos:prefLabel "interact"@en ;
     skos:definition "Generic use of a nearby world object (switch, lever, prop)."@en ;
     skos:broader gact:interaction ;
     skos:inScheme gact:ActionCatalog ;
-    ocat:implementationStatus "gap" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.interact_core ;
+    ocat:implementedByRef "interact_core: focus + interact (lever, switch, prop) (templates/godot-action3d/scripts/actions/interact_core.gd)" .
 
 gact:interaction.open a gact:ActionType , skos:Concept ;
     skos:prefLabel "open"@en ;
     skos:definition "Open a door, chest or gate."@en ;
     skos:broader gact:interaction ;
     skos:inScheme gact:ActionCatalog ;
-    skos:scopeNote "level3d arena gates are structural, not openable."@en ;
-    ocat:implementationStatus "gap" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.interact_core ;
+    ocat:implementedByRef "interact_core: interact / open / close (doors, gates, chests; locks and keys) (templates/godot-action3d/scripts/actions/interact_core.gd)" .
 
 gact:interaction.pick-up a gact:ActionType , skos:Concept ;
     skos:prefLabel "pick up"@en ;
     skos:definition "Collect a pickup from the world."@en ;
     skos:broader gact:interaction ;
     skos:inScheme gact:ActionCatalog ;
-    skos:scopeNote "Proximity test and spawn kind only; no inventory."@en ;
-    ocat:implementationStatus "partial" ;
-    gact:implementedByModule gact:module.brawler25d , gact:module.level3d ;
-    ocat:implementedByRef "brawler25d: pickupNear (templates/web-project/src/lib/brawler25d.js)" , "level3d: spawn kind pickup (templates/web-project/src/lib/level3d.js)" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.brawler25d ,
+        gact:module.inventory_core ,
+        gact:module.level3d ,
+        gact:module.settlements ;
+    ocat:implementedByRef "brawler25d: pickupNear (templates/web-project/src/lib/brawler25d.js)" ,
+        "level3d: spawn kind pickup (templates/web-project/src/lib/level3d.js)" ,
+        "inventory_core: pick_up (slots and stacks) (templates/godot-action3d/scripts/actions/inventory_core.gd)" ,
+        "settlements: take (templates/genres/isometric-builder/src/settlements.js)" .
 
 gact:interaction.talk a gact:ActionType , skos:Concept ;
     skos:prefLabel "talk"@en ;
@@ -310,33 +345,36 @@ gact:interaction.throw a gact:ActionType , skos:Concept ;
     skos:definition "Throw a held world object."@en ;
     skos:broader gact:interaction ;
     skos:inScheme gact:ActionCatalog ;
-    ocat:implementationStatus "gap" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.inventory_core ;
+    ocat:implementedByRef "inventory_core: throw_spec (templates/godot-action3d/scripts/actions/inventory_core.gd)" .
 
 gact:interaction.use-item a gact:ActionType , skos:Concept ;
     skos:prefLabel "use item"@en ;
     skos:definition "Use an item from inventory."@en ;
     skos:broader gact:interaction ;
     skos:inScheme gact:ActionCatalog ;
-    skos:scopeNote "boss3d bots model healItems only as a profile number."@en ;
-    ocat:implementationStatus "gap" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.inventory_core , gact:module.settlements ;
+    ocat:implementedByRef "inventory_core: use -> effects (templates/godot-action3d/scripts/actions/inventory_core.gd)" , "settlements: eat (templates/genres/isometric-builder/src/settlements.js)" .
 
 gact:movement.climb a gact:ActionType , skos:Concept ;
     skos:prefLabel "climb"@en ;
     skos:definition "Climb ladders, ledges or walls."@en ;
     skos:broader gact:movement ;
     skos:inScheme gact:ActionCatalog ;
-    skos:scopeNote "level3d ramps are walked, not climbed."@en ;
-    ocat:implementationStatus "gap" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.move_modes ;
+    ocat:implementedByRef "move_modes: try_attach / climb_velocity / mantle_velocity (templates/godot-action3d/scripts/actions/move_modes.gd)" .
 
 gact:movement.crouch a gact:ActionType , skos:Concept ;
     skos:prefLabel "crouch"@en ;
     skos:definition "Lower the body."@en ;
     skos:broader gact:movement ;
     skos:inScheme gact:ActionCatalog ;
-    skos:scopeNote "Only the 2D fighter has a crouch; locomotion3d has none."@en ;
-    ocat:implementationStatus "partial" ;
-    gact:implementedByModule gact:module.fighter2d ;
-    ocat:implementedByRef "fighter2d: state crouch (templates/web-project/src/lib/fighter2d.js)" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.fighter2d , gact:module.move_modes ;
+    ocat:implementedByRef "fighter2d: state crouch (templates/web-project/src/lib/fighter2d.js)" , "move_modes: set_crouch / edge_guard (templates/godot-action3d/scripts/actions/move_modes.gd)" .
 
 gact:movement.dodge a gact:ActionType , skos:Concept ;
     skos:prefLabel "dodge"@en ;
@@ -352,8 +390,9 @@ gact:movement.fly a gact:ActionType , skos:Concept ;
     skos:definition "Move freely in the air."@en ;
     skos:broader gact:movement ;
     skos:inScheme gact:ActionCatalog ;
-    skos:scopeNote "level3d spawns can be flagged flying but no module simulates flight."@en ;
-    ocat:implementationStatus "gap" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.move_modes ;
+    ocat:implementedByRef "move_modes: register_jump / fly_velocity (templates/godot-action3d/scripts/actions/move_modes.gd)" .
 
 gact:movement.jump a gact:ActionType , skos:Concept ;
     skos:prefLabel "jump"@en ;
@@ -398,8 +437,8 @@ gact:movement.swim a gact:ActionType , skos:Concept ;
     skos:broader gact:movement ;
     skos:inScheme gact:ActionCatalog ;
     ocat:implementationStatus "implemented" ;
-    gact:implementedByModule gact:module.locomotion3d ;
-    ocat:implementedByRef "locomotion3d: state swim / wade (templates/web-project/src/lib/locomotion3d.js)" .
+    gact:implementedByModule gact:module.locomotion3d , gact:module.settlements ;
+    ocat:implementedByRef "locomotion3d: state swim / wade (templates/web-project/src/lib/locomotion3d.js)" , "settlements: Swim (templates/genres/isometric-builder/src/settlements.js)" .
 
 gact:movement.walk a gact:ActionType , skos:Concept ;
     skos:prefLabel "walk"@en ;
@@ -407,8 +446,12 @@ gact:movement.walk a gact:ActionType , skos:Concept ;
     skos:broader gact:movement ;
     skos:inScheme gact:ActionCatalog ;
     ocat:implementationStatus "implemented" ;
-    gact:implementedByModule gact:module.fighter2d , gact:module.locomotion3d ;
-    ocat:implementedByRef "locomotion3d: state walk (templates/web-project/src/lib/locomotion3d.js)" , "fighter2d: state walkF/walkB (templates/web-project/src/lib/fighter2d.js)" .
+    gact:implementedByModule gact:module.fighter2d ,
+        gact:module.locomotion3d ,
+        gact:module.settlements ;
+    ocat:implementedByRef "locomotion3d: state walk (templates/web-project/src/lib/locomotion3d.js)" ,
+        "fighter2d: state walkF/walkB (templates/web-project/src/lib/fighter2d.js)" ,
+        "settlements: Walk (templates/genres/isometric-builder/src/settlements.js)" .
 
 gact:offense.charge a gact:ActionType , skos:Concept ;
     skos:prefLabel "charge"@en ;
@@ -433,20 +476,22 @@ gact:offense.grab-attack a gact:ActionType , skos:Concept ;
     skos:definition "An unblockable grab that damages the target."@en ;
     skos:broader gact:offense ;
     skos:inScheme gact:ActionCatalog ;
-    skos:scopeNote "2D fighter only."@en ;
-    ocat:implementationStatus "partial" ;
-    gact:implementedByModule gact:module.fighter2d ;
-    ocat:implementedByRef "fighter2d: throw / move grab (templates/web-project/src/lib/fighter2d.js)" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.combat_ext , gact:module.fighter2d ;
+    ocat:implementedByRef "fighter2d: throw / move grab (templates/web-project/src/lib/fighter2d.js)" , "combat_ext: try_grab -> throw (templates/godot-action3d/scripts/actions/combat_ext.gd)" .
 
 gact:offense.heavy-attack a gact:ActionType , skos:Concept ;
     skos:prefLabel "heavy attack"@en ;
     skos:definition "A slower, stronger attack that can break guard or poise."@en ;
     skos:broader gact:offense ;
     skos:inScheme gact:ActionCatalog ;
-    skos:scopeNote "No dedicated heavy tag: it is a move with long startup and high damage."@en ;
-    ocat:implementationStatus "partial" ;
-    gact:implementedByModule gact:module.combat3d , gact:module.fighter2d ;
-    ocat:implementedByRef "combat3d: move poiseDamage/guardBreak (templates/web-project/src/lib/combat3d.js)" , "fighter2d: hp/hk normals (templates/web-project/src/lib/fighter2d.js)" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.combat3d ,
+        gact:module.combat_ext ,
+        gact:module.fighter2d ;
+    ocat:implementedByRef "combat3d: move poiseDamage/guardBreak (templates/web-project/src/lib/combat3d.js)" ,
+        "fighter2d: hp/hk normals (templates/web-project/src/lib/fighter2d.js)" ,
+        "combat_ext: move heavy + begin_charge / release_charge (templates/godot-action3d/scripts/actions/combat_ext.gd)" .
 
 gact:offense.melee-attack a gact:ActionType , skos:Concept ;
     skos:prefLabel "melee attack"@en ;
@@ -479,10 +524,13 @@ gact:offense.thrown a gact:ActionType , skos:Concept ;
     skos:definition "A thrown object that flies on an arc."@en ;
     skos:broader gact:offense ;
     skos:inScheme gact:ActionCatalog ;
-    skos:scopeNote "Arc projectiles exist; picking up and throwing a world object does not."@en ;
-    ocat:implementationStatus "partial" ;
-    gact:implementedByModule gact:module.brawler25d , gact:module.combat3d ;
-    ocat:implementedByRef "combat3d: projectile kind arc (templates/web-project/src/lib/combat3d.js)" , "brawler25d: projectile (templates/web-project/src/lib/brawler25d.js)" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.brawler25d ,
+        gact:module.combat3d ,
+        gact:module.inventory_core ;
+    ocat:implementedByRef "combat3d: projectile kind arc (templates/web-project/src/lib/combat3d.js)" ,
+        "brawler25d: projectile (templates/web-project/src/lib/brawler25d.js)" ,
+        "inventory_core: throw_spec -> combat3d projectile (templates/godot-action3d/scripts/actions/inventory_core.gd)" .
 
 gact:reaction.death a gact:ActionType , skos:Concept ;
     skos:prefLabel "death"@en ;
@@ -520,10 +568,9 @@ gact:reaction.knockdown a gact:ActionType , skos:Concept ;
     skos:definition "Knocked to the ground and unable to act until getup."@en ;
     skos:broader gact:reaction ;
     skos:inScheme gact:ActionCatalog ;
-    skos:scopeNote "3D has only hitstun/stagger/launched statuses."@en ;
-    ocat:implementationStatus "partial" ;
-    gact:implementedByModule gact:module.fighter2d ;
-    ocat:implementedByRef "fighter2d: state knockdown/getup (templates/web-project/src/lib/fighter2d.js)" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.combat_ext , gact:module.fighter2d ;
+    ocat:implementedByRef "fighter2d: state knockdown/getup (templates/web-project/src/lib/fighter2d.js)" , "combat_ext: knock_down -> down / getup (templates/godot-action3d/scripts/actions/combat_ext.gd)" .
 
 gact:reaction.launch a gact:ActionType , skos:Concept ;
     skos:prefLabel "launch"@en ;
@@ -539,10 +586,9 @@ gact:reaction.respawn a gact:ActionType , skos:Concept ;
     skos:definition "Return after death at a checkpoint."@en ;
     skos:broader gact:reaction ;
     skos:inScheme gact:ActionCatalog ;
-    skos:scopeNote "Level data names a respawn spawn; no module runs the respawn."@en ;
-    ocat:implementationStatus "partial" ;
-    gact:implementedByModule gact:module.level3d ;
-    ocat:implementedByRef "level3d: checkpoints respawn (templates/web-project/src/lib/level3d.js)" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.level3d , gact:module.respawn_core ;
+    ocat:implementedByRef "level3d: checkpoints respawn (templates/web-project/src/lib/level3d.js)" , "respawn_core: died / step -> respawn (checkpoints, kill plane, invuln) (templates/godot-action3d/scripts/actions/respawn_core.gd)" .
 
 gact:reaction.stagger a gact:ActionType , skos:Concept ;
     skos:prefLabel "stagger"@en ;
@@ -562,26 +608,37 @@ gact:reaction.stun a gact:ActionType , skos:Concept ;
     skos:definition "Dizzied or disabled by a stun meter or command."@en ;
     skos:broader gact:reaction ;
     skos:inScheme gact:ActionCatalog ;
-    ocat:implementationStatus "partial" ;
-    gact:implementedByModule gact:module.boss3d , gact:module.fighter2d ;
-    ocat:implementedByRef "fighter2d: state dizzy (templates/web-project/src/lib/fighter2d.js)" , "boss3d: command stun (templates/web-project/src/lib/boss3d.js)" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.boss3d ,
+        gact:module.combat_ext ,
+        gact:module.fighter2d ;
+    ocat:implementedByRef "fighter2d: state dizzy (templates/web-project/src/lib/fighter2d.js)" ,
+        "boss3d: command stun (templates/web-project/src/lib/boss3d.js)" ,
+        "combat_ext: stun meter -> dizzy (templates/godot-action3d/scripts/actions/combat_ext.gd)" .
 
 gact:support.buff a gact:ActionType , skos:Concept ;
     skos:prefLabel "buff"@en ;
     skos:definition "Apply a beneficial timed effect."@en ;
     skos:broader gact:support ;
     skos:inScheme gact:ActionCatalog ;
-    skos:scopeNote "The status system is generic but ships only harmful statuses (poison, burn, slow)."@en ;
-    ocat:implementationStatus "partial" ;
-    gact:implementedByModule gact:module.combat3d ;
-    ocat:implementedByRef "combat3d: status (speedMult) (templates/web-project/src/lib/combat3d.js)" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.combat3d , gact:module.combat_ext ;
+    ocat:implementedByRef "combat3d: status (speedMult) (templates/web-project/src/lib/combat3d.js)" , "combat_ext: install_statuses / buff (might, ward, haste, regen) (templates/godot-action3d/scripts/actions/combat_ext.gd)" .
 
 gact:support.heal a gact:ActionType , skos:Concept ;
     skos:prefLabel "heal"@en ;
     skos:definition "Restore health to self or an ally."@en ;
     skos:broader gact:support ;
     skos:inScheme gact:ActionCatalog ;
-    skos:scopeNote "Boss phase heal only; no player or ally heal."@en ;
-    ocat:implementationStatus "partial" ;
-    gact:implementedByModule gact:module.boss3d ;
-    ocat:implementedByRef "boss3d: phase transition heal (templates/web-project/src/lib/boss3d.js)" .
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.boss3d , gact:module.combat_ext ;
+    ocat:implementedByRef "boss3d: phase transition heal (templates/web-project/src/lib/boss3d.js)" , "combat_ext: heal / regen (templates/godot-action3d/scripts/actions/combat_ext.gd)" .
+
+gact:support.rest a gact:ActionType , skos:Concept ;
+    skos:prefLabel "rest"@en ;
+    skos:definition "Spend a turn resting at a shelter to replenish energy."@en ;
+    skos:broader gact:support ;
+    skos:inScheme gact:ActionCatalog ;
+    ocat:implementationStatus "implemented" ;
+    gact:implementedByModule gact:module.settlements ;
+    ocat:implementedByRef "settlements: sleep (templates/genres/isometric-builder/src/settlements.js)" .

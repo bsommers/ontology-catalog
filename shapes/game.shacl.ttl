@@ -75,6 +75,48 @@ gs:AbilityShape a sh:NodeShape ;
         sh:maxCount 1 ;
         sh:message "An ability has at most one action type from the catalog." ] .
 
+gs:FeaturesShape a sh:NodeShape ;
+    sh:targetSubjectsOf game:features ;
+    sh:property [
+        sh:path game:features ;
+        sh:class game:Character ;
+        sh:message "game:features must point to a character." ] .
+
+gs:NextBeatShape a sh:NodeShape ;
+    sh:targetSubjectsOf game:nextBeat ;
+    sh:property [
+        sh:path game:nextBeat ;
+        sh:class game:StoryBeat ;
+        sh:message "game:nextBeat must point to a story beat." ] .
+
+gs:SetInShape a sh:NodeShape ;
+    sh:targetSubjectsOf game:setIn ;
+    sh:property [
+        sh:path game:setIn ;
+        sh:class game:GamePlace ;
+        sh:message "game:setIn must point to a game place." ] .
+
+gs:LeadsToShape a sh:NodeShape ;
+    sh:targetSubjectsOf game:leadsTo ;
+    sh:property [
+        sh:path game:leadsTo ;
+        sh:class game:GamePlace ;
+        sh:message "game:leadsTo must point to a game place." ] .
+
+gs:UsesActionShape a sh:NodeShape ;
+    sh:targetSubjectsOf game:usesAction ;
+    sh:property [
+        sh:path game:usesAction ;
+        sh:class gact:ActionType ;
+        sh:message "game:usesAction must name an action type from the action catalog." ] .
+
+gs:RequiresForDeliveryShape a sh:NodeShape ;
+    sh:targetSubjectsOf gprod:requiresForDelivery ;
+    sh:property [
+        sh:path gprod:requiresForDelivery ;
+        sh:or ( [ sh:class gasset:GameAsset ] [ sh:class gprod:DesignTask ] ) ;
+        sh:message "gprod:requiresForDelivery must point to a game asset or a design task." ] .
+
 gs:PresentedByShape a sh:NodeShape ;
     sh:targetSubjectsOf gasset:presentedBy ;
     sh:property [
@@ -83,13 +125,13 @@ gs:PresentedByShape a sh:NodeShape ;
         sh:message "gasset:presentedBy must point to a game asset." ] .
 
 gs:UnimplementedActionShape a sh:NodeShape ;
-    sh:targetSubjectsOf game:canPerform ;
+    sh:targetSubjectsOf game:canPerform , game:usesAction ;
     sh:severity sh:Warning ;
     sh:sparql [
         sh:message "Uses action type {?action}, which no factory module fully implements ({?status})." ;
         sh:select """
             SELECT $this ?action ?status WHERE {
-                $this <https://bsommers.github.io/ontology-catalog/tier3/game-core#canPerform> ?action .
+                $this <https://bsommers.github.io/ontology-catalog/tier3/game-core#canPerform>|<https://bsommers.github.io/ontology-catalog/tier3/game-core#usesAction> ?action .
                 ?action <https://bsommers.github.io/ontology-catalog/meta#implementationStatus> ?status .
                 FILTER (STR(?status) != "implemented")
             }

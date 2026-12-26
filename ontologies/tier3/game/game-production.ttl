@@ -151,6 +151,13 @@ gprod:CapabilityCall a owl:Class ;
     rdfs:label "capability call"@en ;
     skos:definition "An Operation Invocation of a factory capability."@en .
 
+### Planned work
+
+gprod:DesignTask a owl:Class ;
+    rdfs:subClassOf sd:WorkItem ;
+    rdfs:label "design task"@en ;
+    skos:definition "A Work Item that a game's design lists as planned work for a production station."@en .
+
 ### Reports, records, policies
 
 gprod:ProductionEventReport a owl:Class ;
@@ -337,6 +344,11 @@ gprod:approves a owl:ObjectProperty ;
     skos:definition "x approves y iff the approval x permits the station execution or gateway job y."@en ;
     rdfs:domain gprod:Approval ;
     rdfs:range obo:BFO_0000015 .
+
+gprod:requiresForDelivery a owl:ObjectProperty ;
+    rdfs:label "requires for delivery"@en ;
+    skos:definition "x requires for delivery y iff the game asset or design task y is needed before the game element or design task x can be delivered."@en ;
+    skos:scopeNote "A need of production. Not gasset:usesAsset, which is what the running game loads."@en .
 
 ### Object properties: reports and records
 

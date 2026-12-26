@@ -281,6 +281,7 @@ class BridgeReport:
     classes: list[AlignmentRow] = field(default_factory=list)
     properties: list[AlignmentRow] = field(default_factory=list)
     unmapped: list[str] = field(default_factory=list)
+    not_modelled: list[tuple[str, str]] = field(default_factory=list)
     cco_mappings: list[tuple[str, str, str, str]] = field(default_factory=list)
     action_matches: list[tuple[str, str, str]] = field(default_factory=list)
     action_unmatched_gm: list[str] = field(default_factory=list)
@@ -351,10 +352,18 @@ def gen_lines_bridge(cat: Catalog, inp: Inputs, core: Graph, report: BridgeRepor
     classes, props = _lines_terms(cat, inp.packs)
     mapped_classes = {m["term"] for m in inp.mapping["classes"]}
     mapped_props = {m["term"] for m in inp.mapping["properties"]}
-    report.unmapped = sorted((set(classes) - mapped_classes) | (set(props) - mapped_props))
-    for m in [*inp.mapping["classes"], *inp.mapping["properties"]]:
-        if m["term"] not in classes and m["term"] not in props:
-            raise ValueError(f"{src}: {m['term']} is not a term of the vocabulary packs")
+    left = inp.mapping.get("notModelled", [])
+    for m in left:
+        if m["term"] in mapped_classes | mapped_props:
+            raise ValueError(f"{src}: {m['term']} is both mapped and not modelled")
+        if not m.get("note"):
+            raise ValueError(f"{src}: {m['term']} is not modelled and needs a reason")
+    named = mapped_classes | mapped_props | {m["term"] for m in left}
+    report.unmapped = sorted((set(classes) | set(props)) - named)
+    for term in sorted(named):
+        if term not in classes and term not in props:
+            raise ValueError(f"{src}: {term} is not a term of the vocabulary packs")
+    report.not_modelled = [(m["term"], m["note"]) for m in left]
 
     labels = _label_index(core)
     for m in inp.mapping["classes"]:
@@ -539,6 +548,12 @@ def gen_report(report: BridgeReport) -> str:
                 "will not match these terms until the context is updated.", "",
                 "| Prefix | Pack namespace | Context namespace |", "|---|---|---|"]
         out += [f"| `{p}` | `{a}` | `{b}` |" for p, a, b in report.context_drift] + [""]
+    if report.not_modelled:
+        out += ["## Source terms not modelled", "",
+                "These pack terms are in the vocabulary module under their own IRIs. The bridge gives them "
+                "no axiom, for the reason given.", "",
+                "| Source | Why |", "|---|---|"]
+        out += [f"| `{t}` | {_md_escape(why)} |" for t, why in report.not_modelled] + [""]
     if report.unmapped:
         out += ["## Unmapped source terms", "", ", ".join(f"`{t}`" for t in report.unmapped), ""]
     return "\n".join(out)

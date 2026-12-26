@@ -214,7 +214,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("modules", help="list modules by tier")
     s.set_defaults(fn=_cmd_modules)
     s = sub.add_parser("import-game-factory", help="snapshot game-factory inputs into sources/")
-    s.add_argument("--source", required=True, help="directory holding the game-factory-* checkouts")
+    s.add_argument("--source", required=True, help="directory holding the game-factory and game-factory-lines checkouts")
     s.set_defaults(fn=_cmd_import)
     s = sub.add_parser("generate", help="write the generated modules, Protégé catalog and alignment report")
     s.add_argument("--check", action="store_true", help="only report stale files; exit 1 if any")

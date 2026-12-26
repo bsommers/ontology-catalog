@@ -54,13 +54,14 @@ def test_element_needs_a_label(cat, merged):
 
 
 def test_unimplemented_action_only_warns(cat, merged):
+    """The shipped catalog has no unimplemented action left, so one is marked in a copy."""
     status = URIRef(cat.prefixes["ocat"] + "implementationStatus")
-    planned = next((s for s, o in merged.subject_objects(status) if str(o) != "implemented"), None)
-    assert planned is not None, "the action catalog has no unimplemented actions to test with"
+    ont = Graph() + merged
+    ont.set((GACT["ai.face"], status, Literal("partial")))
     g = _knights()
     ch = next(g.subjects(GAME.canPerform, None))
-    g.add((ch, GAME.canPerform, planned))
-    ok, text = shacl_validate(cat, g, merged)
+    g.add((ch, GAME.canPerform, GACT["ai.face"]))
+    ok, text = shacl_validate(cat, g, ont)
     assert ok and "no factory module fully implements" in text
 
 

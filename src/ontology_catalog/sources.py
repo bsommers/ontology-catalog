@@ -15,9 +15,9 @@ from .catalog import Catalog
 
 # (repository directory under --source, path in that repository, path under sources/game-factory/)
 INPUTS: list[tuple[str, str, str]] = [
-    ("game-factory-action-catalog", "spec/ontology/actions.json", "action-catalog/actions.json"),
-    ("game-factory-action-catalog", "spec/ontology/kinds.json", "action-catalog/kinds.json"),
-    ("game-factory-action-catalog", "spec/v4/examples/ontology/knights.ontology.json",
+    ("game-factory", "spec/ontology/actions.json", "action-catalog/actions.json"),
+    ("game-factory", "spec/ontology/kinds.json", "action-catalog/kinds.json"),
+    ("game-factory", "spec/v4/examples/ontology/knights.ontology.json",
      "action-catalog/examples/knights.ontology.json"),
     ("game-factory-lines", "schemas/flx.context.jsonld", "lines/flx.context.jsonld"),
 ]

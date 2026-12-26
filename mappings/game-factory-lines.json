@@ -335,6 +335,67 @@
       "term": "fm:Register",
       "rel": "equivalentClass",
       "target": "gprod:Register"
+    },
+    {
+      "term": "gm:StoryBeat",
+      "rel": "equivalentClass",
+      "target": "game:StoryBeat"
+    },
+    {
+      "term": "gm:GameplayLoop",
+      "rel": "equivalentClass",
+      "target": "game:GameplayLoop"
+    },
+    {
+      "term": "gm:WalkableSurface",
+      "rel": "subClassOf",
+      "target": "game:Prop"
+    },
+    {
+      "term": "gm:Gap",
+      "rel": "subClassOf",
+      "target": "game:Hazard"
+    },
+    {
+      "term": "gm:UnstablePlatform",
+      "rel": "subClassOf",
+      "target": "game:Hazard",
+      "note": "The pack also makes it a walkable surface, which is a prop. It is both, so the catalog no longer declares props and hazards disjoint."
+    },
+    {
+      "term": "gm:Entrance",
+      "rel": "subClassOf",
+      "target": "game:Prop"
+    },
+    {
+      "term": "gm:Exit",
+      "rel": "subClassOf",
+      "target": "game:Prop"
+    },
+    {
+      "term": "gm:FairnessRule",
+      "rel": "subClassOf",
+      "target": "game:GameRule"
+    },
+    {
+      "term": "gm:BotPlayer",
+      "rel": "subClassOf",
+      "target": "gprod:ProductionTool"
+    },
+    {
+      "term": "gf:DesignTask",
+      "rel": "equivalentClass",
+      "target": "gprod:DesignTask"
+    },
+    {
+      "term": "gf:Forge",
+      "rel": "subClassOf",
+      "target": "gprod:ProductionTool"
+    },
+    {
+      "term": "gf:ForgeDraft",
+      "rel": "subClassOf",
+      "target": "gprod:ProductionArtifact"
     }
   ],
   "properties": [
@@ -482,6 +543,27 @@
       "rel": "equivalentProperty",
       "target": "gprod:detectionMethod",
       "note": "Declared range is a generically dependent continuant; the values are fm:Detection concepts."
+    },
+    {
+      "term": "gm:nextBeat",
+      "rel": "equivalentProperty",
+      "target": "game:nextBeat"
+    },
+    {
+      "term": "gm:featuresCharacter",
+      "rel": "equivalentProperty",
+      "target": "game:features"
+    },
+    {
+      "term": "gm:occursInLevel",
+      "rel": "subPropertyOf",
+      "target": "game:setIn"
+    },
+    {
+      "term": "gm:usesAction",
+      "rel": "unaligned",
+      "closeMatch": "game:usesAction",
+      "note": "Declared to point at gm:Action, a kind of happening. game:usesAction names a catalog action type."
     }
   ],
   "schemeMembersTyped": [
@@ -530,6 +612,128 @@
     {
       "scheme": "fm:Detection",
       "property": "gprod:detectionMethod"
+    }
+  ],
+  "notModelled": [
+    {
+      "term": "gm:Scene",
+      "note": "The pack's level layout and backdrop terms. No kind or relation in the game ontology names them, so no game data the catalog converts can use them."
+    },
+    {
+      "term": "gm:Biome",
+      "note": "The pack's level layout and backdrop terms. No kind or relation in the game ontology names them, so no game data the catalog converts can use them."
+    },
+    {
+      "term": "gm:Backdrop",
+      "note": "The pack's level layout and backdrop terms. No kind or relation in the game ontology names them, so no game data the catalog converts can use them."
+    },
+    {
+      "term": "gm:BackdropLayer",
+      "note": "The pack's level layout and backdrop terms. No kind or relation in the game ontology names them, so no game data the catalog converts can use them."
+    },
+    {
+      "term": "gm:LightingVariant",
+      "note": "The pack's level layout and backdrop terms. No kind or relation in the game ontology names them, so no game data the catalog converts can use them."
+    },
+    {
+      "term": "gm:SetPiece",
+      "note": "No kind or relation in the game ontology names it, so no game data the catalog converts can use it."
+    },
+    {
+      "term": "gm:PlayabilityCheck",
+      "note": "A kind of check. The game modules do not import the assessment module, and no game file holds a check or its result."
+    },
+    {
+      "term": "gm:hasScene",
+      "note": "Relates gm:Scene, which is not modelled."
+    },
+    {
+      "term": "gm:inBiome",
+      "note": "Relates gm:Scene and gm:Biome, which are not modelled."
+    },
+    {
+      "term": "gm:hasBackdrop",
+      "note": "Relates gm:Scene and gm:Backdrop, which are not modelled."
+    },
+    {
+      "term": "gm:hasLayer",
+      "note": "Relates gm:Backdrop and gm:BackdropLayer, which are not modelled."
+    },
+    {
+      "term": "gm:layerType",
+      "note": "Relates gm:BackdropLayer, which is not modelled."
+    },
+    {
+      "term": "gm:hasLightingVariant",
+      "note": "Relates gm:Backdrop and gm:LightingVariant, which are not modelled."
+    },
+    {
+      "term": "gm:hasHazard",
+      "note": "Relates gm:Scene, which is not modelled."
+    },
+    {
+      "term": "gm:hasDangerPhase",
+      "note": "Relates gm:Scene, which is not modelled."
+    },
+    {
+      "term": "gm:checksScene",
+      "note": "Relates gm:PlayabilityCheck and gm:Scene, which are not modelled."
+    },
+    {
+      "term": "gm:hazardType",
+      "note": "No kind or relation in the game ontology names it, so no game data the catalog converts can use it. The hazard types are in the vocabulary module as concepts."
+    },
+    {
+      "term": "gf:BuildTarget",
+      "note": "A build target and its launch profiles belong to a design plan file, which is not game ontology data."
+    },
+    {
+      "term": "gf:LaunchProfile",
+      "note": "A build target and its launch profiles belong to a design plan file, which is not game ontology data."
+    },
+    {
+      "term": "gf:hasLaunchProfile",
+      "note": "Relates gf:BuildTarget and gf:LaunchProfile, which are not modelled."
+    },
+    {
+      "term": "gf:HumanApproval",
+      "note": "A person's decision to release a part. The pack calls it narrower than gw:Approval but states no subclass, and gprod:Approval permits a station execution or gateway job, not a release."
+    },
+    {
+      "term": "gf:releaseApproval",
+      "note": "Relates gf:HumanApproval, which is not modelled."
+    },
+    {
+      "term": "gf:GenerationOrigin",
+      "note": "How a part was generated. It is not specific to games and no game file states it. The pack's closeMatch to prov:Generation is not carried."
+    },
+    {
+      "term": "gf:hasOrigin",
+      "note": "Relates gf:GenerationOrigin, which is not modelled."
+    },
+    {
+      "term": "gf:originAuthor",
+      "note": "Relates gf:GenerationOrigin, which is not modelled."
+    },
+    {
+      "term": "gf:originPrompt",
+      "note": "Relates gf:GenerationOrigin, which is not modelled."
+    },
+    {
+      "term": "gf:originSeed",
+      "note": "Relates gf:GenerationOrigin, which is not modelled."
+    },
+    {
+      "term": "gf:originModel",
+      "note": "Relates gf:GenerationOrigin, which is not modelled."
+    },
+    {
+      "term": "gf:producedByForge",
+      "note": "No game file states which forge made a part, and the catalog has no property for it."
+    },
+    {
+      "term": "gf:tracksStation",
+      "note": "The game ontology's task kind has no relation to a station. The design plan file holds that link, and it is not game ontology data."
     }
   ]
 }

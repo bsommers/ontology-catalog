@@ -15,7 +15,7 @@
     ocat:tier "bridge" ;
     ocat:generatedBy "ocat generate" ;
     ocat:sourceFile "sources/game-factory/action-catalog/actions.json" , "sources/game-factory/lines/vocab/gm.vocab.json" ;
-    ocat:sourceSha256 "sources/game-factory/action-catalog/actions.json a77e2acbdd25687ff18f910cc2d001fe1e31c6ed7353ed05c5dbd0c38ebbec23" , "sources/game-factory/lines/vocab/gm.vocab.json f3d36f9d0eb75aa80e90ccc63b4e01c2b6179772c8b30a29daa41c809f0845a1" ;
+    ocat:sourceSha256 "sources/game-factory/action-catalog/actions.json b7c7c159b3a390afe34e7b944940fd09d50e01cf17f7cbf039f8f9626cbdeab3" , "sources/game-factory/lines/vocab/gm.vocab.json 6b134ad1852f139b3d6257ff243359841619fd9cad275d18411e6a5772260fff" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
     owl:versionInfo "0.1.0" .
 
