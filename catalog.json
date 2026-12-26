@@ -122,6 +122,15 @@
       "shapes": ["shapes/code-weakness.shacl.ttl"]
     },
     {
+      "id": "control-assurance",
+      "tier": 3,
+      "iri": "https://bsommers.github.io/ontology-catalog/tier3/control-assurance",
+      "file": "ontologies/tier3/security/control-assurance.ttl",
+      "prefixes": {"ca": "https://bsommers.github.io/ontology-catalog/tier3/control-assurance#"},
+      "imports": ["software-development", "assessment"],
+      "shapes": ["shapes/control-assurance.shacl.ttl"]
+    },
+    {
       "id": "game-factory-lines",
       "tier": 3,
       "iri": "https://bsommers.github.io/ontology-catalog/tier3/game-factory-lines",

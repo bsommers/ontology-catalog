@@ -1,0 +1,373 @@
+# Tier 3: control assurance. Which controls apply to a system, what its owner says is done, what was
+# checked and by whom, and what is still to be put right. Verdicts, evidence, criteria and
+# assessments come from the tier 2 assessment module.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#> .
+
+<https://bsommers.github.io/ontology-catalog/tier3/control-assurance> a owl:Ontology ;
+    rdfs:label "control assurance ontology"@en ;
+    skos:definition "Security and privacy controls, the baselines and overlays that select them for a system, claims that they are implemented, plans to close gaps, observations, and reviewed mappings between controls."@en ;
+    owl:imports <https://bsommers.github.io/ontology-catalog/tier2/software-development> ,
+        <https://bsommers.github.io/ontology-catalog/tier2/assessment> ;
+    ocat:tier "3" ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
+    owl:versionInfo "0.1.0" .
+
+### Controls and the sets that hold them
+
+ca:Control a owl:Class ;
+    rdfs:subClassOf assess:Criterion ;
+    rdfs:label "control"@en ;
+    skos:definition "A Criterion that states a security or privacy requirement, published in a catalog, that a system is examined against."@en ;
+    skos:scopeNote "One individual for each control, never a class for one. A control that asks for several things can be judged partly met."@en .
+
+ca:ControlEnhancement a owl:Class ;
+    rdfs:subClassOf ca:Control ;
+    rdfs:label "control enhancement"@en ;
+    skos:definition "A Control that adds to one base control."@en .
+
+ca:ControlFamily a owl:Class ;
+    rdfs:subClassOf assess:CriterionSet ;
+    rdfs:label "control family"@en ;
+    skos:definition "A Criterion Set holding the controls of a catalog that share one family code."@en .
+
+ca:ControlCatalog a owl:Class ;
+    rdfs:subClassOf assess:CriterionSet ;
+    rdfs:label "control catalog"@en ;
+    skos:definition "A Criterion Set that is one published release of a list of controls."@en .
+
+ca:Baseline a owl:Class ;
+    rdfs:subClassOf assess:CriterionSet ;
+    rdfs:label "baseline"@en ;
+    skos:definition "A Criterion Set that is a published starting set of controls for one level of impact or for privacy."@en .
+
+ca:Overlay a owl:Class ;
+    rdfs:subClassOf assess:CriterionSet ;
+    rdfs:label "overlay"@en ;
+    skos:definition "A Criterion Set of tailoring rules for one use, applied on top of a baseline."@en ;
+    skos:scopeNote "Its rules name the controls it brings in or tailors. An overlay adds and tailors; it removes no control."@en .
+
+### Tailoring
+
+ca:ControlSelection a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "control selection"@en ;
+    skos:definition "A Prescriptive Information Content Entity that directs that one system apply one baseline and any number of overlays."@en .
+
+ca:TailoringRule a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "tailoring rule"@en ;
+    skos:definition "A Prescriptive Information Content Entity by which an overlay directs how one control applies."@en .
+
+ca:ParameterSlot a owl:Class ;
+    rdfs:subClassOf cco:ont00000958 ;
+    rdfs:label "parameter slot"@en ;
+    skos:definition "An Information Content Entity that is a blank in a control, left for an organization to fill."@en .
+
+ca:ParameterAssignment a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "parameter assignment"@en ;
+    skos:definition "A Prescriptive Information Content Entity that directs that one parameter slot be filled with one value."@en .
+
+### What is said, seen and planned
+
+ca:ImplementationClaim a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "implementation claim"@en ;
+    skos:definition "A Descriptive Information Content Entity that states that a subject implements, or plans to implement, a control."@en ;
+    skos:scopeNote "What an owner says is done. It is not a verdict, has no verdict value and may be wrong."@en .
+
+ca:ClaimStatus a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( ca:planned ca:implemented ) ] ;
+    rdfs:label "claim status"@en ;
+    skos:definition "A Descriptive Information Content Entity that names how far along the implementation that a claim states is."@en .
+
+ca:planned a owl:NamedIndividual , ca:ClaimStatus ;
+    rdfs:label "planned"@en ;
+    skos:definition "The control is not yet implemented and someone intends to implement it."@en .
+
+ca:implemented a owl:NamedIndividual , ca:ClaimStatus ;
+    rdfs:label "implemented"@en ;
+    skos:definition "The claim states that the control is implemented."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( ca:planned ca:implemented ) .
+
+ca:RemediationItem a owl:Class ;
+    rdfs:subClassOf cco:ont00000974 ;
+    rdfs:label "remediation item"@en ;
+    skos:definition "A Plan to close a gap in one control for one subject by a target date."@en ;
+    skos:scopeNote "What someone intends to do. It changes no verdict and sets no finding aside, so it is not a suppression."@en .
+
+ca:HumanAssessmentRequirement a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "human assessment requirement"@en ;
+    skos:definition "A Prescriptive Information Content Entity that directs that named controls may be judged met only by a person."@en ;
+    skos:scopeNote "Which controls it names is the policy of an organization, so it is data and not part of this module."@en .
+
+ca:Observation a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "observation"@en ;
+    skos:definition "A Descriptive Information Content Entity that records something seen, with when and how, and can be used as evidence."@en .
+
+### Mappings between controls
+
+ca:RequirementMapping a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "requirement mapping"@en ;
+    skos:definition "A Descriptive Information Content Entity that states how one control relates to another."@en ;
+    skos:scopeNote "A mapping with any predicate except related only counts as accepted and needs review. Only equal and superset of let meeting the first control count toward the second."@en .
+
+ca:MappingPredicate a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( ca:equal ca:subsetOf ca:supersetOf ca:intersectsWith ca:notRelatedTo ca:relatedOnly ) ] ;
+    rdfs:label "mapping predicate"@en ;
+    skos:definition "A Descriptive Information Content Entity that names the kind of relation a requirement mapping states."@en .
+
+ca:equal a owl:NamedIndividual , ca:MappingPredicate ;
+    rdfs:label "equal"@en ;
+    skos:definition "The two controls ask for the same thing."@en .
+
+ca:subsetOf a owl:NamedIndividual , ca:MappingPredicate ;
+    rdfs:label "subset of"@en ;
+    skos:definition "What the first control asks for is part of what the second asks for."@en .
+
+ca:supersetOf a owl:NamedIndividual , ca:MappingPredicate ;
+    rdfs:label "superset of"@en ;
+    skos:definition "The first control asks for all that the second asks for and more."@en .
+
+ca:intersectsWith a owl:NamedIndividual , ca:MappingPredicate ;
+    rdfs:label "intersects with"@en ;
+    skos:definition "The two controls ask for some things in common and each asks for more."@en .
+
+ca:notRelatedTo a owl:NamedIndividual , ca:MappingPredicate ;
+    rdfs:label "not related to"@en ;
+    skos:definition "The two controls were compared and ask for nothing in common."@en .
+
+ca:relatedOnly a owl:NamedIndividual , ca:MappingPredicate ;
+    rdfs:label "related only"@en ;
+    skos:definition "The two controls are about like matters and no claim is made about what each asks for."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( ca:equal ca:subsetOf ca:supersetOf ca:intersectsWith ca:notRelatedTo ca:relatedOnly ) .
+
+ca:MappingReview a owl:Class ;
+    rdfs:subClassOf assess:ActOfAssessment ;
+    rdfs:label "mapping review"@en ;
+    skos:definition "An Act of Assessment in which a person examines a requirement mapping to accept or reject it."@en .
+
+### Object properties
+
+ca:enhances a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "enhances"@en ;
+    skos:definition "x enhances y iff the control enhancement x adds to the control y."@en ;
+    rdfs:domain ca:ControlEnhancement ;
+    rdfs:range ca:Control .
+
+ca:hasRule a owl:ObjectProperty ;
+    rdfs:subPropertyOf ia:hasPart ;
+    rdfs:label "has rule"@en ;
+    skos:definition "x has rule y iff the tailoring rule y is one of the rules of the overlay x."@en ;
+    rdfs:domain ca:Overlay ;
+    rdfs:range ca:TailoringRule .
+
+ca:tailors a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "tailors"@en ;
+    skos:definition "x tailors y iff the tailoring rule x directs how the control y applies."@en ;
+    rdfs:domain ca:TailoringRule ;
+    rdfs:range ca:Control .
+
+ca:assigns a owl:ObjectProperty ;
+    rdfs:subPropertyOf ia:hasPart ;
+    rdfs:label "assigns"@en ;
+    skos:definition "x assigns y iff the parameter assignment y is part of the tailoring rule x."@en ;
+    rdfs:domain ca:TailoringRule ;
+    rdfs:range ca:ParameterAssignment .
+
+ca:fillsSlot a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "fills slot"@en ;
+    skos:definition "x fills slot y iff the parameter assignment x gives a value for the parameter slot y."@en ;
+    rdfs:domain ca:ParameterAssignment ;
+    rdfs:range ca:ParameterSlot .
+
+ca:hasSlot a owl:ObjectProperty ;
+    rdfs:subPropertyOf ia:hasPart ;
+    rdfs:label "has slot"@en ;
+    skos:definition "x has slot y iff the parameter slot y is a blank in the control x."@en ;
+    rdfs:domain ca:Control ;
+    rdfs:range ca:ParameterSlot .
+
+ca:selectionFor a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "selection for"@en ;
+    skos:definition "x selection for y iff the control selection x directs what applies to the system y."@en ;
+    rdfs:domain ca:ControlSelection .
+
+ca:selectsBaseline a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "selects baseline"@en ;
+    skos:definition "x selects baseline y iff the control selection x directs that the baseline y apply."@en ;
+    rdfs:domain ca:ControlSelection ;
+    rdfs:range ca:Baseline .
+
+ca:selectsOverlay a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "selects overlay"@en ;
+    skos:definition "x selects overlay y iff the control selection x directs that the overlay y apply."@en ;
+    rdfs:domain ca:ControlSelection ;
+    rdfs:range ca:Overlay .
+
+ca:aboutControl a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "about control"@en ;
+    skos:definition "x about control y iff the implementation claim or remediation item x concerns the control y."@en ;
+    rdfs:range ca:Control .
+
+ca:concernsSubject a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "concerns subject"@en ;
+    skos:definition "x concerns subject y iff the implementation claim or remediation item x is about what y does or lacks."@en .
+
+ca:hasClaimStatus a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has claim status"@en ;
+    skos:definition "x has claim status y iff y names how far along the implementation that the claim x states is."@en ;
+    rdfs:domain ca:ImplementationClaim ;
+    rdfs:range ca:ClaimStatus .
+
+ca:restrictsControl a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "restricts control"@en ;
+    skos:definition "x restricts control y iff the human assessment requirement x directs that only a person may judge the control y met."@en ;
+    rdfs:domain ca:HumanAssessmentRequirement ;
+    rdfs:range ca:Control .
+
+ca:mapsFrom a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "maps from"@en ;
+    skos:definition "x maps from y iff y is the first of the two controls that the requirement mapping x relates."@en ;
+    rdfs:domain ca:RequirementMapping ;
+    rdfs:range ca:Control .
+
+ca:mapsTo a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "maps to"@en ;
+    skos:definition "x maps to y iff y is the second of the two controls that the requirement mapping x relates."@en ;
+    rdfs:domain ca:RequirementMapping ;
+    rdfs:range ca:Control .
+
+ca:hasPredicate a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has predicate"@en ;
+    skos:definition "x has predicate y iff y names the relation that the requirement mapping x states."@en ;
+    rdfs:domain ca:RequirementMapping ;
+    rdfs:range ca:MappingPredicate .
+
+ca:authoredBy a owl:ObjectProperty ;
+    rdfs:label "authored by"@en ;
+    skos:definition "x authored by y iff the person y wrote the requirement mapping x."@en ;
+    rdfs:domain ca:RequirementMapping ;
+    rdfs:range cco:ont00001262 .
+
+ca:firstReview a owl:ObjectProperty ;
+    rdfs:label "first review"@en ;
+    skos:definition "x first review y iff y is the first review of the requirement mapping x."@en ;
+    rdfs:domain ca:RequirementMapping ;
+    rdfs:range ca:MappingReview .
+
+ca:secondReview a owl:ObjectProperty ;
+    rdfs:label "second review"@en ;
+    skos:definition "x second review y iff y is the second review of the requirement mapping x."@en ;
+    rdfs:domain ca:RequirementMapping ;
+    rdfs:range ca:MappingReview .
+
+### Datatype properties
+
+ca:controlId a owl:DatatypeProperty ;
+    rdfs:label "control identifier"@en ;
+    skos:definition "x control identifier y iff the catalog of the control x names it by the text y."@en ;
+    rdfs:domain ca:Control ;
+    rdfs:range xsd:string .
+
+ca:familyCode a owl:DatatypeProperty ;
+    rdfs:label "family code"@en ;
+    skos:definition "x family code y iff the text y is the code that begins the identifier of each control in the family x."@en ;
+    rdfs:domain ca:ControlFamily ;
+    rdfs:range xsd:string .
+
+ca:withdrawnControlId a owl:DatatypeProperty ;
+    rdfs:label "withdrawn control identifier"@en ;
+    skos:definition "x withdrawn control identifier y iff the catalog x lists the identifier y as withdrawn, so that no control of the catalog has it."@en ;
+    rdfs:domain ca:ControlCatalog ;
+    rdfs:range xsd:string .
+
+ca:slotId a owl:DatatypeProperty ;
+    rdfs:label "slot identifier"@en ;
+    skos:definition "x slot identifier y iff the catalog names the parameter slot x by the text y."@en ;
+    rdfs:domain ca:ParameterSlot ;
+    rdfs:range xsd:string .
+
+ca:parameterValue a owl:DatatypeProperty ;
+    rdfs:label "parameter value"@en ;
+    skos:definition "x parameter value y iff the parameter assignment x fills its slot with the value y."@en ;
+    rdfs:domain ca:ParameterAssignment .
+
+ca:priority a owl:DatatypeProperty ;
+    rdfs:label "priority"@en ;
+    skos:definition "x priority y iff the tailoring rule x gives its control the priority y, P1 before P2."@en ;
+    rdfs:domain ca:TailoringRule ;
+    rdfs:range xsd:string .
+
+ca:narrative a owl:DatatypeProperty ;
+    rdfs:label "narrative"@en ;
+    skos:definition "x narrative y iff the text y says how the subject of the implementation claim x implements or will implement the control."@en ;
+    rdfs:domain ca:ImplementationClaim ;
+    rdfs:range xsd:string .
+
+ca:targetDate a owl:DatatypeProperty ;
+    rdfs:label "target date"@en ;
+    skos:definition "x target date y iff the remediation item x is to be finished by the time y."@en ;
+    rdfs:domain ca:RemediationItem ;
+    rdfs:range xsd:dateTime .
+
+ca:requiresDualReview a owl:DatatypeProperty ;
+    rdfs:label "requires dual review"@en ;
+    skos:definition "x requires dual review y iff y states whether the requirement mapping x needs a second reviewer who is neither the first reviewer nor the author."@en ;
+    rdfs:domain ca:RequirementMapping ;
+    rdfs:range xsd:boolean .
+
+ca:rationale a owl:DatatypeProperty ;
+    rdfs:label "rationale"@en ;
+    skos:definition "x rationale y iff the text y is the reason a reviewer gave in the mapping review x."@en ;
+    rdfs:domain ca:MappingReview ;
+    rdfs:range xsd:string .
+
+ca:collectedAt a owl:DatatypeProperty ;
+    rdfs:label "collected at"@en ;
+    skos:definition "x collected at y iff what the observation x records was seen at the time y."@en ;
+    rdfs:domain ca:Observation ;
+    rdfs:range xsd:dateTime .
+
+ca:method a owl:DatatypeProperty ;
+    rdfs:label "method"@en ;
+    skos:definition "x method y iff the text y names how the observation or mapping x was arrived at, such as TEST, EXAMINE or SIMILARITY."@en ;
+    rdfs:range xsd:string .
+
+ca:sensorTier a owl:DatatypeProperty ;
+    rdfs:label "sensor tier"@en ;
+    skos:definition "x sensor tier y iff the text y names what saw what the observation x records: hardware, automated or manual."@en ;
+    rdfs:domain ca:Observation ;
+    rdfs:range xsd:string .

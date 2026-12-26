@@ -1,0 +1,20 @@
+# breaks: ObservationNotAfterUse
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:ac a ca:ControlFamily ; ca:familyCode "AC" ; ia:hasPart ex:ac-2 .
+ex:ac-2 a ca:Control ; ca:controlId "AC-2" .
+ex:app a sd:Software ; rdfs:label "an invented system" .
+ex:seen a ca:Observation ; ca:collectedAt "2026-03-01T09:00:00Z"^^xsd:dateTime .
+ex:v a assess:Verdict ; assess:hasSubject ex:app ; assess:againstCriterion ex:ac-2 ;
+    assess:hasValue assess:met ; assess:hasEvidence ex:seen .
+ex:ann a cco:ont00001262 ; rdfs:label "Ann" .
+ex:bo a cco:ont00001262 ; rdfs:label "Bo" .
+ex:check a assess:ActOfAssessment ; cco:ont00001833 ex:ann ; cco:ont00001986 ex:v ;
+    assess:endedAt "2026-02-01T09:00:00Z"^^xsd:dateTime .

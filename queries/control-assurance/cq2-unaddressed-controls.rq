@@ -1,0 +1,22 @@
+# 2. Which applicable controls have neither an implementation claim nor a remediation item for that
+# system? A claim about a part of the system does not count for the system.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+SELECT DISTINCT ?controlId ?title WHERE {
+  VALUES ?systemLabel { "Harbor Ledger" }
+  ?system rdfs:label ?systemLabel .
+  ?selection a ca:ControlSelection ; ca:selectionFor ?system .
+  {
+    ?selection ca:selectsBaseline ?baseline . ?baseline ia:hasPart ?control .
+  } UNION {
+    ?selection ca:selectsOverlay ?overlay . ?overlay ca:hasRule ?rule . ?rule ca:tailors ?control .
+  }
+  ?control ca:controlId ?controlId .
+  OPTIONAL { ?control rdfs:label ?title }
+  FILTER NOT EXISTS { ?claim a ca:ImplementationClaim ; ca:aboutControl ?control ; ca:concernsSubject ?system }
+  FILTER NOT EXISTS { ?item a ca:RemediationItem ; ca:aboutControl ?control ; ca:concernsSubject ?system }
+} ORDER BY ?controlId

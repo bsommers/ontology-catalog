@@ -1,0 +1,35 @@
+# 4. For one system and one control, what was each verdict over time, and which is the latest?
+# Change the values in VALUES to ask about another. The time is the end of the assessment, or its
+# start when it has no end. Verdicts that share the latest time are all "latest". A verdict with no
+# time is "undated" and is never the latest.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+SELECT DISTINCT ?time ?value ?assessedBy ?standing WHERE {
+  VALUES (?systemLabel ?controlId) { ("Harbor Ledger" "AC-7") }
+  ?system rdfs:label ?systemLabel .
+  ?control ca:controlId ?controlId .
+  ?verdict a assess:Verdict ; assess:hasSubject ?system ; assess:againstCriterion ?control ;
+      assess:hasValue ?v .
+  ?v rdfs:label ?value .
+  OPTIONAL {
+    ?assessment cco:ont00001986 ?verdict .
+    OPTIONAL { ?assessment assess:endedAt ?ended }
+    OPTIONAL { ?assessment assess:startedAt ?started }
+    OPTIONAL { ?assessment cco:ont00001833/rdfs:label ?person }
+    OPTIONAL { ?assessment sd:executesSoftware/rdfs:label ?software }
+  }
+  BIND (COALESCE(?ended, ?started) AS ?time)
+  BIND (COALESCE(?person, ?software) AS ?assessedBy)
+  BIND (IF(!BOUND(?time), "undated",
+           IF(EXISTS {
+                ?other a assess:Verdict ; assess:hasSubject ?system ; assess:againstCriterion ?control .
+                ?later cco:ont00001986 ?other .
+                OPTIONAL { ?later assess:endedAt ?otherEnd }
+                OPTIONAL { ?later assess:startedAt ?otherStart }
+                FILTER (COALESCE(?otherEnd, ?otherStart) > ?time)
+              }, "earlier", "latest")) AS ?standing)
+} ORDER BY ?time ?value

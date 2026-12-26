@@ -1,0 +1,22 @@
+# 5. Which accepted mappings that need two reviews lack a second reviewer who is neither the first
+# reviewer nor the author? Every accepted mapping that needs two reviews is listed with what was
+# found. Any answer but "independent" lacks one; data that passes the rules has none.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+SELECT DISTINCT ?name ?from ?to ?first ?second ?answer WHERE {
+  ?mapping a ca:RequirementMapping ; ca:requiresDualReview true ; ca:hasPredicate ?predicate .
+  FILTER (?predicate != ca:relatedOnly)
+  ?mapping ca:mapsFrom/ca:controlId ?from ; ca:mapsTo/ca:controlId ?to .
+  OPTIONAL { ?mapping rdfs:label ?name }
+  OPTIONAL { ?mapping ca:firstReview/cco:ont00001833 ?one . OPTIONAL { ?one rdfs:label ?first } }
+  OPTIONAL { ?mapping ca:secondReview/cco:ont00001833 ?two . OPTIONAL { ?two rdfs:label ?second } }
+  BIND (IF(!BOUND(?one), "no first review",
+        IF(!BOUND(?two), "no second review",
+        IF(sameTerm(?one, ?two), "second reviewer is the first",
+        IF(EXISTS { ?mapping ca:authoredBy ?two }, "second reviewer is the author", "independent"))))
+        AS ?answer)
+} ORDER BY ?from ?to ?first ?second

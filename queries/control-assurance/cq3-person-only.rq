@@ -1,0 +1,26 @@
+# 3. Which "met" verdicts on controls that need a person came from something other than a person?
+# Every met verdict on such a control is listed, with who or what gave it. The rows that answer the
+# question say "not a person"; data that passes the rules has none.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+SELECT DISTINCT ?controlId ?subject ?assessedBy ?answer WHERE {
+  ?requirement a ca:HumanAssessmentRequirement ; ca:restrictsControl ?control .
+  ?verdict a assess:Verdict ; assess:againstCriterion ?control ; assess:hasValue assess:met ;
+      assess:hasSubject ?s .
+  ?control ca:controlId ?controlId .
+  ?s rdfs:label ?subject .
+  OPTIONAL {
+    ?assessment cco:ont00001986 ?verdict .
+    OPTIONAL { ?assessment cco:ont00001833/rdfs:label ?person }
+    OPTIONAL { ?assessment sd:executesSoftware/rdfs:label ?software }
+  }
+  BIND (COALESCE(?person, ?software) AS ?assessedBy)
+  BIND (IF(EXISTS { ?act a assess:ActOfAssessment ; cco:ont00001986 ?verdict ; cco:ont00001833 ?agent .
+                    ?agent a cco:ont00001262 }
+           && NOT EXISTS { ?run a sd:SoftwareExecution ; cco:ont00001986 ?verdict },
+           "a person", "not a person") AS ?answer)
+} ORDER BY ?controlId ?subject ?assessedBy

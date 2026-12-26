@@ -1,0 +1,464 @@
+# Rules for control assurance data. Each rule is a named shape, so a result says which rule was broken.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#> .
+@prefix cas: <https://bsommers.github.io/ontology-catalog/shapes/control-assurance#> .
+
+### Controls
+
+cas:ControlShape a sh:NodeShape ;
+    sh:targetClass ca:Control ;
+    sh:property cas:ControlIdOne , cas:ControlInOneFamily .
+
+cas:ControlIdOne a sh:PropertyShape ;
+    sh:path ca:controlId ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:pattern "^[A-Z]{2}-[0-9]+(\\([0-9]+\\))?$" ;
+    sh:message "A control has exactly one identifier (ca:controlId), such as AC-2 or AC-2(1)." .
+
+cas:ControlInOneFamily a sh:PropertyShape ;
+    sh:path [ sh:inversePath <https://bsommers.github.io/ontology-catalog/tier2/information-asset#hasPart> ] ;
+    sh:qualifiedValueShape [ sh:class ca:ControlFamily ] ;
+    sh:qualifiedMinCount 1 ;
+    sh:qualifiedMaxCount 1 ;
+    sh:message "A control is part of exactly one control family (ia:hasPart)." .
+
+cas:ControlIdUnique a sh:NodeShape ;
+    sh:targetClass ca:Control ;
+    sh:sparql [
+        sh:message "No two controls of one catalog have the same identifier." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+            SELECT DISTINCT $this WHERE {
+                ?catalog a ca:ControlCatalog ; ia:hasPart+ $this , ?other .
+                $this ca:controlId ?id .
+                ?other ca:controlId ?id .
+                FILTER (?other != $this)
+            }
+        """ ] .
+
+cas:ControlIdFamilyCode a sh:NodeShape ;
+    sh:targetClass ca:Control ;
+    sh:sparql [
+        sh:message "The identifier of a control starts with the code of its family and a hyphen." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+            SELECT DISTINCT $this WHERE {
+                ?family a ca:ControlFamily ; ia:hasPart $this .
+                $this ca:controlId ?id .
+                FILTER NOT EXISTS { ?family ca:familyCode ?code . FILTER (STRSTARTS(STR(?id), CONCAT(STR(?code), "-"))) }
+            }
+        """ ] .
+
+cas:NotWithdrawn a sh:NodeShape ;
+    sh:targetClass ca:Control ;
+    sh:sparql [
+        sh:message "A control does not have an identifier that its catalog lists as withdrawn." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+            SELECT DISTINCT $this WHERE {
+                ?catalog a ca:ControlCatalog ; ia:hasPart+ $this ; ca:withdrawnControlId ?id .
+                $this ca:controlId ?id .
+            }
+        """ ] .
+
+cas:EnhancementShape a sh:NodeShape ;
+    sh:targetClass ca:ControlEnhancement ;
+    sh:property cas:EnhancesOne .
+
+cas:EnhancesOne a sh:PropertyShape ;
+    sh:path ca:enhances ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class ca:Control ;
+    sh:message "A control enhancement enhances exactly one control (ca:enhances), typed ca:Control." .
+
+cas:EnhancementId a sh:NodeShape ;
+    sh:targetClass ca:ControlEnhancement ;
+    sh:sparql [
+        sh:message "The identifier of an enhancement is that of its base control and a number in brackets." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+            SELECT DISTINCT $this WHERE {
+                $this ca:controlId ?id ; ca:enhances ?base .
+                ?base ca:controlId ?baseId .
+                FILTER (!STRSTARTS(STR(?id), CONCAT(STR(?baseId), "(")))
+            }
+        """ ] .
+
+### Tailoring
+
+cas:TailoringRuleShape a sh:NodeShape ;
+    sh:targetClass ca:TailoringRule ;
+    sh:property cas:RuleTailorsOne , cas:RulePriority .
+
+cas:RuleTailorsOne a sh:PropertyShape ;
+    sh:path ca:tailors ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class ca:Control ;
+    sh:message "A tailoring rule tailors exactly one control (ca:tailors), typed ca:Control." .
+
+cas:RulePriority a sh:PropertyShape ;
+    sh:path ca:priority ;
+    sh:maxCount 1 ;
+    sh:in ( "P1" "P2" ) ;
+    sh:message "A tailoring rule has at most one priority, P1 or P2." .
+
+cas:OneRulePerControl a sh:NodeShape ;
+    sh:targetClass ca:Overlay ;
+    sh:sparql [
+        sh:message "An overlay has at most one rule for each control." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+            SELECT DISTINCT $this WHERE {
+                $this ca:hasRule ?one , ?other .
+                ?one ca:tailors ?control .
+                ?other ca:tailors ?control .
+                FILTER (?one != ?other)
+            }
+        """ ] .
+
+cas:AssignmentShape a sh:NodeShape ;
+    sh:targetClass ca:ParameterAssignment ;
+    sh:property cas:AssignmentSlot , cas:AssignmentValue .
+
+cas:AssignmentSlot a sh:PropertyShape ;
+    sh:path ca:fillsSlot ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:message "A parameter assignment fills exactly one slot (ca:fillsSlot)." .
+
+cas:AssignmentValue a sh:PropertyShape ;
+    sh:path ca:parameterValue ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:minLength 1 ;
+    sh:message "A parameter assignment has exactly one value that is not empty (ca:parameterValue)." .
+
+cas:SlotOfTailoredControl a sh:NodeShape ;
+    sh:targetClass ca:ParameterAssignment ;
+    sh:sparql [
+        sh:message "A rule fills only the slots of the control it tailors." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+            SELECT DISTINCT $this WHERE {
+                ?rule ca:assigns $this ; ca:tailors ?control .
+                $this ca:fillsSlot ?slot .
+                FILTER NOT EXISTS { ?control ca:hasSlot ?slot }
+            }
+        """ ] .
+
+cas:SelectionShape a sh:NodeShape ;
+    sh:targetClass ca:ControlSelection ;
+    sh:property cas:SelectionSubject , cas:SelectionBaseline .
+
+cas:SelectionSubject a sh:PropertyShape ;
+    sh:path ca:selectionFor ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:message "A control selection is for exactly one system (ca:selectionFor)." .
+
+cas:SelectionBaseline a sh:PropertyShape ;
+    sh:path ca:selectsBaseline ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class ca:Baseline ;
+    sh:message "A control selection selects exactly one baseline (ca:selectsBaseline), typed ca:Baseline." .
+
+cas:OverlaysAgree a sh:NodeShape ;
+    sh:targetClass ca:ControlSelection ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "Two overlays of one selection give different values for one slot. Decide which one holds." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+            SELECT DISTINCT $this WHERE {
+                $this ca:selectsOverlay ?first , ?second .
+                FILTER (?first != ?second)
+                ?first ca:hasRule/ca:assigns ?a .
+                ?second ca:hasRule/ca:assigns ?b .
+                ?a ca:fillsSlot ?slot ; ca:parameterValue ?one .
+                ?b ca:fillsSlot ?slot ; ca:parameterValue ?other .
+                FILTER (STR(?one) != STR(?other))
+            }
+        """ ] .
+
+### Claims
+
+cas:ClaimShape a sh:NodeShape ;
+    sh:targetClass ca:ImplementationClaim ;
+    sh:property cas:ClaimControl , cas:ClaimSubject , cas:ClaimStatusOne , cas:ClaimNarrative .
+
+cas:ClaimControl a sh:PropertyShape ;
+    sh:path ca:aboutControl ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class ca:Control ;
+    sh:message "An implementation claim is about exactly one control (ca:aboutControl), typed ca:Control." .
+
+cas:ClaimSubject a sh:PropertyShape ;
+    sh:path ca:concernsSubject ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:message "An implementation claim concerns exactly one subject (ca:concernsSubject)." .
+
+cas:ClaimStatusOne a sh:PropertyShape ;
+    sh:path ca:hasClaimStatus ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:in ( ca:planned ca:implemented ) ;
+    sh:message "An implementation claim has exactly one status: planned or implemented." .
+
+cas:ClaimNarrative a sh:PropertyShape ;
+    sh:path ca:narrative ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:minLength 1 ;
+    sh:message "An implementation claim says how, in a text that is not empty (ca:narrative)." .
+
+### Verdicts on controls
+
+cas:VerdictFromAssessment a sh:NodeShape ;
+    sh:targetClass assess:Verdict ;
+    sh:sparql [
+        sh:message "A verdict on a control is the output of an assessment, so that it can be said who or what gave it and when." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+            SELECT DISTINCT $this WHERE {
+                $this assess:againstCriterion ?control .
+                ?control a ca:Control .
+                FILTER NOT EXISTS { ?assessment a assess:Assessment ; cco:ont00001986 $this }
+            }
+        """ ] .
+
+cas:ClaimIsNotEvidence a sh:NodeShape ;
+    sh:targetClass assess:Verdict ;
+    sh:sparql [
+        sh:message "A met or partly met verdict on a control needs evidence other than an implementation claim." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+            SELECT DISTINCT $this WHERE {
+                $this assess:againstCriterion ?control ; assess:hasValue ?value ; assess:hasEvidence ?claim .
+                ?control a ca:Control .
+                ?claim a ca:ImplementationClaim .
+                FILTER (?value IN (assess:met, assess:partlyMet))
+                FILTER NOT EXISTS { $this assess:hasEvidence ?other . FILTER NOT EXISTS { ?other a ca:ImplementationClaim } }
+            }
+        """ ] .
+
+cas:HumanOnly a sh:NodeShape ;
+    sh:targetClass assess:Verdict ;
+    sh:sparql [
+        sh:message "Only a person may judge this control met: the verdict is the output of an act of assessment by a person, and of no software execution." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+            SELECT DISTINCT $this WHERE {
+                $this assess:againstCriterion ?control ; assess:hasValue assess:met .
+                ?requirement a ca:HumanAssessmentRequirement ; ca:restrictsControl ?control .
+                FILTER (NOT EXISTS { ?act a assess:ActOfAssessment ; cco:ont00001986 $this ; cco:ont00001833 ?person .
+                ?person a cco:ont00001262 }
+                || EXISTS { ?run a sd:SoftwareExecution ; cco:ont00001986 $this })
+            }
+        """ ] .
+
+cas:GapHasRemediation a sh:NodeShape ;
+    sh:targetClass assess:Verdict ;
+    sh:sparql [
+        sh:message "A not met or partly met verdict on a control has a remediation item for the same subject and control." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+            SELECT DISTINCT $this WHERE {
+                $this assess:againstCriterion ?control ; assess:hasSubject ?subject ; assess:hasValue ?value .
+                ?control a ca:Control .
+                FILTER (?value IN (assess:notMet, assess:partlyMet))
+                FILTER NOT EXISTS { ?item a ca:RemediationItem ; ca:aboutControl ?control ; ca:concernsSubject ?subject }
+            }
+        """ ] .
+
+### Remediation
+
+cas:RemediationShape a sh:NodeShape ;
+    sh:targetClass ca:RemediationItem ;
+    sh:property cas:RemediationControl , cas:RemediationSubject , cas:RemediationTargetDate .
+
+cas:RemediationControl a sh:PropertyShape ;
+    sh:path ca:aboutControl ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class ca:Control ;
+    sh:message "A remediation item is about exactly one control (ca:aboutControl), typed ca:Control." .
+
+cas:RemediationSubject a sh:PropertyShape ;
+    sh:path ca:concernsSubject ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:message "A remediation item concerns exactly one subject (ca:concernsSubject)." .
+
+cas:RemediationTargetDate a sh:PropertyShape ;
+    sh:path ca:targetDate ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:dateTime ;
+    sh:pattern "(Z|[+-][0-9]{2}:[0-9]{2})$" ;
+    sh:message "A remediation item has exactly one target date (ca:targetDate), a dateTime with a time zone." .
+
+### Mappings
+
+cas:MappingShape a sh:NodeShape ;
+    sh:targetClass ca:RequirementMapping ;
+    sh:property cas:MappingFrom , cas:MappingTo , cas:MappingPredicateOne .
+
+cas:MappingFrom a sh:PropertyShape ;
+    sh:path ca:mapsFrom ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:message "A requirement mapping maps from exactly one control (ca:mapsFrom)." .
+
+cas:MappingTo a sh:PropertyShape ;
+    sh:path ca:mapsTo ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:message "A requirement mapping maps to exactly one control (ca:mapsTo)." .
+
+cas:MappingPredicateOne a sh:PropertyShape ;
+    sh:path ca:hasPredicate ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:in ( ca:equal ca:subsetOf ca:supersetOf ca:intersectsWith ca:notRelatedTo ca:relatedOnly ) ;
+    sh:message "A requirement mapping states exactly one relation (ca:hasPredicate)." .
+
+cas:AcceptedMappingReviewed a sh:NodeShape ;
+    sh:targetClass ca:RequirementMapping ;
+    sh:sparql [
+        sh:message "An accepted mapping has at least one review by a person, with a reason." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+            SELECT DISTINCT $this WHERE {
+                $this ca:hasPredicate ?predicate .
+                FILTER (?predicate != ca:relatedOnly)
+                FILTER NOT EXISTS { $this ca:firstReview|ca:secondReview ?review .
+                ?review cco:ont00001833 ?person ; ca:rationale ?reason .
+                ?person a cco:ont00001262 .
+                FILTER (STRLEN(STR(?reason)) > 0) }
+            }
+        """ ] .
+
+cas:SecondReviewer a sh:NodeShape ;
+    sh:targetClass ca:RequirementMapping ;
+    sh:sparql [
+        sh:message "An accepted mapping that needs dual review has a second reviewer who is neither the first reviewer nor the author." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+            SELECT DISTINCT $this WHERE {
+                $this ca:requiresDualReview true ; ca:hasPredicate ?predicate .
+                FILTER (?predicate != ca:relatedOnly)
+                FILTER (NOT EXISTS { $this ca:firstReview/cco:ont00001833 ?one . ?one a cco:ont00001262 }
+                || NOT EXISTS { $this ca:secondReview/cco:ont00001833 ?two . ?two a cco:ont00001262 .
+                FILTER NOT EXISTS { $this ca:firstReview/cco:ont00001833 ?two }
+                FILTER NOT EXISTS { $this ca:authoredBy ?two } })
+            }
+        """ ] .
+
+cas:SimilarityIsRelatedOnly a sh:NodeShape ;
+    sh:targetClass ca:RequirementMapping ;
+    sh:sparql [
+        sh:message "A mapping found by likeness of text alone (method SIMILARITY) states related only." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+            SELECT DISTINCT $this WHERE {
+                $this ca:method "SIMILARITY" ; ca:hasPredicate ?predicate .
+                FILTER (?predicate != ca:relatedOnly)
+            }
+        """ ] .
+
+### Observations
+
+cas:ObservationShape a sh:NodeShape ;
+    sh:targetClass ca:Observation ;
+    sh:property cas:ObservationTime .
+
+cas:ObservationTime a sh:PropertyShape ;
+    sh:path ca:collectedAt ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:dateTime ;
+    sh:pattern "(Z|[+-][0-9]{2}:[0-9]{2})$" ;
+    sh:message "An observation has exactly one time (ca:collectedAt), a dateTime with a time zone." .
+
+cas:ObservationNotAfterUse a sh:NodeShape ;
+    sh:targetClass ca:Observation ;
+    sh:sparql [
+        sh:message "An observation is not made after the end of an assessment that uses it as evidence." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+            SELECT DISTINCT $this WHERE {
+                $this ca:collectedAt ?seen .
+                ?result assess:hasEvidence $this .
+                ?assessment cco:ont00001986 ?result ; assess:endedAt ?end .
+                FILTER (?seen > ?end)
+            }
+        """ ] .

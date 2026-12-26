@@ -1,0 +1,25 @@
+# 1. For one system, which controls apply under its chosen baseline and overlays, and what selected
+# each? Change the label in VALUES to ask about another system. A control has one row for each
+# baseline or overlay that selects it.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#>
+SELECT DISTINCT ?controlId ?title ?selectedBy ?how ?priority WHERE {
+  VALUES ?systemLabel { "Harbor Ledger" }
+  ?system rdfs:label ?systemLabel .
+  ?selection a ca:ControlSelection ; ca:selectionFor ?system .
+  {
+    ?selection ca:selectsBaseline ?source . ?source ia:hasPart ?control .
+    BIND ("baseline" AS ?how)
+  } UNION {
+    ?selection ca:selectsOverlay ?source . ?source ca:hasRule ?rule . ?rule ca:tailors ?control .
+    BIND ("overlay" AS ?how)
+    OPTIONAL { ?rule ca:priority ?priority }
+  }
+  ?control ca:controlId ?controlId .
+  ?source rdfs:label ?selectedBy .
+  OPTIONAL { ?control rdfs:label ?title }
+} ORDER BY ?controlId ?how ?selectedBy

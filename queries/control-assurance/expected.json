@@ -1,0 +1,145 @@
+{
+ "cq1-applicable-controls": [
+  [
+   "AC-12",
+   "Session Termination",
+   "example baseline",
+   "baseline",
+   null
+  ],
+  [
+   "AC-12",
+   "Session Termination",
+   "payment desk overlay",
+   "overlay",
+   "P1"
+  ],
+  [
+   "AC-12",
+   "Session Termination",
+   "remote staff overlay",
+   "overlay",
+   null
+  ],
+  [
+   "AC-2",
+   "Account Management",
+   "example baseline",
+   "baseline",
+   null
+  ],
+  [
+   "AC-2(1)",
+   "Automated System Account Management",
+   "example baseline",
+   "baseline",
+   null
+  ],
+  [
+   "AC-7",
+   "Unsuccessful Logon Attempts",
+   "example baseline",
+   "baseline",
+   null
+  ],
+  [
+   "AC-7",
+   "Unsuccessful Logon Attempts",
+   "remote staff overlay",
+   "overlay",
+   "P1"
+  ],
+  [
+   "AT-3",
+   "Role-based Training",
+   "example baseline",
+   "baseline",
+   null
+  ],
+  [
+   "AU-2",
+   "Event Logging",
+   "example baseline",
+   "baseline",
+   null
+  ],
+  [
+   "AU-6",
+   "Audit Record Review, Analysis, and Reporting",
+   "payment desk overlay",
+   "overlay",
+   "P2"
+  ],
+  [
+   "PE-3",
+   "Physical Access Control",
+   "example baseline",
+   "baseline",
+   null
+  ],
+  [
+   "SC-8",
+   "Transmission Confidentiality and Integrity",
+   "remote staff overlay",
+   "overlay",
+   "P1"
+  ],
+  [
+   "SI-2",
+   "Flaw Remediation",
+   "example baseline",
+   "baseline",
+   null
+  ]
+ ],
+ "cq2-unaddressed-controls": [
+  [
+   "SC-8",
+   "Transmission Confidentiality and Integrity"
+  ]
+ ],
+ "cq3-person-only": [
+  [
+   "AT-3",
+   "Harbor Ledger",
+   "reviewer A",
+   "a person"
+  ],
+  [
+   "PE-3",
+   "Harbor Ledger",
+   "reviewer A",
+   "a person"
+  ]
+ ],
+ "cq4-verdict-history": [
+  [
+   null,
+   "inconclusive",
+   "reviewer B",
+   "undated"
+  ],
+  [
+   "2026-09-01T10:00:00+00:00",
+   "not met",
+   "example checker",
+   "earlier"
+  ],
+  [
+   "2026-11-10T16:00:00+00:00",
+   "met",
+   "reviewer A",
+   "latest"
+  ]
+ ],
+ "cq5-second-review": [
+  [
+   "house rule on logon limits",
+   "HR-1",
+   "AC-7",
+   "reviewer A",
+   "reviewer B",
+   "independent"
+  ]
+ ]
+}

@@ -1,0 +1,225 @@
+# Invented example: a made-up ledger service, its two parts, three made-up reviewers and two made-up
+# overlays. The control identifiers and titles are those of NIST SP 800-53 Rev. 5; no control text is
+# given. The baseline, the choice of controls, the overlays, the parameter slots and every record are
+# invented and state nothing about any real system.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix ca: <https://bsommers.github.io/ontology-catalog/tier3/control-assurance#> .
+@prefix ex: <https://example.org/control-review/> .
+
+### The system, its parts and the people
+
+ex:ledger a sd:Software ; rdfs:label "Harbor Ledger" .
+ex:ledger-api a sd:SoftwareModule ; rdfs:label "Harbor Ledger API" .
+ex:ledger-host a cco:ont00000995 ; rdfs:label "Harbor Ledger host" .
+ex:checker a sd:Software ; rdfs:label "example checker" .
+ex:reviewer-a a cco:ont00001262 ; rdfs:label "reviewer A" .
+ex:reviewer-b a cco:ont00001262 ; rdfs:label "reviewer B" .
+ex:author-c a cco:ont00001262 ; rdfs:label "author C" .
+
+
+### The catalog: a few controls of a published list, and one identifier it has withdrawn
+
+ex:catalog a ca:ControlCatalog ;
+    rdfs:label "excerpt of NIST SP 800-53 Rev. 5" ;
+    ca:withdrawnControlId "AC-13" ;
+    ia:hasPart ex:family-ac , ex:family-at , ex:family-au , ex:family-pe , ex:family-pm , ex:family-ps , ex:family-sc , ex:family-si .
+
+ex:family-ac a ca:ControlFamily ; rdfs:label "Access Control" ; ca:familyCode "AC" ;
+    ia:hasPart ex:ac-2 , ex:ac-2-1 , ex:ac-7 , ex:ac-12 .
+ex:family-at a ca:ControlFamily ; rdfs:label "Awareness and Training" ; ca:familyCode "AT" ;
+    ia:hasPart ex:at-3 .
+ex:family-au a ca:ControlFamily ; rdfs:label "Audit and Accountability" ; ca:familyCode "AU" ;
+    ia:hasPart ex:au-2 , ex:au-6 .
+ex:family-pe a ca:ControlFamily ; rdfs:label "Physical and Environmental Protection" ; ca:familyCode "PE" ;
+    ia:hasPart ex:pe-3 .
+ex:family-pm a ca:ControlFamily ; rdfs:label "Program Management" ; ca:familyCode "PM" ;
+    ia:hasPart ex:pm-9 .
+ex:family-ps a ca:ControlFamily ; rdfs:label "Personnel Security" ; ca:familyCode "PS" ;
+    ia:hasPart ex:ps-6 .
+ex:family-sc a ca:ControlFamily ; rdfs:label "System and Communications Protection" ; ca:familyCode "SC" ;
+    ia:hasPart ex:sc-8 .
+ex:family-si a ca:ControlFamily ; rdfs:label "System and Information Integrity" ; ca:familyCode "SI" ;
+    ia:hasPart ex:si-2 .
+
+ex:ac-2 a ca:Control ; rdfs:label "Account Management" ; ca:controlId "AC-2" .
+ex:ac-2-1 a ca:ControlEnhancement ; rdfs:label "Automated System Account Management" ; ca:controlId "AC-2(1)" ;
+    ca:enhances ex:ac-2 .
+ex:ac-7 a ca:Control ; rdfs:label "Unsuccessful Logon Attempts" ; ca:controlId "AC-7" .
+ex:ac-12 a ca:Control ; rdfs:label "Session Termination" ; ca:controlId "AC-12" .
+ex:at-3 a ca:Control ; rdfs:label "Role-based Training" ; ca:controlId "AT-3" .
+ex:au-2 a ca:Control ; rdfs:label "Event Logging" ; ca:controlId "AU-2" .
+ex:au-6 a ca:Control ; rdfs:label "Audit Record Review, Analysis, and Reporting" ; ca:controlId "AU-6" .
+ex:pe-3 a ca:Control ; rdfs:label "Physical Access Control" ; ca:controlId "PE-3" .
+ex:pm-9 a ca:Control ; rdfs:label "Risk Management Strategy" ; ca:controlId "PM-9" .
+ex:ps-6 a ca:Control ; rdfs:label "Access Agreements" ; ca:controlId "PS-6" .
+ex:sc-8 a ca:Control ; rdfs:label "Transmission Confidentiality and Integrity" ; ca:controlId "SC-8" .
+ex:si-2 a ca:Control ; rdfs:label "Flaw Remediation" ; ca:controlId "SI-2" .
+
+ex:ac-7 ca:hasSlot ex:ac-7-attempts .
+ex:ac-7-attempts a ca:ParameterSlot ; ca:slotId "example-ac-7-attempts" .
+ex:ac-12 ca:hasSlot ex:ac-12-idle .
+ex:ac-12-idle a ca:ParameterSlot ; ca:slotId "example-ac-12-idle-limit" .
+
+### A second, invented catalog: the rules a made-up organization wrote for itself
+
+ex:house a ca:ControlCatalog ; rdfs:label "Harbor house rules" ; ia:hasPart ex:family-hr .
+ex:family-hr a ca:ControlFamily ; rdfs:label "Harbor rules" ; ca:familyCode "HR" ; ia:hasPart ex:hr-1 , ex:hr-2 .
+ex:hr-1 a ca:Control ; rdfs:label "lock an account after repeated failed logons" ; ca:controlId "HR-1" .
+ex:hr-2 a ca:Control ; rdfs:label "end idle sessions and keep a record of it" ; ca:controlId "HR-2" .
+
+### Baseline, overlays and the selection for the system
+
+ex:baseline a ca:Baseline ; rdfs:label "example baseline" ;
+    ia:hasPart ex:ac-2 , ex:ac-2-1 , ex:ac-7 , ex:ac-12 , ex:at-3 , ex:au-2 , ex:pe-3 , ex:si-2 .
+
+ex:payment-desk a ca:Overlay ; rdfs:label "payment desk overlay" ; ca:hasRule ex:pay-ac-12 , ex:pay-au-6 .
+ex:pay-ac-12 a ca:TailoringRule ; ca:tailors ex:ac-12 ; ca:priority "P1" ; ca:assigns ex:pay-idle .
+ex:pay-idle a ca:ParameterAssignment ; ca:fillsSlot ex:ac-12-idle ; ca:parameterValue "15 minutes" .
+ex:pay-au-6 a ca:TailoringRule ; ca:tailors ex:au-6 ; ca:priority "P2" .
+
+ex:remote-staff a ca:Overlay ; rdfs:label "remote staff overlay" ;
+    ca:hasRule ex:remote-ac-7 , ex:remote-ac-12 , ex:remote-sc-8 .
+ex:remote-ac-7 a ca:TailoringRule ; ca:tailors ex:ac-7 ; ca:priority "P1" ; ca:assigns ex:remote-attempts .
+ex:remote-attempts a ca:ParameterAssignment ; ca:fillsSlot ex:ac-7-attempts ; ca:parameterValue "3 attempts" .
+ex:remote-ac-12 a ca:TailoringRule ; ca:tailors ex:ac-12 .
+ex:remote-sc-8 a ca:TailoringRule ; ca:tailors ex:sc-8 ; ca:priority "P1" .
+
+ex:selection a ca:ControlSelection ; ca:selectionFor ex:ledger ; ca:selectsBaseline ex:baseline ;
+    ca:selectsOverlay ex:payment-desk , ex:remote-staff .
+
+### Which controls only a person may judge met: a policy of this organization
+
+ex:person-only a ca:HumanAssessmentRequirement ; rdfs:label "controls that need a person" ;
+    ca:restrictsControl ex:at-3 , ex:pe-3 , ex:pm-9 , ex:ps-6 .
+
+### What the owner says is done. A claim about a part says nothing about the whole system.
+
+ex:claim-ac-2-ledger a ca:ImplementationClaim ; ca:aboutControl ex:ac-2 ; ca:concernsSubject ex:ledger ;
+    ca:hasClaimStatus ca:implemented ; ca:narrative "Accounts are requested, approved and closed through a ticket." .
+ex:claim-ac-2-1-ledger a ca:ImplementationClaim ; ca:aboutControl ex:ac-2-1 ; ca:concernsSubject ex:ledger ;
+    ca:hasClaimStatus ca:planned ; ca:narrative "Account changes will be driven from the staff directory." .
+ex:claim-ac-7-ledger a ca:ImplementationClaim ; ca:aboutControl ex:ac-7 ; ca:concernsSubject ex:ledger ;
+    ca:hasClaimStatus ca:implemented ; ca:narrative "An account locks after three failed logons." .
+ex:claim-ac-12-ledger a ca:ImplementationClaim ; ca:aboutControl ex:ac-12 ; ca:concernsSubject ex:ledger ;
+    ca:hasClaimStatus ca:implemented ; ca:narrative "A session ends after fifteen idle minutes." .
+ex:claim-au-2-ledger a ca:ImplementationClaim ; ca:aboutControl ex:au-2 ; ca:concernsSubject ex:ledger ;
+    ca:hasClaimStatus ca:implemented ; ca:narrative "Logons and ledger changes are logged." .
+ex:claim-au-6-ledger a ca:ImplementationClaim ; ca:aboutControl ex:au-6 ; ca:concernsSubject ex:ledger ;
+    ca:hasClaimStatus ca:planned ; ca:narrative "A weekly log review is to start." .
+ex:claim-at-3-ledger a ca:ImplementationClaim ; ca:aboutControl ex:at-3 ; ca:concernsSubject ex:ledger ;
+    ca:hasClaimStatus ca:implemented ; ca:narrative "Staff with ledger access take a course each year." .
+ex:claim-pe-3-ledger a ca:ImplementationClaim ; ca:aboutControl ex:pe-3 ; ca:concernsSubject ex:ledger ;
+    ca:hasClaimStatus ca:implemented ; ca:narrative "The server room needs a badge." .
+ex:claim-ac-2-ledger-api a ca:ImplementationClaim ; ca:aboutControl ex:ac-2 ; ca:concernsSubject ex:ledger-api ;
+    ca:hasClaimStatus ca:implemented ; ca:narrative "The API refuses closed accounts." .
+ex:claim-sc-8-ledger-host a ca:ImplementationClaim ; ca:aboutControl ex:sc-8 ; ca:concernsSubject ex:ledger-host ;
+    ca:hasClaimStatus ca:implemented ; ca:narrative "The host accepts only encrypted connections." .
+
+### What is to be put right
+
+ex:fix-ac-7 a ca:RemediationItem ; ca:aboutControl ex:ac-7 ; ca:concernsSubject ex:ledger ;
+    ca:targetDate "2026-10-31T23:59:59Z"^^xsd:dateTime .
+ex:fix-si-2 a ca:RemediationItem ; ca:aboutControl ex:si-2 ; ca:concernsSubject ex:ledger ;
+    ca:targetDate "2026-12-31T23:59:59Z"^^xsd:dateTime .
+ex:fix-ac-2-1 a ca:RemediationItem ; ca:aboutControl ex:ac-2-1 ; ca:concernsSubject ex:ledger ;
+    ca:targetDate "2027-03-31T23:59:59Z"^^xsd:dateTime .
+
+### What was seen
+
+ex:seen-sep-ac-7 a ca:Observation ; rdfs:label "ten failed logons left the account open" ;
+    ca:collectedAt "2026-09-01T09:10:00Z"^^xsd:dateTime ; ca:method "TEST" ; ca:sensorTier "automated" .
+ex:seen-sep-ac-12 a ca:Observation ; rdfs:label "an idle session was closed" ;
+    ca:collectedAt "2026-09-01T09:20:00Z"^^xsd:dateTime ; ca:method "TEST" ; ca:sensorTier "automated" .
+ex:seen-sep-si-2 a ca:Observation ; rdfs:label "two packages lacked published fixes" ;
+    ca:collectedAt "2026-09-01T09:30:00Z"^^xsd:dateTime ; ca:method "TEST" ; ca:sensorTier "automated" .
+ex:seen-sep-au-2 a ca:Observation ; rdfs:label "logon events were present in the log" ;
+    ca:collectedAt "2026-09-01T09:40:00Z"^^xsd:dateTime ; ca:method "EXAMINE" ; ca:sensorTier "automated" .
+ex:seen-nov-ac-7 a ca:Observation ; rdfs:label "the account locked at the third failed logon" ;
+    ca:collectedAt "2026-11-10T10:00:00Z"^^xsd:dateTime ; ca:method "TEST" ; ca:sensorTier "manual" .
+ex:seen-nov-ac-2 a ca:Observation ; rdfs:label "ten account tickets were read" ;
+    ca:collectedAt "2026-11-10T11:00:00Z"^^xsd:dateTime ; ca:method "EXAMINE" ; ca:sensorTier "manual" .
+ex:seen-nov-ac-2-1 a ca:Observation ; rdfs:label "some accounts are still changed by hand" ;
+    ca:collectedAt "2026-11-10T11:30:00Z"^^xsd:dateTime ; ca:method "EXAMINE" ; ca:sensorTier "manual" .
+ex:seen-nov-at-3 a ca:Observation ; rdfs:label "reviewer A read the training records" ;
+    ca:collectedAt "2026-11-10T13:00:00Z"^^xsd:dateTime ; ca:method "EXAMINE" ; ca:sensorTier "manual" .
+ex:seen-nov-pe-3 a ca:Observation ; rdfs:label "the badge reader refused an unknown badge" ;
+    ca:collectedAt "2026-11-10T14:00:00Z"^^xsd:dateTime ; ca:method "TEST" ; ca:sensorTier "hardware" .
+
+### A software run in September
+
+ex:run-september a assess:Assessment , sd:SoftwareExecution ;
+    rdfs:label "September checker run" ; sd:executesSoftware ex:checker ;
+    assess:endedAt "2026-09-01T10:00:00Z"^^xsd:dateTime ;
+    cco:ont00001986 ex:sep-ac-7 , ex:sep-ac-12 , ex:sep-si-2 , ex:sep-au-2 .
+ex:sep-ac-7 a assess:Verdict ; assess:hasSubject ex:ledger ; assess:againstCriterion ex:ac-7 ;
+    assess:hasValue assess:notMet ;
+    assess:hasEvidence ex:seen-sep-ac-7 .
+ex:sep-ac-12 a assess:Verdict ; assess:hasSubject ex:ledger ; assess:againstCriterion ex:ac-12 ;
+    assess:hasValue assess:met ;
+    assess:hasEvidence ex:seen-sep-ac-12 .
+ex:sep-si-2 a assess:Verdict ; assess:hasSubject ex:ledger ; assess:againstCriterion ex:si-2 ;
+    assess:hasValue assess:notMet ;
+    assess:hasEvidence ex:seen-sep-si-2 .
+ex:sep-au-2 a assess:Verdict ; assess:hasSubject ex:ledger ; assess:againstCriterion ex:au-2 ;
+    assess:hasValue assess:met ;
+    assess:hasEvidence ex:seen-sep-au-2 .
+
+### A review by a person in November
+
+ex:review-november a assess:ActOfAssessment ;
+    rdfs:label "November review" ; cco:ont00001833 ex:reviewer-a ;
+    assess:endedAt "2026-11-10T16:00:00Z"^^xsd:dateTime ;
+    cco:ont00001986 ex:nov-ac-7 , ex:nov-ac-2 , ex:nov-ac-2-1 , ex:nov-at-3 , ex:nov-pe-3 , ex:nov-au-6 .
+ex:nov-ac-7 a assess:Verdict ; assess:hasSubject ex:ledger ; assess:againstCriterion ex:ac-7 ;
+    assess:hasValue assess:met ;
+    assess:hasEvidence ex:seen-nov-ac-7 .
+ex:nov-ac-2 a assess:Verdict ; assess:hasSubject ex:ledger ; assess:againstCriterion ex:ac-2 ;
+    assess:hasValue assess:met ;
+    assess:hasEvidence ex:seen-nov-ac-2 , ex:claim-ac-2-ledger .
+ex:nov-ac-2-1 a assess:Verdict ; assess:hasSubject ex:ledger ; assess:againstCriterion ex:ac-2-1 ;
+    assess:hasValue assess:partlyMet ;
+    assess:hasEvidence ex:seen-nov-ac-2-1 ;
+    assess:reason "Staff accounts follow the directory; service accounts do not." .
+ex:nov-at-3 a assess:Verdict ; assess:hasSubject ex:ledger ; assess:againstCriterion ex:at-3 ;
+    assess:hasValue assess:met ;
+    assess:hasEvidence ex:seen-nov-at-3 .
+ex:nov-pe-3 a assess:Verdict ; assess:hasSubject ex:ledger ; assess:againstCriterion ex:pe-3 ;
+    assess:hasValue assess:met ;
+    assess:hasEvidence ex:seen-nov-pe-3 .
+ex:nov-au-6 a assess:Verdict ; assess:hasSubject ex:ledger ; assess:againstCriterion ex:au-6 ;
+    assess:hasValue assess:notAssessed ;
+    assess:reason "The weekly review has not started." .
+
+### A walk through whose time nobody wrote down
+
+ex:walkthrough a assess:ActOfAssessment ;
+    rdfs:label "walk through" ; cco:ont00001833 ex:reviewer-b ;
+    cco:ont00001986 ex:walk-ac-7 .
+ex:walk-ac-7 a assess:Verdict ; assess:hasSubject ex:ledger ; assess:againstCriterion ex:ac-7 ;
+    assess:hasValue assess:inconclusive .
+
+### Mappings between the house rules and the published controls
+
+ex:map-logon a ca:RequirementMapping ; rdfs:label "house rule on logon limits" ;
+    ca:mapsFrom ex:hr-1 ; ca:mapsTo ex:ac-7 ; ca:hasPredicate ca:equal ;
+    ca:requiresDualReview true ; ca:authoredBy ex:author-c ;
+    ca:firstReview ex:map-logon-first ; ca:secondReview ex:map-logon-second .
+ex:map-logon-first a ca:MappingReview ; cco:ont00001833 ex:reviewer-a ;
+    ca:rationale "Both ask for a limit on failed logons and a lock." .
+ex:map-logon-second a ca:MappingReview ; cco:ont00001833 ex:reviewer-b ;
+    ca:rationale "Read both again and found the same." .
+
+ex:map-idle a ca:RequirementMapping ; rdfs:label "house rule on idle sessions" ;
+    ca:mapsFrom ex:hr-2 ; ca:mapsTo ex:ac-12 ; ca:hasPredicate ca:intersectsWith ;
+    ca:requiresDualReview false ; ca:authoredBy ex:author-c ; ca:firstReview ex:map-idle-first .
+ex:map-idle-first a ca:MappingReview ; cco:ont00001833 ex:reviewer-a ;
+    ca:rationale "They share ending idle sessions; only the house rule asks for a record." .
+
+ex:map-record a ca:RequirementMapping ; rdfs:label "house rule on records" ;
+    ca:mapsFrom ex:hr-2 ; ca:mapsTo ex:au-2 ; ca:hasPredicate ca:relatedOnly ;
+    ca:method "SIMILARITY" ; ca:authoredBy ex:author-c .
