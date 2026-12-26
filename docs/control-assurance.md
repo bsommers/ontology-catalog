@@ -204,11 +204,65 @@ The output is in `data/tier4/`, not `examples/tier4/`. `ocat check` validates ev
 this file made it take about 52 seconds instead of 14. A test validates it against every shape.
 `ocat check` and `ocat reason` do not load it. To use it, load it beside your own data.
 
+## Logic companion
+
+SHACL checks data. It cannot say that two rules clash before there is any data. The files in
+`logic/control-assurance/` state some rules of this module in OntoLogic, a small first-order language
+that SMT solvers check (public project bsommers/OntoLogic, release v1.8.3). A clash shows as a class
+that can have no instances.
+
+| File | What it is |
+|---|---|
+| `declarations.logic` | Generated from the Turtle and shapes files by `ocat logic`. Do not edit it. |
+| `policy.logic` | Written by hand: `VerdictFromAssessment`, `HumanOnly`, `AcceptedMappingReviewed` and `SecondReviewer`. |
+| `conflict-software-met.logic` | Adds: a scan that software does alone must report "met" on a control that needs a person. |
+| `near-software-met.logic` | The same, but the control needs no person. |
+| `conflict-single-reviewer.logic` | Adds: the first reviewer alone accepts a mapping that needs dual review. |
+| `near-single-reviewer.logic` | The same, but the mapping needs one review only. |
+| `results.txt` | The recorded exit code and answer for each file with Z3 and CVC5. |
+
+`policy.logic` and both near misses are consistent and every class can have instances. In
+`conflict-software-met.logic` the class `ex:SoftwareOnlyScan` can have none. In
+`conflict-single-reviewer.logic` the class `ex:SoloAcceptedMapping` can have none. Each near miss
+differs from its conflict in one axiom, so that axiom causes the clash. This shows that these two
+policies cannot hold with the rules. It does not show that the rules are complete or right, or that
+some other policy does not clash with them.
+
+```bash
+uv run ocat logic control-assurance --out logic/control-assurance/declarations.logic
+uv run ocat logic control-assurance --check
+ontologic-exe -i logic/control-assurance/policy.logic --solve -p z3 -T 60
+ONTOLOGIC=ontologic-exe uv run pytest tests/test_logic.py
+```
+
+The solvers Z3 and CVC5 must be installed. Without `ONTOLOGIC` the solver tests are skipped. Exit
+code 0 means consistent. Exit code 1 means a contradiction or an empty class.
+
+### Limits
+
+What the companion does not cover:
+
+- The other SHACL rules. Most are about counts, identifiers, text and dates in data.
+- The reason a reviewer must give. The `AcceptedMappingReviewed` axiom does not ask for it.
+- Two overlays that give one parameter values that cannot both hold. OntoLogic 1.8.3 can compare
+  numbers, but this module keeps each value as text and states no bounds. A test case would have to
+  invent them.
+
+What the generated declarations leave out:
+
+- Functional properties, parent properties, datatype properties and the closed lists of values
+  (`owl:oneOf`). `policy.logic` declares the one Boolean property it needs.
+- Domains and ranges are declared, but OntoLogic 1.8.3 does not send them to the solver.
+- A second parent of a class is written as an axiom, because `def-concept` takes one.
+- Only disjointness that the OWL files state is carried over. The rules needed no more.
+
+OntoLogic 1.8.3 does not treat two names as two things, so the declarations say which individuals are
+different. Its standard BFO library has neither the real IRIs nor disjointness, so no file imports it.
+
 ## Not covered
 
 Planned next steps:
 
-- The logic companion, which would find clashes between rules with no data.
 - Typed bounds on parameter values. A value is kept as written.
 
 Not planned yet:
