@@ -281,5 +281,8 @@ def run_all(cat: Catalog) -> list[Finding]:
             merged += g
     findings += check_grounded(cat, merged)
     findings += check_generated(cat)
-    findings += check_examples(cat, merged)
+    examples = check_examples(cat, merged)
+    findings += examples
+    from .bar import check_bar  # bar imports Finding from here
+    findings += check_bar(cat, graphs, examples)
     return findings

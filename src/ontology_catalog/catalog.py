@@ -53,6 +53,7 @@ class Module:
     load: bool = True
     generated: str | None = None
     shapes: tuple[str, ...] = ()
+    bar: bool = False  # held to the bar for a domain, see docs/bar.md
 
     @property
     def rank(self) -> int | None:
@@ -70,7 +71,7 @@ class Catalog:
                 id=m["id"], tier=str(m["tier"]), iri=m["iri"], file=m["file"],
                 prefixes=m.get("prefixes", {}), imports=tuple(m.get("imports", [])),
                 vendored=m.get("vendored", False), load=m.get("load", True),
-                generated=m.get("generated"), shapes=tuple(m.get("shapes", [])),
+                generated=m.get("generated"), shapes=tuple(m.get("shapes", [])), bar=m.get("bar", False),
             )
             if mod.id in self.modules:
                 raise CatalogError(f"duplicate module id {mod.id}")

@@ -39,15 +39,50 @@ def _cmd_generate(cat: Catalog, args: argparse.Namespace) -> int:
 
 
 def _cmd_check(cat: Catalog, args: argparse.Namespace) -> int:
+    from .bar import notices
     from .checks import run_all
     findings = run_all(cat)
+    noted = [] if any(f.check == "parse" for f in findings) else notices(
+        cat, {m.id: Graph().parse(cat.path(m), format="turtle") for m in cat.modules.values() if m.bar})
     if args.json:
-        print(json.dumps({"ok": not findings, "findings": [f.__dict__ for f in findings]}, indent=2))
+        print(json.dumps({"ok": not findings, "findings": [f.__dict__ for f in findings],
+                          "notices": noted}, indent=2))
     else:
+        for n in noted:
+            print(f"notice: {n}")
         for f in findings:
             print(f)
         print("no findings" if not findings else f"{len(findings)} findings")
     return 1 if findings else 0
+
+
+def _cmd_bar(cat: Catalog, args: argparse.Namespace) -> int:
+    from .bar import ITEMS, REMAINDER, status
+    from .checks import run_all
+    tier3 = [m for m in cat.modules.values() if m.tier == "3"]
+    if args.module:
+        tier3 = [m for m in tier3 if m.id == args.module]
+        if not tier3:
+            raise CatalogError(f"{args.module} is not a tier 3 module")
+    findings = run_all(cat) if any(m.bar for m in tier3) else []
+    if any(f.check == "parse" for f in findings):
+        for f in findings:
+            print(f)
+        return 1
+    code = 0
+    for mod in tier3:
+        print(f"{mod.id} ({'held' if mod.bar else 'not held'} to the bar)")
+        for item, state, failed in status(cat, mod, findings):
+            note = f" ({REMAINDER[item]})" if state == "met" and item in REMAINDER else ""
+            if item == 4 and mod.bar:
+                note = (f" ({len(failed)} findings; run ocat check)" if failed
+                        else " (ocat check passes; HermiT is run by ocat reason)")
+            print(f"  item {item}  {state:<22}  {ITEMS[item]}{note}")
+            if item != 4:
+                for f in failed:
+                    print(f"          {f}")
+            code = 1 if state == "not met" else code
+    return code
 
 
 def _cmd_reason(cat: Catalog, args: argparse.Namespace) -> int:
@@ -185,20 +220,14 @@ def _cmd_site(cat: Catalog, args: argparse.Namespace) -> int:
 
 
 def _cmd_logic(cat: Catalog, args: argparse.Namespace) -> int:
-    from .logic import declarations, default_path, undeclared_names
-    text = declarations(cat, args.module)
+    from .logic import check_problems, declarations
     if not args.check:
-        return _emit(text, args.out)
-    path = Path(args.out) if args.out else default_path(cat, args.module)
-    code = 0
-    if not path.is_file() or path.read_text(encoding="utf-8") != text:
-        print(f"stale: {path}")
-        code = 1
-    for f in sorted(default_path(cat, args.module).parent.glob("*.logic")):
-        for name in undeclared_names(f):
-            print(f"undeclared: {f.name}: {name}")
-            code = 1
-    return code
+        return _emit(declarations(cat, args.module), args.out)
+    out = Path(args.out) if args.out else None
+    problems = check_problems(cat, args.module, declarations_file=out)
+    for f, name in problems:
+        print(f"stale: {f}" if name is None else f"undeclared: {f.name}: {name}")
+    return 1 if problems else 0
 
 
 def _cmd_modules(cat: Catalog, args: argparse.Namespace) -> int:
@@ -222,6 +251,9 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("check", help="run the structural checks and SHACL over the examples")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=_cmd_check)
+    s = sub.add_parser("bar", help="print how each tier 3 module stands against the bar for a domain")
+    s.add_argument("module", nargs="?", help="module id, such as scholarly (default: every tier 3 module)")
+    s.set_defaults(fn=_cmd_bar)
     s = sub.add_parser("reason", help="run HermiT for consistency and unsatisfiable classes (needs Java)")
     s.add_argument("--no-examples", action="store_true", help="leave out examples/tier4")
     s.set_defaults(fn=_cmd_reason)

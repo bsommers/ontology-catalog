@@ -108,11 +108,32 @@ def _shape_terms(cat: Catalog, module_id: str) -> set[URIRef]:
     return out
 
 
-def declarations(cat: Catalog, module_id: str) -> str:
-    """The OntoLogic declarations of one module, as text."""
+def check_problems(cat: Catalog, module_id: str, graphs: dict[str, Graph] | None = None,
+                   declarations_file: Path | None = None) -> list[tuple[Path, str | None]]:
+    """(file, None) if the declarations file is stale, and (file, name) for each name that a logic
+    file of the module uses and nothing declares."""
+    path = declarations_file or default_path(cat, module_id)
+    text = declarations(cat, module_id, graphs)
+    out = []
+    if not path.is_file() or path.read_text(encoding="utf-8") != text:
+        out.append((path, None))
+    for f in sorted(default_path(cat, module_id).parent.glob("*.logic")):
+        out += [(f, name) for name in undeclared_names(f)]
+    return out
+
+
+def declarations(cat: Catalog, module_id: str, graphs: dict[str, Graph] | None = None) -> str:
+    """The OntoLogic declarations of one module, as text. graphs, the parsed modules, saves reading
+    them again."""
     if module_id not in cat.modules:
         raise CatalogError(f"unknown module {module_id}")
-    g = cat.load(cat.closure(module_id))
+    if graphs is None:
+        g = cat.load(cat.closure(module_id))
+    else:
+        g = Graph()
+        for mid in cat.closure(module_id):
+            if cat.modules[mid].load:
+                g += graphs[mid]
     own = Graph().parse(cat.path(module_id), format="turtle")
     named = _shape_terms(cat, module_id)
     used: dict[str, str] = {}
