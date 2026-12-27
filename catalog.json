@@ -180,7 +180,8 @@
       "file": "ontologies/tier3/messaging/message-routing.ttl",
       "prefixes": {"mroute": "https://bsommers.github.io/ontology-catalog/tier3/message-routing#"},
       "imports": ["assessment"],
-      "shapes": ["shapes/message-routing.shacl.ttl"]
+      "shapes": ["shapes/message-routing.shacl.ttl"],
+      "bar": true
     },
     {
       "id": "game-factory-lines",

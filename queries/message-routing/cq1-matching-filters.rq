@@ -1,0 +1,22 @@
+# 1. Which route source filters match the topic of a message? One row for each message and each route of
+# its configuration that takes the topic. A route with a source broker takes only messages received
+# from that broker. The filter is rewritten as a regular expression: a + level is one level, a # level
+# is any number of levels, and a filter that starts with either does not match a topic that starts
+# with $.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+SELECT ?message ?topic ?route ?filter WHERE {
+  ?message a mroute:TopicMessage ; mroute:topicName ?topic ; mroute:offeredTo ?configuration .
+  ?configuration mroute:hasRoute ?route .
+  ?route mroute:sourceFilter/mroute:filterText ?filter .
+  FILTER NOT EXISTS {
+    ?route mroute:sourceBroker ?wanted .
+    ?message mroute:receivedFrom ?other .
+    FILTER (?other != ?wanted)
+  }
+  FILTER (REGEX(CONCAT("/", STR(?topic), "/"), CONCAT("^", REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(CONCAT("/", STR(?filter), "/"), "([\\\\.^$*+?()\\[\\]{}|])", "\\\\$1"), "/", "//"), "/\\\\\\+/", "/[^/]*/"), "//", "/"), "/#/.*$", "(/.*)?/", "s"), "$"), "s")
+    && !(STRSTARTS(STR(?topic), "$") && (STRSTARTS(CONCAT(STR(?filter), "/"), "+/") || STRSTARTS(CONCAT(STR(?filter), "/"), "#/"))))
+} ORDER BY ?message ?route

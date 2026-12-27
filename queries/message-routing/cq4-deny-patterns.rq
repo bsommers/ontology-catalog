@@ -1,0 +1,13 @@
+# 4. Which deny patterns does a routing configuration apply before routing, from which rule, and with
+# what action? ?broker is empty when the rule applies to every broker.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+SELECT ?configuration ?pattern ?rule ?action ?broker WHERE {
+  ?configuration a mroute:RoutingConfiguration ; mroute:screensWith/ia:hasPart ?criterion .
+  ?criterion mroute:denies/mroute:filterText ?pattern ; mroute:ruleType ?rule ; mroute:ruleAction ?stated .
+  ?stated rdfs:label ?action .
+  OPTIONAL { ?criterion mroute:appliesTo ?broker }
+} ORDER BY ?configuration ?pattern ?broker

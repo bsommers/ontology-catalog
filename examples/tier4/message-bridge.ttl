@@ -1,0 +1,102 @@
+# Invented example: a made-up message bridge between three brokers, with two routes, four ingress rules
+# and six messages. No broker, host, person or secret in it is real, and no real bridge recorded any
+# of it.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ex: <https://example.org/message-bridge/> .
+
+### The brokers and the configuration
+
+ex:intake a mroute:BrokerConnection ; rdfs:label "intake" ; mroute:brokerName "intake" .
+ex:queue a mroute:BrokerConnection ; rdfs:label "queue" ; mroute:brokerName "queue" .
+ex:stream a mroute:BrokerConnection ; rdfs:label "stream" ; mroute:brokerName "stream" .
+
+ex:bridge a mroute:RoutingConfiguration ; rdfs:label "bridge" ;
+    mroute:unroutableAction mroute:deadLetterUnroutable ;
+    mroute:hasBroker ex:intake , ex:queue , ex:stream ;
+    mroute:hasRoute ex:to-queue , ex:to-stream ;
+    mroute:screensWith ex:chain .
+
+### The ingress rules
+
+ex:chain a mroute:RuleChain ; rdfs:label "ingress rules" ;
+    ia:hasPart ex:size-limit , ex:topic-shape , ex:order-content , ex:cool-down .
+ex:size-limit a mroute:IngressRule ; rdfs:label "size limit" ; mroute:ruleType "max_payload_bytes" ;
+    mroute:ruleAction mroute:rejectAction ; mroute:maxPayloadBytes 65536 .
+ex:topic-shape a mroute:IngressRule ; rdfs:label "topic shape" ; mroute:ruleType "topic_shape" ;
+    mroute:ruleAction mroute:rejectAction ; mroute:appliesTo ex:intake ;
+    mroute:denies ex:system-topics , ex:internal-topics .
+ex:order-content a mroute:IngressRule ; rdfs:label "order content" ; mroute:ruleType "content_guard" ;
+    mroute:ruleAction mroute:rejectAction .
+ex:cool-down a mroute:IngressRule ; rdfs:label "cool-down" ; mroute:ruleType "cooldown" ;
+    mroute:ruleAction mroute:dropAction .
+
+ex:system-topics a mroute:TopicFilter ; mroute:filterText "$SYS/#" .
+ex:internal-topics a mroute:TopicFilter ; mroute:filterText "internal/#" .
+
+### The routes
+
+ex:to-queue a mroute:Route ; rdfs:label "new orders to the queue" ;
+    mroute:sourceBroker ex:intake ; mroute:sourceFilter ex:new-orders ;
+    mroute:targetBroker ex:queue ; mroute:targetTopic "orders.created" ; mroute:hasContentFilter true .
+ex:to-stream a mroute:Route ; rdfs:label "all orders to the stream" ;
+    mroute:sourceBroker ex:intake ; mroute:sourceFilter ex:all-orders ;
+    mroute:targetBroker ex:stream ; mroute:targetTopic "orders.all" ; mroute:hasContentFilter false .
+
+ex:new-orders a mroute:TopicFilter ; mroute:filterText "orders/+/created" .
+ex:all-orders a mroute:TopicFilter ; mroute:filterText "orders/#" .
+
+### An allowed message, sent on by both routes
+
+ex:m1 a mroute:TopicMessage ; mroute:topicName "orders/71/created" ; mroute:receivedFrom ex:intake ;
+    mroute:offeredTo ex:bridge ; mroute:recordedMatch ex:to-queue , ex:to-stream .
+ex:s1 a mroute:MessageScreening ; mroute:screens ex:m1 ; mroute:action mroute:allowAction .
+ex:d1 a mroute:DeliveryRecord ; mroute:records ex:m1 ;
+    mroute:acknowledged true ; mroute:negativelyAcknowledged false .
+
+### A forbidden topic
+
+ex:m2 a mroute:TopicMessage ; mroute:topicName "internal/diagnostics" ; mroute:receivedFrom ex:intake ;
+    mroute:offeredTo ex:bridge .
+ex:s2 a mroute:MessageScreening ; mroute:screens ex:m2 ; mroute:action mroute:rejectAction ;
+    cco:ont00001986 ex:v2 .
+ex:v2 a assess:Verdict ; assess:hasSubject ex:m2 ; assess:againstCriterion ex:topic-shape ;
+    assess:hasValue assess:notMet ; assess:hasEvidence ex:m2 ; mroute:category mroute:forbiddenTopicCategory .
+
+### Content that is too large
+
+ex:m3 a mroute:TopicMessage ; mroute:topicName "orders/72/updated" ; mroute:receivedFrom ex:intake ;
+    mroute:offeredTo ex:bridge .
+ex:s3 a mroute:MessageScreening ; mroute:screens ex:m3 ; mroute:action mroute:rejectAction ;
+    cco:ont00001986 ex:v3 .
+ex:v3 a assess:Verdict ; assess:hasSubject ex:m3 ; assess:againstCriterion ex:size-limit ;
+    assess:hasValue assess:notMet ; assess:hasEvidence ex:m3 ; mroute:category mroute:oversizeCategory .
+
+### A rule that failed, so it did not decide
+
+ex:m4 a mroute:TopicMessage ; mroute:topicName "orders/73/updated" ; mroute:receivedFrom ex:intake ;
+    mroute:offeredTo ex:bridge .
+ex:s4 a mroute:MessageScreening ; mroute:screens ex:m4 ; mroute:action mroute:rejectAction ;
+    cco:ont00001986 ex:v4 .
+ex:v4 a assess:Verdict ; assess:hasSubject ex:m4 ; assess:againstCriterion ex:order-content ;
+    assess:hasValue assess:inconclusive ; mroute:category mroute:ruleErrorCategory .
+
+### A message that no route matches, written to the dead-letter destination
+
+ex:m5 a mroute:TopicMessage ; mroute:topicName "returns/74/created" ; mroute:receivedFrom ex:intake ;
+    mroute:offeredTo ex:bridge .
+ex:s5 a mroute:MessageScreening ; mroute:screens ex:m5 ; mroute:action mroute:allowAction .
+ex:d5 a mroute:DeliveryRecord ; mroute:records ex:m5 ; mroute:unroutableAction mroute:deadLetterUnroutable ;
+    mroute:acknowledged true ; mroute:negativelyAcknowledged false ; mroute:deadLetterCount 1 .
+
+### A sender that is shut out
+
+ex:m6 a mroute:TopicMessage ; mroute:topicName "orders/75/created" ; mroute:receivedFrom ex:intake ;
+    mroute:offeredTo ex:bridge .
+ex:s6 a mroute:MessageScreening ; mroute:screens ex:m6 ; mroute:action mroute:dropAction ;
+    cco:ont00001986 ex:v6 .
+ex:v6 a assess:Verdict ; assess:hasSubject ex:m6 ; assess:againstCriterion ex:cool-down ;
+    assess:hasValue assess:notMet ; assess:hasEvidence ex:m6 ; mroute:category mroute:cooledCategory .

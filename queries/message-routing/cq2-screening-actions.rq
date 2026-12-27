@@ -1,0 +1,18 @@
+# 2. Which action did each screened message get, and from which rule and category? An allowed message
+# has no rule and no category.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+SELECT ?message ?topic ?action ?rule ?category WHERE {
+  ?screening a mroute:MessageScreening ; mroute:screens ?message ; mroute:action ?done .
+  ?message mroute:topicName ?topic .
+  ?done rdfs:label ?action .
+  OPTIONAL {
+    ?screening cco:ont00001986 ?verdict .
+    ?verdict a assess:Verdict ; assess:againstCriterion ?criterion ; mroute:category ?kind .
+    ?criterion mroute:ruleType ?rule .
+    ?kind rdfs:label ?category .
+  }
+} ORDER BY ?message

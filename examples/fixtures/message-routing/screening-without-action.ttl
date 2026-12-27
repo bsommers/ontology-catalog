@@ -2,5 +2,5 @@
 @prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
 @prefix ex: <https://example.org/fixture/> .
 
-ex:message a mroute:Message ; mroute:topicName "a/b" .
+ex:message a mroute:TopicMessage ; mroute:topicName "a/b" .
 ex:screening a mroute:MessageScreening ; mroute:screens ex:message .

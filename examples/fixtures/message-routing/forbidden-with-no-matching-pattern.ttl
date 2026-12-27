@@ -6,7 +6,7 @@
 
 ex:rule a mroute:IngressRule ; mroute:ruleType "topic_shape" ; mroute:ruleAction mroute:rejectAction ; mroute:denies ex:deny .
 ex:deny a mroute:TopicFilter ; mroute:filterText "c/#" .
-ex:message a mroute:Message ; mroute:topicName "a/b" .
+ex:message a mroute:TopicMessage ; mroute:topicName "a/b" .
 ex:screening a mroute:MessageScreening ; mroute:screens ex:message ; mroute:action mroute:rejectAction ;
     cco:ont00001986 ex:verdict .
 ex:verdict a assess:Verdict ; assess:hasSubject ex:message ; assess:againstCriterion ex:rule ;

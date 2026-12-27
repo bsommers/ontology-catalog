@@ -1,0 +1,14 @@
+# 3. What happened to a message that no route matched?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+SELECT ?message ?topic ?action ?acknowledged ?negativelyAcknowledged ?deadLetters WHERE {
+  ?record a mroute:DeliveryRecord ; mroute:unroutableAction ?stated ; mroute:records ?message .
+  ?message mroute:topicName ?topic .
+  ?stated rdfs:label ?action .
+  OPTIONAL { ?record mroute:acknowledged ?acknowledged }
+  OPTIONAL { ?record mroute:negativelyAcknowledged ?negativelyAcknowledged }
+  OPTIONAL { ?record mroute:deadLetterCount ?deadLetters }
+} ORDER BY ?message

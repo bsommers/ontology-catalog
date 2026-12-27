@@ -1,10 +1,12 @@
 """The message-routing module: its placements, rules, example and queries."""
+import json
+
 import pytest
-from rdflib import OWL, RDF, RDFS, Graph, Namespace
+from rdflib import OWL, RDF, RDFS, Graph, Namespace, URIRef
 from rdflib.collection import Collection
 
 from ontology_catalog import checks
-from ontology_catalog.checks import shacl_report
+from ontology_catalog.checks import rdfs_entail, shacl_report
 from conftest import ROOT
 
 MR = Namespace("https://bsommers.github.io/ontology-catalog/tier3/message-routing#")
@@ -38,7 +40,7 @@ def test_there_are_twelve_classes(graphs):
 @pytest.mark.parametrize("name, parent", [
     ("BrokerConnection", CCO.ont00000965), ("TopicFilter", CCO.ont00000965), ("Route", CCO.ont00001324),
     ("RoutingConfiguration", CCO.ont00001324), ("RuleChain", ASSESS.CriterionSet),
-    ("IngressRule", ASSESS.Criterion), ("Message", CCO.ont00000958), ("MessageScreening", ASSESS.Assessment),
+    ("IngressRule", ASSESS.Criterion), ("TopicMessage", CCO.ont00002010), ("MessageScreening", ASSESS.Assessment),
     ("DeliveryRecord", CCO.ont00000853), ("IngressAction", CCO.ont00000853),
     ("RefusalCategory", CCO.ont00000853), ("UnroutableAction", CCO.ont00000853),
 ])
@@ -170,3 +172,95 @@ ex:{name}-f a mroute:TopicFilter ; mroute:filterText "{pattern}" .
 ])
 def test_when_routes_loop(cat, merged, first, second, loops):
     assert ("RouteLoop" in _broken(cat, merged, _two(first, second))) is loops
+
+
+# The example and the queries.
+
+EXAMPLE = ROOT / "examples/tier4/message-bridge.ttl"
+QUERIES = sorted((ROOT / "queries/message-routing").glob("*.rq"))
+EX = "https://example.org/message-bridge/"
+
+
+@pytest.fixture(scope="module")
+def example() -> Graph:
+    return Graph().parse(EXAMPLE, format="turtle")
+
+
+@pytest.fixture(scope="module")
+def data(example, merged) -> Graph:
+    return rdfs_entail(example, merged)
+
+
+def rows(graph: Graph, path) -> list[list]:
+    return [[None if v is None else str(v) for v in row] for row in graph.query(path.read_text())]
+
+
+def test_example_conforms_with_no_result_at_all(cat, merged, example):
+    conforms, results, text = shacl_report(cat, example, merged)
+    assert conforms and not list(results.objects(None, SH.result)), text
+
+
+def test_example_uses_every_class_and_property(graphs, data):
+    g = graphs["message-routing"]
+    classes = {s for s in g.subjects(RDF.type, OWL.Class) if str(s).startswith(str(MR))}
+    assert classes <= set(data.objects(None, RDF.type))
+    properties = {s for t in (OWL.ObjectProperty, OWL.DatatypeProperty) for s in g.subjects(RDF.type, t)
+                  if str(s).startswith(str(MR))}
+    assert properties <= set(data.predicates())
+
+
+def test_example_names_only_example_resources_and_vocabulary_terms(example, merged):
+    named = {t for triple in example for t in triple if isinstance(t, URIRef)}
+    own = {t for t in named if str(t).startswith(EX)}
+    declared = set(merged.subjects()) | set(merged.predicates()) | {RDF.type, RDFS.label}
+    assert named - own <= declared
+
+
+def test_every_competency_question_has_a_query():
+    expected = json.loads((ROOT / "queries/message-routing/expected.json").read_text())
+    assert [p.stem for p in QUERIES] == sorted(expected)
+    assert len(QUERIES) == 4
+
+
+@pytest.mark.parametrize("number", [1, 2, 3, 4])
+def test_competency_question(data, number):
+    path, = (ROOT / "queries/message-routing").glob(f"cq{number}-*.rq")
+    expected = json.loads((ROOT / "queries/message-routing/expected.json").read_text())
+    assert rows(data, path) == expected[path.stem]
+
+
+def _cq1(merged, turtle: str) -> set[tuple[str, str]]:
+    path, = (ROOT / "queries/message-routing").glob("cq1-*.rq")
+    data = rdfs_entail(Graph().parse(data=HEAD + turtle, format="turtle"), merged)
+    return {(r[1], r[3]) for r in rows(data, path)}
+
+
+def _offered(patterns: list[str], topics: list[str]) -> str:
+    text = "ex:cfg a mroute:RoutingConfiguration .\n"
+    for i, pattern in enumerate(patterns):
+        text += (f'ex:cfg mroute:hasRoute ex:r{i} . ex:r{i} mroute:sourceFilter ex:f{i} .\n'
+                 f'ex:f{i} mroute:filterText "{pattern}" .\n')
+    for i, topic in enumerate(topics):
+        text += f'ex:m{i} a mroute:TopicMessage ; mroute:offeredTo ex:cfg ; mroute:topicName "{topic}" .\n'
+    return text
+
+
+@pytest.mark.parametrize("pattern, topic, matches", [
+    ("a.b", "a.b", True), ("a.b", "aXb", False), ("(a)/+", "(a)/x", True), ("a/$x/#", "a/$x", True),
+    ("+", "$x", False), ("#", "$x", False), ("a/+", "a/$x", True), ("a//b", "a//b", True), ("a/+/b", "a//b", True),
+    ("a/+", "a/", True), ("a/+", "a", False), ("a/b", "a/b/", False), ("/+", "/a", True), ("+/+", "/a", True),
+    ("a/+", "a/#", True), ("a|b", "a", False), ("a*", "aaa", False), ("[ab]", "a", False),
+])
+def test_how_a_filter_matches_a_topic(merged, pattern, topic, matches):
+    assert (_cq1(merged, _offered([pattern], [topic])) == {(topic, pattern)}) is matches
+
+
+def test_a_route_of_another_broker_does_not_match(merged):
+    text = _offered(["a"], ["a"]) + "ex:r0 mroute:sourceBroker ex:in . ex:m0 mroute:receivedFrom ex:out ."
+    assert _cq1(merged, text) == set()
+    assert _cq1(merged, text.replace("receivedFrom ex:out", "receivedFrom ex:in")) == {("a", "a")}
+
+
+def test_a_route_of_another_configuration_does_not_match(merged):
+    text = _offered(["#"], []) + 'ex:other a mroute:RoutingConfiguration . ex:m a mroute:TopicMessage ; mroute:offeredTo ex:other ; mroute:topicName "a" .'
+    assert _cq1(merged, text) == set()

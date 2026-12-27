@@ -1,0 +1,25 @@
+{
+ "cq1-matching-filters": [
+  ["https://example.org/message-bridge/m1", "orders/71/created", "https://example.org/message-bridge/to-queue", "orders/+/created"],
+  ["https://example.org/message-bridge/m1", "orders/71/created", "https://example.org/message-bridge/to-stream", "orders/#"],
+  ["https://example.org/message-bridge/m3", "orders/72/updated", "https://example.org/message-bridge/to-stream", "orders/#"],
+  ["https://example.org/message-bridge/m4", "orders/73/updated", "https://example.org/message-bridge/to-stream", "orders/#"],
+  ["https://example.org/message-bridge/m6", "orders/75/created", "https://example.org/message-bridge/to-queue", "orders/+/created"],
+  ["https://example.org/message-bridge/m6", "orders/75/created", "https://example.org/message-bridge/to-stream", "orders/#"]
+ ],
+ "cq2-screening-actions": [
+  ["https://example.org/message-bridge/m1", "orders/71/created", "allow", null, null],
+  ["https://example.org/message-bridge/m2", "internal/diagnostics", "reject", "topic_shape", "forbidden topic"],
+  ["https://example.org/message-bridge/m3", "orders/72/updated", "reject", "max_payload_bytes", "oversize"],
+  ["https://example.org/message-bridge/m4", "orders/73/updated", "reject", "content_guard", "rule error"],
+  ["https://example.org/message-bridge/m5", "returns/74/created", "allow", null, null],
+  ["https://example.org/message-bridge/m6", "orders/75/created", "drop", "cooldown", "cooled"]
+ ],
+ "cq3-unrouted-outcomes": [
+  ["https://example.org/message-bridge/m5", "returns/74/created", "dead-letter", "true", "false", "1"]
+ ],
+ "cq4-deny-patterns": [
+  ["https://example.org/message-bridge/bridge", "$SYS/#", "topic_shape", "reject", "https://example.org/message-bridge/intake"],
+  ["https://example.org/message-bridge/bridge", "internal/#", "topic_shape", "reject", "https://example.org/message-bridge/intake"]
+ ]
+}

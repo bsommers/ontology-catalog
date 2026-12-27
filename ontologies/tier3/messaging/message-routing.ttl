@@ -59,10 +59,10 @@ mroute:IngressRule a owl:Class ;
 
 ### Messages and what is done with them
 
-mroute:Message a owl:Class ;
-    rdfs:subClassOf cco:ont00000958 ;
-    rdfs:label "message"@en ;
-    skos:definition "An Information Content Entity that is sent under a topic name from one participant to another."@en ;
+mroute:TopicMessage a owl:Class ;
+    rdfs:subClassOf cco:ont00002010 ;
+    rdfs:label "topic message"@en ;
+    skos:definition "A Message that is sent under a topic name."@en ;
     skos:scopeNote "The content is not recorded here, only the topic and where the message came from."@en .
 
 mroute:MessageScreening a owl:Class ;
@@ -177,7 +177,7 @@ mroute:hasRoute a owl:ObjectProperty ;
 mroute:offeredTo a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:label "offered to"@en ;
     skos:definition "x offered to y iff the message x is handed to the router configured by y."@en ;
-    rdfs:domain mroute:Message ;
+    rdfs:domain mroute:TopicMessage ;
     rdfs:range mroute:RoutingConfiguration .
 
 mroute:screensWith a owl:ObjectProperty , owl:FunctionalProperty ;
@@ -232,7 +232,7 @@ mroute:screens a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:label "screens"@en ;
     skos:definition "x screens y iff the screening x examines the message y."@en ;
     rdfs:domain mroute:MessageScreening ;
-    rdfs:range mroute:Message .
+    rdfs:range mroute:TopicMessage .
 
 mroute:action a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:label "screening action"@en ;
@@ -249,13 +249,13 @@ mroute:category a owl:ObjectProperty , owl:FunctionalProperty ;
 mroute:receivedFrom a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:label "received from"@en ;
     skos:definition "x received from y iff the message x arrived from the broker that y names."@en ;
-    rdfs:domain mroute:Message ;
+    rdfs:domain mroute:TopicMessage ;
     rdfs:range mroute:BrokerConnection .
 
 mroute:recordedMatch a owl:ObjectProperty ;
     rdfs:label "recorded match"@en ;
     skos:definition "x recorded match y iff a record states that the route y was matched by the topic of the message x."@en ;
-    rdfs:domain mroute:Message ;
+    rdfs:domain mroute:TopicMessage ;
     rdfs:range mroute:Route .
 
 mroute:records a owl:ObjectProperty , owl:FunctionalProperty ;
@@ -263,7 +263,7 @@ mroute:records a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:label "records"@en ;
     skos:definition "x records y iff the delivery record x states what was done with the message y."@en ;
     rdfs:domain mroute:DeliveryRecord ;
-    rdfs:range mroute:Message .
+    rdfs:range mroute:TopicMessage .
 
 ### Datatype properties
 
@@ -282,7 +282,7 @@ mroute:targetTopic a owl:DatatypeProperty , owl:FunctionalProperty ;
 mroute:topicName a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:label "topic name"@en ;
     skos:definition "x topic name y iff the message x is sent under the topic name y."@en ;
-    rdfs:domain mroute:Message ;
+    rdfs:domain mroute:TopicMessage ;
     rdfs:range xsd:string .
 
 mroute:brokerName a owl:DatatypeProperty , owl:FunctionalProperty ;

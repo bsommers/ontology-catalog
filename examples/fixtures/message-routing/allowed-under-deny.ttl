@@ -7,5 +7,5 @@ ex:rule a mroute:IngressRule ; mroute:ruleType "topic_shape" ; mroute:ruleAction
 ex:deny a mroute:TopicFilter ; mroute:filterText "a/#" .
 ex:config a mroute:RoutingConfiguration ; mroute:unroutableAction mroute:nackUnroutable ; mroute:screensWith ex:chain .
 ex:chain a mroute:RuleChain ; ia:hasPart ex:rule .
-ex:message a mroute:Message ; mroute:topicName "a/b" ; mroute:offeredTo ex:config .
+ex:message a mroute:TopicMessage ; mroute:topicName "a/b" ; mroute:offeredTo ex:config .
 ex:screening a mroute:MessageScreening ; mroute:screens ex:message ; mroute:action mroute:allowAction .
