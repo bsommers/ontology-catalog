@@ -70,31 +70,48 @@ or inconclusive when the rule failed. A screening gives its verdict with CCO `ha
 ## Rules
 
 The rules are in `shapes/message-routing.shacl.ttl`, one broken example each in
-`examples/fixtures/message-routing/`. 13 are errors and 5 are warnings.
+`examples/fixtures/message-routing/`. 22 are errors and 6 are warnings. Like the other shapes of the
+catalog, they look at a resource that is stated to be of their class.
 
 | Rule | Severity | Says |
 |---|---|---|
 | `SourceFilterWellFormed` | error | In a source filter, `#` is a whole last level and `+` a whole level. |
-| `RouteShape` | error | A route has one source filter, and a target topic comes with both brokers. |
-| `RouteBrokersRegistered` | error | A route's brokers are brokers of its configuration. |
-| `ConfigurationShape` | error | A configuration states one unroutable action. |
-| `ScreeningShape` | error | A screening has one message and one action. |
+| `FilterShape` | error | A topic filter has one text. |
+| `BrokerShape` | error | A broker connection has at most one name. |
+| `RouteShape` | error | A route has one source filter, each other value at most once, and a target topic comes with both brokers. |
+| `ConfigurationShape` | error | A configuration states one of the three unroutable actions, and at most one rule chain. |
+| `RuleShape` | error | An ingress rule has one rule type and one rule action from their sets, and at most one size limit. |
+| `MessageShape` | error | A message has one topic name, at most one configuration and source broker, and at most one screening. |
+| `ScreeningShape` | error | A screening has one message and one of the three actions. |
 | `VerdictOnlyWhenRefused` | error | Allow has no verdict. Drop and reject have exactly one. |
-| `RefusalNamesCategory` | error | A verdict has one category, and is inconclusive exactly for a rule error. |
+| `VerdictBelongsToItsScreening` | error | A verdict is about the screened message and comes from one screening. |
+| `RefusalIsByAnApplyingRule` | error | The refusing rule is in the chain of the message's configuration and applies to its broker. |
+| `RefusalNamesCategory` | error | A verdict has one of the seven categories, and is inconclusive exactly for a rule error. |
 | `ActionIsTheRules` | error | A refusal by a rule that did not fail has that rule's action. |
 | `CategoryFitsRuleType` | error | The category is one the rule's type gives. |
 | `ForbiddenTopicHasADenyMatch` | error | A forbidden topic refusal comes from a rule with a matching deny pattern. |
 | `AllowedNotDenied` | error | An allowed message matches no deny pattern that applies to it. |
+| `RecordedMatchFits` | error | A recorded match is a route of the message's configuration that takes its topic from its broker. |
+| `RefusedIsNotRouted` | error | A refused message has no match, unroutable action or dead letter, and only the acknowledgement its action gives. |
+| `RecordShape` | error | A delivery record is about one message and states each value at most once. |
+| `RecordActionIsTheConfigurations` | error | A record's unroutable action is its configuration's. |
 | `UnroutedOutcomeFits` | error | The acknowledgements and dead letters fit the unroutable action. |
 | `UnroutedHasNoMatch` | error | A message with an unroutable action has no recorded match. |
+| `RouteBrokersRegistered` | warning | A route names a broker that its configuration does not have. The bridge keeps such routes. |
 | `DenyPatternWellFormed` | warning | The same as for a source filter, for a deny pattern. |
 | `RouteUnderDeny` | warning | A deny pattern covers the whole source filter of a route. |
 | `RouteLoop` | warning | What a route sends can come back to it. |
 | `WildcardInTargetTopic` | warning | A target topic holds `+` or `#`. |
 | `DuplicateRoute` | warning | Two routes of a configuration look the same. |
 
-The cover test of `RouteUnderDeny` takes one pattern at a time. Several patterns that together cover
-a filter are missed. `RouteLoop` follows one or two routes, not a longer chain, and it does not look
+A refusal leaves only an acknowledgement, for a drop, or a negative acknowledgement, for a reject, and
+the message is never routed (`router.py:689-693`, `router.py:507-520`, paths under `src/postoffice/` of
+the source). `RefusedIsNotRouted` follows this.
+
+The cover test of `RouteUnderDeny` takes one pattern at a time. It reads the deny pattern `+/#` as
+`#`, which matches the same topics. It skips a source filter that is not well formed, because such a
+route takes nothing. It can miss a cover, for example by several patterns together, and it never
+reports one that is not there. `RouteLoop` follows one or two routes, not a longer chain, and it does not look
 at content filters, rules or whether anything subscribes. `DuplicateRoute` compares brokers, filter,
 target topic and the content filter mark. The bridge ignores a second route only when all its options
 are the same, and options are not recorded here.
@@ -119,8 +136,14 @@ Read in the repository `PostOffice` at commit `a9ccd3c`; paths are under `src/po
   (`ingress/firewall.py:69-82`).
 - **A dead-letter policy can still end as a negative acknowledgement**, when there is no dead-letter
   target, the budget refuses the write or the write fails (`router.py:267-268`, `router.py:293-299`,
-  `router.py:313-318`, `router.py:722-731`). A duplicate is acknowledged with nothing written
+  `router.py:311-318`, `router.py:728-733`). A duplicate is acknowledged with nothing written
   (`router.py:287-292`). This is why `UnroutedOutcomeFits` allows either for dead-lettering.
+- **An oversize refusal by the dead-letter budget can leave one dead letter and a negative
+  acknowledgement.** The router writes a record without the payload and still reports the write as
+  refused (`router.py:293-299`, `router.py:320-340`), so the message is negatively acknowledged
+  (`router.py:728-733`). `UnroutedOutcomeFits` allows that outcome.
+- **Removing a broker keeps the routes that name it** (`app.py:238-248`). This is why
+  `RouteBrokersRegistered` is a warning.
 - **An invalid source filter leaves the route listed.** It is stored before the trie refuses it
   (`router.py:499-503`).
 
@@ -135,7 +158,7 @@ drop. Question 3 gives 3 rows, one for each unroutable action. Question 4 gives 
 have source filters, and only the 2 fan-out routes have brokers and targets.
 
 Question 1 joins a message to the routes of its own configuration, and a route with a source broker
-takes only messages received from that broker.
+takes only messages received from that broker. A source filter that is not well formed matches nothing.
 
 ## Importing the conformance vectors
 
@@ -162,6 +185,11 @@ uv run ocat convert-routing vendor/postoffice/topic_matching.json \
 | an unroutable delivery case | a message and a delivery record, in a configuration of its own |
 | the fan-out case, with the routes of `inputs` | two routes, one message with its recorded matches, and a delivery record |
 
+The topic cases state their matches: 22. The fan-out case does not: its 2 matches are inferred from the
+topics that were published. The list `t1_published` is what the broker whose name is, or ends with,
+`t1` received. The importer refuses the case when the source filter of `inputs` does not match its
+message topic, or a published topic is not the target of that broker's route.
+
 Each suite is a set-up of its own, with its own configuration and brokers, and each delivery case is
 too, so there are 6 configurations. The topic matching suite has no router: its configuration only
 groups its routes. Where no file states an unroutable action, the code's default, negatively
@@ -171,8 +199,9 @@ drop, as the code gives it (`ingress/firewall.py:58`).
 `--base` sets the IRI prefix, which ends with `/`; the default begins
 `https://bsommers.github.io/ontology-catalog/data/postoffice/`. `--attribution` adds one line to the
 header. Payloads, reasons, the sender report, publish options, pair cases, invalid patterns and
-unknown fields are left out and counted in the header of the output, or on standard error by
-`--reduce`. A file that fails a check gives errors and no output.
+unknown fields are left out and counted in the header of the output. `--reduce` counts what it leaves
+out on standard error, and refuses an unknown field. A file that fails a check gives errors and no
+output. The values that are written or kept are checked, and what is only counted is not read.
 
 `--validate` checks the result against the shapes. A violation exits 1. Warnings are listed on
 standard error, and the exit is 0. `--reduce` writes one vector file with only the kept fields, as
@@ -192,6 +221,9 @@ No mapping is asserted, and this module imports neither.
 
 - **Generated, not recorded.** The records come from the project's own code, so they agree with it by
   construction.
+- **A policy for each source broker.** The bridge can set an unroutable policy for one source broker
+  (`router.py:227-236`, `app.py:80`, paths under `src/postoffice/`). The module has one unroutable
+  action for each configuration, so it cannot say this.
 - **Order of rules.** A chain does not record the order the rules are applied in.
 - **Settings.** Rate, sender ledger and content settings are not modelled, so no rule checks a rate or
   a content refusal against them.
