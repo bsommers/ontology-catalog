@@ -285,6 +285,9 @@ What the generated declarations leave out:
   class as the domain or range.
 - A second parent of a class is written as an axiom, because `def-concept` takes one.
 - Only disjointness that the OWL files state is carried over. The rules needed no more.
+- An individual is declared only if its class is closed with `owl:oneOf` or a shapes file of the
+  module names it. A companion that needs another one will be told by `--check` that the name is
+  undeclared.
 
 OntoLogic 1.8.3 does not treat two names as two things, so the declarations say which individuals are
 different. Its standard BFO library has neither the real IRIs nor disjointness, so no file imports it.

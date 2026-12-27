@@ -273,7 +273,7 @@ an allowed decision.
 |---|---|
 | `declarations.logic` | Generated from the Turtle and shapes files by `ocat logic`. Do not edit it. |
 | `policy.logic` | Written by hand: `AllowedNotDenied`, `ApprovalHasGrant`, `AllowedOnSurface` and `EstimateWithinCap`. |
-| `conflict-required-but-denied.logic` | Adds: the policy lists a service and also denies it, and a request to it must be allowed. |
+| `conflict-required-but-denied.logic` | Adds: the policy denies a service, and a request to it must be allowed. |
 | `near-required-but-denied.logic` | The same, but the denied service is another one. |
 | `conflict-approval-never-given.logic` | Adds: a capability always needs approval, no grant covers the requests, and they must be allowed. |
 | `near-approval-never-given.logic` | The same, but a grant covers each request. |
@@ -298,9 +298,12 @@ differs from its conflict in one form. This shows that these four needs cannot b
 policies and the rules. It does not show that the rules are complete or right, or that a policy
 meets some other need.
 
-The solver is open-world: what is not ruled out may be true. So each conflict states by hand what is
-closed, for example that no grant covers the requests, or that the MCP limit lists only read and
+The solver is open-world: what is not ruled out may be true. So the approval and surface conflicts
+state by hand what is closed: no grant covers the requests, and the MCP limit lists only read and
 write.
+
+The companion speaks of requests that state their mode. A request with no mode takes its policy's
+default mode, which is not modelled, so one request is not to be put under two policies.
 
 Numbers and name patterns are not sent to the solver. `policy.logic` declares four helpers that stand
 for what the SHACL rules compute. They are names of the logic files, not terms of the ontology.
@@ -327,12 +330,15 @@ The solvers, the locale and how to read the output are as for
 
 ### Limits of the companion
 
+- `AllowedNotDenied` restates the service-deny part of the rule. The capability-deny and
+  service-list parts are left to SHACL.
 - The other SHACL rules are not stated. Modes, proposed capabilities, budgets per run, factory and
   day, unknown costs and project policies are among what is left out.
 - `ApprovalHasGrant` states only the case of a capability that always needs approval.
 - `EstimateWithinCap` states only the case of a zero budget per call.
-- The generated declarations name an individual only when its class is closed by `owl:oneOf` or the
-  shapes name it. So of the fifteen checks only `cap:costCheck` is there. With all of them, CVC5 gave
+- An individual is declared only if its class is closed with `owl:oneOf` or a shapes file of the
+  module names it. A companion that needs another one will be told by `--check` that the name is
+  undeclared. So of the fifteen checks only `cap:costCheck` is there. With all of them, CVC5 gave
   no answer on the declarations within the time limit.
 - The risk in a mode is not worked out in OntoLogic. With the four risk properties written out in the
   axiom, CVC5 gave no answer on the conflict.
