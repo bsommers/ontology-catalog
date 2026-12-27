@@ -1,6 +1,7 @@
 """The logic companion: the generated declarations and, with OntoLogic, the rules and conflicts."""
 from __future__ import annotations
 
+import json
 import os
 import re
 import shlex
@@ -10,11 +11,12 @@ import sys
 from typing import NamedTuple
 
 import pytest
+from rdflib import URIRef
 
 from conftest import ROOT
-from ontology_catalog.catalog import CatalogError
+from ontology_catalog.catalog import Catalog, CatalogError
 from ontology_catalog.cli import main
-from ontology_catalog.logic import declarations, undeclared_names
+from ontology_catalog.logic import _shape_terms, declarations, undeclared_names
 
 PROVERS = ("z3", "cvc5")
 
@@ -216,7 +218,33 @@ def test_an_individual_of_an_open_class_is_declared_only_if_the_shapes_name_it(c
     out = declarations(cat, "agent-capability")
     assert "(def-individual cap:costCheck cap:Check)" in out
     assert "cap:depthCheck" not in out
-    assert "(def-individual cap:offlineMode cap:Mode)" in out  # a closed class keeps every member
+    # a closed class keeps every member, also one that no shape names
+    assert URIRef(cat.prefixes["assess"] + "partlyMet") not in _shape_terms(cat, "agent-capability")
+    assert "(def-individual assess:partlyMet assess:VerdictValue)" in out
+
+
+EX = "https://example.org/closed#"
+
+
+@pytest.mark.parametrize("closure,member_class", [
+    ("ex:C owl:equivalentClass [ owl:oneOf ( ex:a ) ] .", "ex:C"),
+    ("[ owl:oneOf ( ex:a ) ] owl:equivalentClass ex:C .", "ex:C"),
+    ("ex:C owl:oneOf ( ex:a ) . ex:Sub a owl:Class ; rdfs:subClassOf ex:C .", "ex:Sub"),
+    ("[ owl:oneOf ( ex:a ) ] owl:equivalentClass ex:C . ex:Mid a owl:Class ; rdfs:subClassOf ex:C ."
+     " ex:Sub a owl:Class ; rdfs:subClassOf ex:Mid .", "ex:Sub"),
+])
+def test_every_way_of_closing_a_class_keeps_its_members(tmp_path, closure, member_class):
+    (tmp_path / "catalog.json").write_text(json.dumps({"base": EX, "modules": [
+        {"id": "m", "tier": 3, "iri": EX, "file": "m.ttl", "prefixes": {"ex": EX}}]}))
+    (tmp_path / "m.ttl").write_text(
+        f"@prefix ex: <{EX}> .\n@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+        "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
+        f"ex:C a owl:Class . ex:Open a owl:Class . {closure}\n"
+        f"ex:a a owl:NamedIndividual , {member_class} .\n"
+        "ex:b a owl:NamedIndividual , ex:Open .\n")
+    out = declarations(Catalog(tmp_path), "m")
+    assert f"(def-individual ex:a {member_class})" in out
+    assert "ex:b" not in out  # an open class still loses a member that no shape names
 
 
 def test_a_term_a_query_writes_as_a_full_iri_is_declared(cat):
@@ -316,6 +344,30 @@ def test_near_miss_differs_in_one_form(module, axiom):
     a, b = _code(_dir(module) / conflict), _code(_dir(module) / near)
     assert len(a) == len(b)
     assert sum(x != y for x, y in zip(a, b)) == 1
+
+
+@pytest.mark.parametrize("path", sorted(_dir("agent-capability").glob("*-*.logic")), ids=lambda p: p.name)
+def test_a_request_whose_mode_matters_states_it(path):
+    """A request with no mode would take its policy's default mode, which is not modelled."""
+    code = " ".join(_code(path))
+    if "(cap:costsAboveZero r)" in code or "(cap:callRisk r " in code:
+        assert "(cap:inMode r cap:realMode)" in code
+
+
+def test_allowed_not_denied_restates_the_service_deny_only():
+    """The capability-deny and service-list parts have no pair, so they are left to SHACL."""
+    for path in _dir("agent-capability").glob("*.logic"):
+        if path.name != "declarations.logic":
+            code = " ".join(_code(path))
+            assert "cap:deniesCapability" not in code, path.name
+            assert "cap:restrictsServices" not in code and "cap:allowsOnlyService" not in code, path.name
+
+
+@pytest.mark.parametrize("name", CAPABILITY_PAIRS["AllowedNotDenied"])
+def test_the_two_services_are_stated_to_differ(name):
+    """Else the near miss rests on the solver choosing two services distinct."""
+    assert any("(not (= ex:service ex:otherService))" in form
+               for form in _code(_dir("agent-capability") / name))
 
 
 def _axiom_names(path) -> list[str]:

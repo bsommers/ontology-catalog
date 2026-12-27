@@ -257,7 +257,11 @@ def declarations(cat: Catalog, module_id: str, graphs: dict[str, Graph] | None =
             add_disjoint(a, b)
 
     def closed(c) -> bool:
-        return any((x, OWL.oneOf, None) in g for x in (c, *g.objects(c, OWL.equivalentClass)))
+        """Whether c, or a class above it, is listed by owl:oneOf."""
+        return any((x, OWL.oneOf, None) in g
+                   for up in g.transitive_objects(c, RDFS.subClassOf) if isinstance(up, URIRef)
+                   for x in (up, *g.objects(up, OWL.equivalentClass),
+                             *g.subjects(OWL.equivalentClass, up)))
 
     # A member of an open class that no rule names is left out: each one adds a "different" axiom
     # for every other, and CVC5 gives no answer on too many.

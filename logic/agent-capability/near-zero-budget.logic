@@ -10,8 +10,8 @@
   (forall (r)
     (implies (ex:PaidCallUnderZero r)
       (exists (d)
-        (and (cap:costsAboveZero r) (cap:PolicyDecision d) (cap:allowed d)
-             (cap:decidesRequest d r) (cap:underPolicy d ex:policy))))))
+        (and (cap:inMode r cap:realMode) (cap:costsAboveZero r) (cap:PolicyDecision d)
+             (cap:allowed d) (cap:decidesRequest d r) (cap:underPolicy d ex:policy))))))
 
 ; The one detail: the budget per call is not zero.
 (def-axiom "budget-per-call"

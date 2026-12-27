@@ -15,10 +15,10 @@
         (and (cap:requests r c) (cap:offers ex:service c) (cap:PolicyDecision d) (cap:allowed d)
              (cap:decidesRequest d r) (cap:underPolicy d ex:policy))))))
 
-; The policy lists the service as one it allows.
-(def-axiom "policy-lists-the-service"
-  (and (cap:restrictsServices ex:policy) (cap:allowsOnlyService ex:policy ex:service)))
+; The two services are two things.
+(def-axiom "two-services"
+  (not (= ex:service ex:otherService)))
 
-; The one detail: the policy also denies that service.
+; The one detail: the policy denies that service.
 (def-axiom "policy-denies"
   (cap:deniesService ex:policy ex:service))

@@ -16,8 +16,8 @@
   (forall (r)
     (implies (ex:ExecOverMcp r)
       (exists (d)
-        (and (cap:onSurface r cap:mcpSurface) (cap:callRisk r cap:execRisk)
-             (cap:PolicyDecision d) (cap:allowed d) (cap:decidesRequest d r)
+        (and (cap:inMode r cap:realMode) (cap:onSurface r cap:mcpSurface)
+             (cap:callRisk r cap:execRisk) (cap:PolicyDecision d) (cap:allowed d) (cap:decidesRequest d r)
              (cap:underPolicy d ex:policy))))))
 
 ; The one detail: the MCP limit lists read and write.

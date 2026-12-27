@@ -5,11 +5,12 @@
 ; A datatype property of the ontology is a property in OntoLogic. The generator declares object
 ; properties only.
 (def-property cap:allowed cap:PolicyDecision Boolean)
-(def-property cap:restrictsServices cap:Policy Boolean)
 
 ; Four helpers of the logic files only. They are not terms of the ontology. Each stands for what a
 ; SHACL rule computes. Numbers and name patterns are not sent to the solver, and the risk in a mode
 ; written out from the four risk properties left CVC5 without an answer.
+; The companion speaks of requests that state their mode. A request with no mode takes its policy's
+; default mode, which is not modelled, so one request is not to be put under two policies.
 ; The budget per call of the policy is zero.
 (def-property cap:budgetIsZero cap:Policy Boolean)
 ; The request is billable and its known cost, the fixed amount or else the estimate, is above zero.
@@ -19,16 +20,13 @@
 ; The pattern of the grant covers the capability that the request asks for.
 (def-relation cap:covers cap:ApprovalGrant cap:CallRequest)
 
-; An allowed call is of a capability and a service that the policy does not deny, and of a listed
-; service when the policy restricts services.
+; An allowed call is not of a service that the policy denies. This restates the service-deny part of
+; the rule. The capability-deny and service-list parts are left to SHACL.
 (def-axiom "AllowedNotDenied"
   (forall (d r p c)
     (implies (and (cap:PolicyDecision d) (cap:allowed d) (cap:decidesRequest d r)
                   (cap:underPolicy d p) (cap:requests r c))
-      (and (not (cap:deniesCapability p c))
-           (not (exists (s) (and (cap:deniesService p s) (cap:offers s c))))
-           (implies (cap:restrictsServices p)
-             (exists (s) (and (cap:allowsOnlyService p s) (cap:offers s c))))))))
+      (not (exists (s) (and (cap:deniesService p s) (cap:offers s c)))))))
 
 ; An allowed request that needs approval presents a grant that covers it. Only the case of a
 ; capability that always needs approval is stated here.
