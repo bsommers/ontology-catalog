@@ -55,8 +55,8 @@ INPUTS = {"schema_version": 1, "suite": "inputs",
           "router_delivery": {
               "unroutable": {"source_broker": "src", "dlq_broker": "dead", "topic": "no/route"},
               "fanout": {"source_broker": "src", "source_topic": "t/+", "message_topic": "t/1",
-                         "routes": [{"target_broker": "b1", "target_topic": "out.one"},
-                                    {"target_broker": "b2", "target_topic": "out.two"}]}}}
+                         "routes": [{"target_broker": "b_t1", "target_topic": "out.one"},
+                                    {"target_broker": "b_t2", "target_topic": "out.two"}]}}}
 
 ALL = (TOPICS, FIREWALL, DELIVERY, INPUTS)
 
@@ -123,7 +123,7 @@ def test_the_delivery_suite():
                                                      EX["router_delivery/route/fan/1"]}
     route = EX["router_delivery/route/fan/1"]
     assert g.value(route, MR.targetTopic) == Literal("out.two")
-    assert g.value(g.value(route, MR.targetBroker), MR.brokerName) == Literal("b2")
+    assert g.value(g.value(route, MR.targetBroker), MR.brokerName) == Literal("b_t2")
     assert g.value(g.value(route, MR.sourceBroker), MR.brokerName) == Literal("src")
     config = g.value(fan, MR.offeredTo)
     assert g.value(config, MR.unroutableAction) == MR.nackUnroutable
@@ -170,8 +170,15 @@ def test_the_header_says_what_the_records_are():
 
 
 def test_the_order_of_the_files_does_not_matter_and_the_hash_seed_does_not_either(tmp_path):
+    topics, firewall, inputs = copy.deepcopy(TOPICS), copy.deepcopy(FIREWALL), copy.deepcopy(INPUTS)
+    names = [f"r{n}" for n in range(8)]
+    topics["registered_patterns"] += [{"route_id": n, "pattern": "#"} for n in names]
+    topics["trie_cases"][0]["matched_routes"] = names
+    for i, step in enumerate(firewall["steps"]):
+        step["broker"] = f"edge{i}"
+    inputs["firewall_verdicts"]["rules"][1]["deny"] = ["+/admin", *(f"{n}/#" for n in names)]
     paths = []
-    for i, doc in enumerate(ALL):
+    for i, doc in enumerate((topics, firewall, DELIVERY, inputs)):
         paths.append(tmp_path / f"{i}.json")
         paths[-1].write_text(json.dumps(doc))
     made = set()
@@ -212,18 +219,71 @@ def _changed(doc: dict, path: list, value) -> dict:
     (DELIVERY, ["cases", 0, "dlq_count"], True, "dlq_count"),
     (DELIVERY, ["cases", 0, "dlq_count"], -1, "dlq_count"),
     (DELIVERY, ["cases", 1, "case"], "lost", "twice"),
-    (DELIVERY, ["cases", 1, "t1_published", 0, "topic"], "elsewhere", "no route"),
+    (DELIVERY, ["cases", 1, "t1_published", 0, "topic"], "elsewhere", "target"),
     (INPUTS, ["firewall_verdicts", "rules", 0, "type"], "quota", "rule type"),
     (INPUTS, ["firewall_verdicts", "rules", 0, "action"], "keep", "action"),
     (INPUTS, ["firewall_verdicts", "rules", 1, "type"], "max_payload_bytes", "twice"),
     (INPUTS, ["firewall_verdicts", "rules", 0, "max_bytes"], "9", "max_bytes"),
     (INPUTS, ["firewall_verdicts", "cooldown", "enforce"], False, "inputs"),
     (INPUTS, ["router_delivery", "fanout", "routes", 1, "target_topic"], "out.one", "twice"),
+    (INPUTS, ["router_delivery", "fanout", "source_topic"], "zzz/#", "does not match"),
+    (INPUTS, ["router_delivery", "fanout", "source_topic"], "t/#/1", "does not match"),
+    (DELIVERY, ["cases", 1, "t1_published", 0, "topic"], "out.two", "target"),
+    (DELIVERY, ["cases", 1, "t2_published", 0, "topic"], "out.one", "target"),
+    (INPUTS, ["router_delivery", "fanout", "routes", 1, "target_broker"], "other", "t2_published"),
+    (TOPICS, ["pair_cases", 0], 5, "pair_cases"),
+    (TOPICS, ["pair_cases", 0, "pattern"], {"payload": "x"}, "pattern"),
+    (TOPICS, ["pair_cases", 0, "topic"], 7, "topic"),
+    (TOPICS, ["pair_cases", 0, "matches"], "x", "matches"),
+    (TOPICS, ["pair_cases"], {}, "pair_cases"),
+    (TOPICS, ["invalid_patterns", 0], "x", "invalid_patterns"),
+    (TOPICS, ["invalid_patterns", 0, "pattern"], None, "pattern"),
+    (TOPICS, ["invalid_patterns", 0, "valid"], 0, "valid"),
+    (TOPICS, ["trie_cases", 0, "topic"], "x" * 1001, "topic"),
+    (INPUTS, ["firewall_verdicts", "rules", 0, "max_bytes"], 10 ** 12 + 1, "max_bytes"),
 ])
 def test_what_is_refused(doc, path, value, said):
     docs = [_changed(doc, path, value) if d is doc else d for d in ALL]
     text, errors = _convert(*docs)
     assert text == "" and any(said in e for e in errors), errors
+
+
+def test_the_longest_text_and_the_largest_number_are_taken():
+    topics = _changed(TOPICS, ["trie_cases", 0, "topic"], "a/" + "x" * 998)
+    inputs = _changed(INPUTS, ["firewall_verdicts", "rules", 0, "max_bytes"], 10 ** 12)
+    assert _convert(topics, FIREWALL, DELIVERY, inputs)[1] == []
+
+
+def test_two_cases_with_publications_are_refused():
+    delivery = copy.deepcopy(DELIVERY)
+    delivery["cases"].append({**delivery["cases"][1], "case": "again"})
+    assert any("more than one case" in e for e in _convert(TOPICS, FIREWALL, delivery, INPUTS)[1])
+
+
+@pytest.mark.parametrize("docs", [(TOPICS, INPUTS), (FIREWALL, INPUTS), (DELIVERY, INPUTS)],
+                         ids=["topics", "firewall", "delivery"])
+def test_a_section_of_the_inputs_without_its_vectors_is_counted(docs):
+    text, errors = _convert(*docs)
+    count = 2 if docs[0] is TOPICS else 1
+    assert errors == [] and f"#   {count} x section of the inputs file without its vector file" in text
+
+
+def test_the_header_says_which_matches_are_inferred():
+    head = " ".join(_convert()[0].split("@prefix")[0].replace("#", " ").split())
+    assert "2 recorded matches of the fan-out case are inferred from the topics that were published" in head
+    assert "the other 1 are stated by the vectors" in head
+
+
+@pytest.mark.parametrize("doc, path", [
+    (TOPICS, ["odd"]), (TOPICS, ["registered_patterns", 0, "odd"]), (TOPICS, ["trie_cases", 0, "odd"]),
+    (TOPICS, ["pair_cases", 0, "odd"]), (TOPICS, ["invalid_patterns", 0, "odd"]), (FIREWALL, ["steps", 0, "odd"]),
+    (FIREWALL, ["steps", 0, "expected_verdict", "odd"]), (DELIVERY, ["cases", 0, "odd"]),
+    (DELIVERY, ["cases", 1, "t1_published", 0, "odd"]), (DELIVERY, ["cases", 1, "a b_published"]),
+])
+def test_reduce_refuses_what_it_does_not_know(doc, path):
+    bad = _changed(doc, path, [] if path[-1].endswith("_published") else "KEEPME")
+    text, errors = reduce_vectors(bad)
+    assert text == "" and errors
 
 
 def test_a_suite_given_twice_and_a_bad_base_are_refused():
