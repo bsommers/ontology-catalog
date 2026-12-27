@@ -1,0 +1,7 @@
+# breaks: EstimatorIsRead
+@prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:svc a cap:Service ; cap:serviceId "svc" ; cap:offers ex:op , ex:plan .
+ex:op a cap:Capability ; cap:capabilityName "op" ; cap:qualifiedName "svc.op" ; cap:risk cap:writeRisk ; cap:supportsMode cap:fakeMode , cap:realMode ; cap:costModel cap:estimatedCost ; cap:estimatedBy ex:plan .
+ex:plan a cap:Capability ; cap:capabilityName "plan" ; cap:qualifiedName "svc.plan" ; cap:risk cap:writeRisk .

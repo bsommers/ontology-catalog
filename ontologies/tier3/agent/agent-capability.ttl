@@ -1,0 +1,632 @@
+# Tier 3: agent capability. What a service offers to a caller, what each call is declared to risk,
+# need and cost, the policy that decides which calls may be made, and the decision on one request.
+# Assessments, verdicts and criteria come from the tier 2 assessment module.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+
+<https://bsommers.github.io/ontology-catalog/tier3/agent-capability> a owl:Ontology ;
+    rdfs:label "agent capability ontology"@en ;
+    skos:definition "Services and the capabilities they offer, with the risk, approval and cost each capability declares, the call policies and approval grants that limit calls, and the decisions on call requests."@en ;
+    owl:imports <https://bsommers.github.io/ontology-catalog/tier2/software-development> ,
+        <https://bsommers.github.io/ontology-catalog/tier2/assessment> ;
+    ocat:tier "3" ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
+    owl:versionInfo "0.1.0" .
+### Services and capabilities
+
+cap:Service a owl:Class ;
+    rdfs:subClassOf sd:Software ;
+    rdfs:label "service"@en ;
+    skos:definition "Software registered under one identifier that offers capabilities to callers."@en .
+
+cap:Capability a owl:Class ;
+    rdfs:subClassOf sd:InterfaceSpecification ;
+    rdfs:label "capability"@en ;
+    skos:definition "An Interface Specification of one operation a service offers: its name and what calling it is declared to risk, need and cost."@en ;
+    skos:scopeNote "What is declared, which may be wrong about what the software does: a call that spends money may declare no cost. A gateway obeys these values, so they are configuration and not observations. A capability that is only proposed describes software that does not exist yet. Not the CCO Agent Capability, which an agent bears."@en .
+
+### Values
+
+cap:RiskClass a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( cap:readRisk cap:writeRisk cap:execRisk cap:netRisk ) ] ;
+    rdfs:label "risk class"@en ;
+    skos:definition "A Descriptive Information Content Entity that names the kind of effect a call may have."@en ;
+    skos:scopeNote "Not a scale: no risk class is above another, and a surface lists the set it may call."@en .
+
+cap:readRisk a owl:NamedIndividual , cap:RiskClass ;
+    rdfs:label "read"@en ;
+    skos:definition "The call only reads."@en .
+
+cap:writeRisk a owl:NamedIndividual , cap:RiskClass ;
+    rdfs:label "write"@en ;
+    skos:definition "The call changes stored data."@en .
+
+cap:execRisk a owl:NamedIndividual , cap:RiskClass ;
+    rdfs:label "exec"@en ;
+    skos:definition "The call runs other programs."@en .
+
+cap:netRisk a owl:NamedIndividual , cap:RiskClass ;
+    rdfs:label "net"@en ;
+    skos:definition "The call reaches another computer over a network."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( cap:readRisk cap:writeRisk cap:execRisk cap:netRisk ) .
+
+cap:Mode a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( cap:fakeMode cap:offlineMode cap:realMode ) ] ;
+    rdfs:label "operation mode"@en ;
+    skos:definition "A Descriptive Information Content Entity that names how real the effects of a call are."@en .
+
+cap:fakeMode a owl:NamedIndividual , cap:Mode ;
+    rdfs:label "fake"@en ;
+    skos:definition "The call stands in for the real effects with made-up ones."@en .
+
+cap:offlineMode a owl:NamedIndividual , cap:Mode ;
+    rdfs:label "offline"@en ;
+    skos:definition "The call does its work without reaching another computer."@en .
+
+cap:realMode a owl:NamedIndividual , cap:Mode ;
+    rdfs:label "real"@en ;
+    skos:definition "The call has its full effects."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( cap:fakeMode cap:offlineMode cap:realMode ) .
+
+cap:ApprovalNeed a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( cap:approvalNever cap:approvalReal cap:approvalAlways ) ] ;
+    rdfs:label "approval need"@en ;
+    skos:definition "A Descriptive Information Content Entity that names when a capability says a call needs approval."@en .
+
+cap:approvalNever a owl:NamedIndividual , cap:ApprovalNeed ;
+    rdfs:label "never"@en ;
+    skos:definition "The capability says no call of it needs approval."@en .
+
+cap:approvalReal a owl:NamedIndividual , cap:ApprovalNeed ;
+    rdfs:label "in real mode"@en ;
+    skos:definition "The capability says a call in real mode needs approval."@en .
+
+cap:approvalAlways a owl:NamedIndividual , cap:ApprovalNeed ;
+    rdfs:label "always"@en ;
+    skos:definition "The capability says every call of it needs approval."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( cap:approvalNever cap:approvalReal cap:approvalAlways ) .
+
+cap:CostModel a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( cap:noCost cap:fixedCost cap:estimatedCost cap:unknownCost ) ] ;
+    rdfs:label "cost model"@en ;
+    skos:definition "A Descriptive Information Content Entity that names how the cost of a call is known."@en .
+
+cap:noCost a owl:NamedIndividual , cap:CostModel ;
+    rdfs:label "no cost"@en ;
+    skos:definition "A call is declared to cost nothing."@en .
+
+cap:fixedCost a owl:NamedIndividual , cap:CostModel ;
+    rdfs:label "fixed cost"@en ;
+    skos:definition "A call costs one stated amount."@en .
+
+cap:estimatedCost a owl:NamedIndividual , cap:CostModel ;
+    rdfs:label "estimated cost"@en ;
+    skos:definition "Another capability estimates the cost of a call before it runs."@en .
+
+cap:unknownCost a owl:NamedIndividual , cap:CostModel ;
+    rdfs:label "unknown cost"@en ;
+    skos:definition "A call costs money and no amount can be told before it runs."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( cap:noCost cap:fixedCost cap:estimatedCost cap:unknownCost ) .
+
+cap:Surface a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "surface"@en ;
+    skos:definition "A Descriptive Information Content Entity that names one way in through which a capability is called."@en ;
+    skos:scopeNote "Not closed: another gateway may have another way in."@en .
+
+cap:cliSurface a owl:NamedIndividual , cap:Surface ;
+    rdfs:label "command line"@en ;
+    skos:definition "A capability is called from a command line."@en .
+
+cap:httpSurface a owl:NamedIndividual , cap:Surface ;
+    rdfs:label "HTTP"@en ;
+    skos:definition "A capability is called through an HTTP server."@en .
+
+cap:mcpSurface a owl:NamedIndividual , cap:Surface ;
+    rdfs:label "MCP"@en ;
+    skos:definition "A capability is called through a Model Context Protocol server."@en .
+
+cap:wsSurface a owl:NamedIndividual , cap:Surface ;
+    rdfs:label "WebSocket"@en ;
+    skos:definition "A capability is called over a WebSocket."@en .
+
+cap:paletteSurface a owl:NamedIndividual , cap:Surface ;
+    rdfs:label "command palette"@en ;
+    skos:definition "A capability is called from a command palette of a user interface."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( cap:cliSurface cap:httpSurface cap:mcpSurface cap:wsSurface cap:paletteSurface ) .
+
+### Policies and grants
+
+cap:Policy a owl:Class ;
+    rdfs:subClassOf cco:ont00001324 ;
+    rdfs:label "call policy"@en ;
+    skos:definition "A Process Regulation that states which calls a gateway may make, with what approval and within what budget."@en .
+
+cap:ProjectPolicy a owl:Class ;
+    rdfs:subClassOf cap:Policy ;
+    rdfs:label "project policy"@en ;
+    skos:definition "A Call Policy found inside the project it applies to, which may only make another policy stricter."@en .
+
+cap:SurfaceLimit a owl:Class ;
+    rdfs:subClassOf cco:ont00001324 ;
+    rdfs:label "surface limit"@en ;
+    skos:definition "A Process Regulation that permits one surface to call only capabilities of stated risk classes."@en .
+
+cap:ApprovalGrant a owl:Class ;
+    rdfs:subClassOf cco:ont00000751 ;
+    rdfs:label "approval grant"@en ;
+    skos:definition "An Action Permission, given to a gateway as configuration, that lets requests whose capability name matches its pattern pass the approval check, and that names no person."@en ;
+    skos:scopeNote "Not the permission a person gives for one job: it is a pattern from a command line or an environment variable, and no name is recorded with it."@en .
+
+### Requests and decisions
+
+cap:CallRequest a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "call request"@en ;
+    skos:definition "A Prescriptive Information Content Entity that asks for one capability to be run, with a mode, a surface and a cost cap."@en ;
+    skos:scopeNote "Not an execution: a refused request never runs."@en .
+
+cap:PolicyDecision a owl:Class ;
+    rdfs:subClassOf assess:Assessment ;
+    rdfs:label "policy decision"@en ;
+    skos:definition "An Assessment in which one call request is examined against the checks of a policy before anything runs."@en ;
+    skos:scopeNote "It outputs one verdict for each check. The check that failed is the criterion of a not met verdict."@en .
+
+cap:Check a owl:Class ;
+    rdfs:subClassOf assess:Criterion ;
+    rdfs:label "policy check"@en ;
+    skos:definition "A Criterion that states one condition a call request must meet to be allowed."@en .
+
+cap:serviceCheck a owl:NamedIndividual , cap:Check ;
+    rdfs:label "service check"@en ;
+    skos:definition "The policy denies neither the service nor the capability, and lists the service when it lists the services it allows."@en ;
+    cap:checkRank 1 .
+
+cap:depthCheck a owl:NamedIndividual , cap:Check ;
+    rdfs:label "depth check"@en ;
+    skos:definition "The request has not passed through too many gateways."@en ;
+    cap:checkRank 2 .
+
+cap:modeCheck a owl:NamedIndividual , cap:Check ;
+    rdfs:label "mode check"@en ;
+    skos:definition "The capability supports the mode asked for."@en ;
+    cap:checkRank 3 .
+
+cap:modeAllowedCheck a owl:NamedIndividual , cap:Check ;
+    rdfs:label "allowed mode check"@en ;
+    skos:definition "The policy allows the mode."@en ;
+    cap:checkRank 4 .
+
+cap:riskCheck a owl:NamedIndividual , cap:Check ;
+    rdfs:label "risk check"@en ;
+    skos:definition "The policy allows the risk the call has in its mode."@en ;
+    cap:checkRank 5 .
+
+cap:surfaceCheck a owl:NamedIndividual , cap:Check ;
+    rdfs:label "surface check"@en ;
+    skos:definition "The surface the request came through may call capabilities of that risk."@en ;
+    cap:checkRank 6 .
+
+cap:pathCheck a owl:NamedIndividual , cap:Check ;
+    rdfs:label "path check"@en ;
+    skos:definition "Every file path in the input is inside an allowed directory."@en ;
+    cap:checkRank 7 .
+
+cap:approvalCheck a owl:NamedIndividual , cap:Check ;
+    rdfs:label "approval check"@en ;
+    skos:definition "A call that needs approval has a grant that covers it."@en ;
+    cap:checkRank 8 .
+
+cap:costCheck a owl:NamedIndividual , cap:Check ;
+    rdfs:label "cost check"@en ;
+    skos:definition "The cost rules apply to the request, which they do only when the call is billable."@en ;
+    cap:checkRank 9 .
+
+cap:costCapCheck a owl:NamedIndividual , cap:Check ;
+    rdfs:label "cost cap check"@en ;
+    skos:definition "A billable request has a cost cap for the call."@en ;
+    cap:checkRank 10 .
+
+cap:costKnownCheck a owl:NamedIndividual , cap:Check ;
+    rdfs:label "known cost check"@en ;
+    skos:definition "A billable request of unknown cost is one the policy lets through."@en ;
+    cap:checkRank 11 .
+
+cap:callBudgetCheck a owl:NamedIndividual , cap:Check ;
+    rdfs:label "call budget check"@en ;
+    skos:definition "The estimated cost is within the cap for the call."@en ;
+    cap:checkRank 12 .
+
+cap:runBudgetCheck a owl:NamedIndividual , cap:Check ;
+    rdfs:label "run budget check"@en ;
+    skos:definition "The estimated cost is within what is left of the budget of the run."@en ;
+    cap:checkRank 13 .
+
+cap:factoryBudgetCheck a owl:NamedIndividual , cap:Check ;
+    rdfs:label "factory budget check"@en ;
+    skos:definition "The estimated cost is within what is left of the budget of the factory."@en ;
+    cap:checkRank 14 .
+
+cap:dayBudgetCheck a owl:NamedIndividual , cap:Check ;
+    rdfs:label "day budget check"@en ;
+    skos:definition "The estimated cost is within what is left of the budget of the day."@en ;
+    cap:checkRank 15 .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( cap:serviceCheck cap:depthCheck cap:modeCheck cap:modeAllowedCheck cap:riskCheck cap:surfaceCheck cap:pathCheck cap:approvalCheck cap:costCheck cap:costCapCheck cap:costKnownCheck cap:callBudgetCheck cap:runBudgetCheck cap:factoryBudgetCheck cap:dayBudgetCheck ) .
+
+### Object properties
+
+cap:offers a owl:ObjectProperty ;
+    rdfs:label "offers"@en ;
+    skos:definition "x offers y iff the service x makes the capability y available to callers."@en ;
+    rdfs:domain cap:Service ;
+    rdfs:range cap:Capability .
+
+cap:risk a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "declared risk"@en ;
+    skos:definition "x declared risk y iff the capability x declares that a call of it has the kind of effect y, in any mode that has no risk of its own."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range cap:RiskClass .
+
+cap:riskWhenFake a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "risk when fake"@en ;
+    skos:definition "x risk when fake y iff the capability x declares that a call of it in fake mode has the kind of effect y."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range cap:RiskClass .
+
+cap:riskWhenOffline a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "risk when offline"@en ;
+    skos:definition "x risk when offline y iff the capability x declares that a call of it in offline mode has the kind of effect y."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range cap:RiskClass .
+
+cap:riskWhenReal a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "risk when real"@en ;
+    skos:definition "x risk when real y iff the capability x declares that a call of it in real mode has the kind of effect y."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range cap:RiskClass .
+
+cap:supportsMode a owl:ObjectProperty ;
+    rdfs:label "supports mode"@en ;
+    skos:definition "x supports mode y iff the capability x can be called in the mode y."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range cap:Mode .
+
+cap:billableIn a owl:ObjectProperty ;
+    rdfs:label "billable in"@en ;
+    skos:definition "x billable in y iff a call of the capability x in the mode y costs money under its cost model."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range cap:Mode .
+
+cap:approvalNeed a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "approval need"@en ;
+    skos:definition "x approval need y iff the capability x declares that calls of it need approval as y says."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range cap:ApprovalNeed .
+
+cap:costModel a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "cost model"@en ;
+    skos:definition "x cost model y iff the capability x declares that the cost of a call is known as y says."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range cap:CostModel .
+
+cap:estimatedBy a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "estimated by"@en ;
+    skos:definition "x estimated by y iff calling the capability y tells what a call of the capability x will cost."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range cap:Capability .
+
+cap:offeredOn a owl:ObjectProperty ;
+    rdfs:label "offered on"@en ;
+    skos:definition "x offered on y iff the capability x can be called through the surface y."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range cap:Surface .
+
+cap:defaultMode a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "default mode"@en ;
+    skos:definition "x default mode y iff under the policy x a request that names no mode is made in the mode y."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range cap:Mode .
+
+cap:allowsMode a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "allows mode"@en ;
+    skos:definition "x allows mode y iff the policy x permits calls in the mode y."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range cap:Mode .
+
+cap:allowsRisk a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "allows risk"@en ;
+    skos:definition "x allows risk y iff the policy x permits calls whose risk is y."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range cap:RiskClass .
+
+cap:allowsOnlyService a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "allows only service"@en ;
+    skos:definition "x allows only service y iff the policy x restricts calls to the services it names, and y is one of them."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range cap:Service .
+
+cap:deniesService a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "denies service"@en ;
+    skos:definition "x denies service y iff the policy x forbids every call to the service y."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range cap:Service .
+
+cap:deniesCapability a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "denies capability"@en ;
+    skos:definition "x denies capability y iff the policy x forbids every call of the capability y."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range cap:Capability .
+
+cap:approvalForMode a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "approval for mode"@en ;
+    skos:definition "x approval for mode y iff under the policy x a call in the mode y needs approval when its capability declares no approval need."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range cap:Mode .
+
+cap:approvalForRisk a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "approval for risk"@en ;
+    skos:definition "x approval for risk y iff under the policy x a call whose risk is y needs approval when its capability declares no approval need."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range cap:RiskClass .
+
+cap:hasSurfaceLimit a owl:ObjectProperty ;
+    rdfs:subPropertyOf ia:hasPart ;
+    rdfs:label "has surface limit"@en ;
+    skos:definition "x has surface limit y iff the surface limit y is one of the rules of the policy x."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range cap:SurfaceLimit .
+
+cap:limitsSurface a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "limits surface"@en ;
+    skos:definition "x limits surface y iff the surface limit x restricts what may be called through the surface y."@en ;
+    rdfs:domain cap:SurfaceLimit ;
+    rdfs:range cap:Surface .
+
+cap:surfaceAllowsRisk a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "surface allows risk"@en ;
+    skos:definition "x surface allows risk y iff the surface limit x permits its surface to call capabilities whose risk is y."@en ;
+    rdfs:domain cap:SurfaceLimit ;
+    rdfs:range cap:RiskClass .
+
+cap:narrows a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "narrows"@en ;
+    skos:definition "x narrows y iff the project policy x may only make the policy y stricter."@en ;
+    rdfs:domain cap:ProjectPolicy ;
+    rdfs:range cap:Policy .
+
+cap:requests a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001942 ;
+    rdfs:label "requests"@en ;
+    skos:definition "x requests y iff the call request x asks for the capability y to be run."@en ;
+    rdfs:domain cap:CallRequest ;
+    rdfs:range cap:Capability .
+
+cap:inMode a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "in mode"@en ;
+    skos:definition "x in mode y iff the call request x asks for the call to be made in the mode y."@en ;
+    rdfs:domain cap:CallRequest ;
+    rdfs:range cap:Mode .
+
+cap:onSurface a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "on surface"@en ;
+    skos:definition "x on surface y iff the call request x came through the surface y."@en ;
+    rdfs:domain cap:CallRequest ;
+    rdfs:range cap:Surface .
+
+cap:decidesRequest a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "decides request"@en ;
+    skos:definition "x decides request y iff the policy decision x examines the call request y."@en ;
+    rdfs:domain cap:PolicyDecision ;
+    rdfs:range cap:CallRequest .
+
+cap:underPolicy a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "under policy"@en ;
+    skos:definition "x under policy y iff the policy decision x examines its request against the policy y."@en ;
+    rdfs:domain cap:PolicyDecision ;
+    rdfs:range cap:Policy .
+
+cap:presentsGrant a owl:ObjectProperty ;
+    rdfs:label "presents grant"@en ;
+    skos:definition "x presents grant y iff the approval grant y was in force for the policy decision x."@en ;
+    rdfs:domain cap:PolicyDecision ;
+    rdfs:range cap:ApprovalGrant .
+
+cap:refusedBy a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001986 ;
+    rdfs:label "refused by"@en ;
+    skos:definition "x refused by y iff y is the verdict, of the first check in rank order that was not met, by which the policy decision x refused its request."@en ;
+    rdfs:domain cap:PolicyDecision ;
+    rdfs:range assess:Verdict .
+
+### Datatype properties
+
+cap:serviceId a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "service identifier"@en ;
+    skos:definition "x service identifier y iff the service x is registered under the text y."@en ;
+    rdfs:domain cap:Service ;
+    rdfs:range xsd:string .
+
+cap:serviceKind a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "service kind"@en ;
+    skos:definition "x service kind y iff the text y names how the service x is reached: cli, http, mcp or inproc."@en ;
+    rdfs:domain cap:Service ;
+    rdfs:range xsd:string .
+
+cap:capabilityName a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "capability name"@en ;
+    skos:definition "x capability name y iff the capability x is named y within its service."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range xsd:string .
+
+cap:qualifiedName a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "qualified name"@en ;
+    skos:definition "x qualified name y iff y is the service identifier, a dot and the name of the capability x."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range xsd:string .
+
+cap:logicalName a owl:DatatypeProperty ;
+    rdfs:label "logical name"@en ;
+    skos:definition "x logical name y iff callers may ask for the capability x by the service-free name y."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range xsd:string .
+
+cap:conceptTag a owl:DatatypeProperty ;
+    rdfs:label "concept tag"@en ;
+    skos:definition "x concept tag y iff the capability x declares that it provides what the term written y names."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range xsd:string .
+
+cap:proposed a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "proposed"@en ;
+    skos:definition "x proposed y iff y states whether the capability x is only proposed and cannot be called yet."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range xsd:boolean .
+
+cap:readOnlyHint a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "read-only hint"@en ;
+    skos:definition "x read-only hint y iff y states whether the capability x says that it changes nothing."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range xsd:boolean .
+
+cap:destructiveHint a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "destructive hint"@en ;
+    skos:definition "x destructive hint y iff y states whether the capability x says that it can destroy data."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range xsd:boolean .
+
+cap:requiresConfirmation a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "requires confirmation"@en ;
+    skos:definition "x requires confirmation y iff y states whether a caller of the capability x must confirm before the call runs."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range xsd:boolean .
+
+cap:fixedUsd a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "fixed cost in US dollars"@en ;
+    skos:definition "x fixed cost in US dollars y iff a billable call of the capability x costs y US dollars."@en ;
+    rdfs:domain cap:Capability ;
+    rdfs:range xsd:decimal .
+
+cap:restrictsServices a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "restricts services"@en ;
+    skos:definition "x restricts services y iff y states whether the policy x allows only the services it lists, which may be none."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range xsd:boolean .
+
+cap:approvalPattern a owl:DatatypeProperty ;
+    rdfs:label "approval pattern"@en ;
+    skos:definition "x approval pattern y iff under the policy x a call needs approval when its capability name matches y: every name, every capability of one service, or one capability."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range xsd:string .
+
+cap:grantPattern a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "grant pattern"@en ;
+    skos:definition "x grant pattern y iff the approval grant x covers the capability names that match y: every name, every capability of one service, or one capability."@en ;
+    rdfs:domain cap:ApprovalGrant ;
+    rdfs:range xsd:string .
+
+cap:perCallUsd a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "budget per call in US dollars"@en ;
+    skos:definition "x budget per call in US dollars y iff the policy x lets the billable calls of one call cost at most y US dollars."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range xsd:decimal .
+
+cap:perRunUsd a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "budget per run in US dollars"@en ;
+    skos:definition "x budget per run in US dollars y iff the policy x lets the billable calls of one run cost at most y US dollars."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range xsd:decimal .
+
+cap:perFactoryUsd a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "budget per factory in US dollars"@en ;
+    skos:definition "x budget per factory in US dollars y iff the policy x lets the billable calls of one factory cost at most y US dollars."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range xsd:decimal .
+
+cap:perDayUsd a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "budget per day in US dollars"@en ;
+    skos:definition "x budget per day in US dollars y iff the policy x lets the billable calls of one day cost at most y US dollars."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range xsd:decimal .
+
+cap:unknownCostRule a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "unknown cost rule"@en ;
+    skos:definition "x unknown cost rule y iff under the policy x a billable call of unknown cost is handled as y says: reserve its cap, or deny it."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range xsd:string .
+
+cap:maxDepth a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "maximum depth"@en ;
+    skos:definition "x maximum depth y iff under the policy x a request that has passed through y gateways is refused."@en ;
+    rdfs:domain cap:Policy ;
+    rdfs:range xsd:positiveInteger .
+
+cap:costCapUsd a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "cost cap in US dollars"@en ;
+    skos:definition "x cost cap in US dollars y iff the caller of the call request x accepts a cost of at most y US dollars."@en ;
+    rdfs:domain cap:CallRequest ;
+    rdfs:range xsd:decimal .
+
+cap:estimatedUsd a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "estimate in US dollars"@en ;
+    skos:definition "x estimate in US dollars y iff the call of the request x was estimated, before it ran, to cost y US dollars."@en ;
+    rdfs:domain cap:CallRequest ;
+    rdfs:range xsd:decimal .
+
+cap:allowed a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "allowed"@en ;
+    skos:definition "x allowed y iff y states whether the policy decision x lets its request run."@en ;
+    rdfs:domain cap:PolicyDecision ;
+    rdfs:range xsd:boolean .
+
+cap:refusalCode a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "refusal code"@en ;
+    skos:definition "x refusal code y iff the not met verdict x gives the short code y to the caller."@en ;
+    rdfs:domain assess:Verdict ;
+    rdfs:range xsd:string .
+
+cap:checkRank a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "check rank"@en ;
+    skos:definition "x check rank y iff the check x is made in place y in the order of checks, counted from 1."@en ;
+    rdfs:domain cap:Check ;
+    rdfs:range xsd:nonNegativeInteger .

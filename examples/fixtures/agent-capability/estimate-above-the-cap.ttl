@@ -1,0 +1,15 @@
+# breaks: EstimateWithinCap
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:svc a cap:Service ; cap:serviceId "svc" ; cap:offers ex:op .
+ex:op a cap:Capability ; cap:capabilityName "op" ; cap:qualifiedName "svc.op" ; cap:risk cap:writeRisk ; cap:supportsMode cap:fakeMode , cap:realMode ; cap:costModel cap:unknownCost ; cap:billableIn cap:realMode .
+ex:policy a cap:Policy ; cap:defaultMode cap:fakeMode ; cap:restrictsServices false ;
+    cap:allowsMode cap:fakeMode , cap:realMode ; cap:allowsRisk cap:writeRisk , cap:netRisk .
+ex:request a cap:CallRequest ; cap:requests ex:op ; cap:inMode cap:realMode ; cap:costCapUsd 1.0 ; cap:estimatedUsd 3.0 .
+ex:decision a cap:PolicyDecision ; cap:decidesRequest ex:request ; cap:underPolicy ex:policy ;
+    cap:allowed true ; cco:ont00001986 ex:v .
+ex:v a assess:Verdict ; assess:hasSubject ex:request ; assess:againstCriterion cap:riskCheck ;
+    assess:hasValue assess:met ; assess:hasEvidence ex:policy .

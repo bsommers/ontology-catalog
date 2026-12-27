@@ -1,0 +1,6 @@
+# breaks: BillableDeclaresModes
+@prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:svc a cap:Service ; cap:serviceId "svc" ; cap:offers ex:op .
+ex:op a cap:Capability ; cap:capabilityName "op" ; cap:qualifiedName "svc.op" ; cap:risk cap:writeRisk ; cap:costModel cap:unknownCost .

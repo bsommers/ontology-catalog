@@ -1,0 +1,550 @@
+# Rules for agent capability data. Each rule is a named shape, so a result says which rule was broken.
+# The rules on a decision repeat the checks of the gateway the module was modelled on, for data that
+# claims a request was allowed. pyshacl takes a name ending in "Service" before a space for a SPARQL
+# SERVICE clause, so those terms are written as full IRIs inside the queries.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+@prefix caps: <https://bsommers.github.io/ontology-catalog/shapes/agent-capability#> .
+
+### Services and capabilities
+
+caps:ServiceShape a sh:NodeShape ;
+    sh:targetClass cap:Service ;
+    sh:sparql [
+        sh:message "A service has exactly one identifier (cap:serviceId): a small letter, then small letters, digits and hyphens, 64 characters at most." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                { FILTER NOT EXISTS { $this cap:serviceId ?id } }
+                UNION { $this cap:serviceId ?one , ?other . FILTER (?one != ?other) }
+                UNION { $this cap:serviceId ?id . FILTER (!REGEX(STR(?id), "^[a-z][a-z0-9-]{0,63}$")) }
+            }
+        """ ] .
+
+caps:ServiceIdUnique a sh:NodeShape ;
+    sh:targetClass cap:Service ;
+    sh:sparql [
+        sh:message "No two services share an identifier." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:serviceId ?id .
+                ?other a <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#Service> ; cap:serviceId ?id .
+                FILTER (?other != $this)
+            }
+        """ ] .
+
+caps:CapabilityShape a sh:NodeShape ;
+    sh:targetClass cap:Capability ;
+    sh:sparql [
+        sh:message "A capability has one name, one qualified name and one declared risk, is offered by one service, and its qualified name is the service identifier, a dot and its name." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                { FILTER NOT EXISTS { $this cap:capabilityName ?n } }
+                UNION { $this cap:capabilityName ?n1 , ?n2 . FILTER (?n1 != ?n2) }
+                UNION { FILTER NOT EXISTS { $this cap:qualifiedName ?q } }
+                UNION { $this cap:qualifiedName ?q1 , ?q2 . FILTER (?q1 != ?q2) }
+                UNION { FILTER NOT EXISTS { $this cap:risk ?r } }
+                UNION { $this cap:risk ?r1 , ?r2 . FILTER (?r1 != ?r2) }
+                UNION { FILTER NOT EXISTS { ?s cap:offers $this } }
+                UNION { ?s1 cap:offers $this . ?s2 cap:offers $this . FILTER (?s1 != ?s2) }
+                UNION { ?s cap:offers $this ; cap:serviceId ?id .
+                        $this cap:capabilityName ?name ; cap:qualifiedName ?qualified .
+                        FILTER (STR(?qualified) != CONCAT(STR(?id), ".", STR(?name))) }
+            }
+        """ ] .
+
+caps:CapabilityNameUnique a sh:NodeShape ;
+    sh:targetClass cap:Capability ;
+    sh:sparql [
+        sh:message "The capabilities of one service have different names." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                ?s cap:offers $this , ?other .
+                FILTER (?other != $this)
+                $this cap:capabilityName ?name .
+                ?other cap:capabilityName ?name .
+            }
+        """ ] .
+
+caps:BillableDeclaresModes a sh:NodeShape ;
+    sh:targetClass cap:Capability ;
+    sh:sparql [
+        sh:message "A capability with a cost model other than no cost declares its modes." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:costModel ?model .
+                FILTER (?model != cap:noCost)
+                FILTER NOT EXISTS { $this cap:supportsMode ?mode }
+            }
+        """ ] .
+
+caps:FixedCostHasAmount a sh:NodeShape ;
+    sh:targetClass cap:Capability ;
+    sh:sparql [
+        sh:message "A capability of fixed cost states the amount (cap:fixedUsd), 0 or more." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:costModel cap:fixedCost .
+                { FILTER NOT EXISTS { $this cap:fixedUsd ?amount } }
+                UNION { $this cap:fixedUsd ?amount . FILTER (?amount < 0) }
+            }
+        """ ] .
+
+caps:EstimatedCostHasEstimator a sh:NodeShape ;
+    sh:targetClass cap:Capability ;
+    sh:sparql [
+        sh:message "A capability of estimated cost names the capability that estimates it (cap:estimatedBy)." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:costModel cap:estimatedCost .
+                FILTER NOT EXISTS { $this cap:estimatedBy ?estimator }
+            }
+        """ ] .
+
+caps:EstimatorIsRead a sh:NodeShape ;
+    sh:targetClass cap:Capability ;
+    sh:sparql [
+        sh:message "An estimator is a read capability of the same service." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:estimatedBy ?estimator .
+                { FILTER NOT EXISTS { ?estimator cap:risk cap:readRisk } }
+                UNION { FILTER NOT EXISTS { ?s cap:offers $this , ?estimator } }
+            }
+        """ ] .
+
+### Policies
+
+caps:PolicyStatesItsLists a sh:NodeShape ;
+    sh:targetClass cap:Policy ;
+    sh:sparql [
+        sh:message "A policy states one default mode and whether it restricts services (cap:restrictsServices). It lists allowed services only when it does." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                { FILTER NOT EXISTS { $this cap:defaultMode ?mode } }
+                UNION { $this cap:defaultMode ?m1 , ?m2 . FILTER (?m1 != ?m2) }
+                UNION { FILTER NOT EXISTS { $this cap:restrictsServices ?flag } }
+                UNION { $this <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#allowsOnlyService> ?svc . FILTER NOT EXISTS { $this cap:restrictsServices true } }
+            }
+        """ ] .
+
+caps:ProjectPolicyNarrowsOnly a sh:NodeShape ;
+    sh:targetClass cap:ProjectPolicy ;
+    sh:sparql [
+        sh:message "A project policy names the policy it narrows and allows no more than it: no further mode, risk or surface risk, no other default mode and no higher depth." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                { FILTER NOT EXISTS { $this cap:narrows ?base } }
+                UNION { $this cap:narrows ?base ; cap:allowsMode ?mode . FILTER NOT EXISTS { ?base cap:allowsMode ?mode } }
+                UNION { $this cap:narrows ?base ; cap:allowsRisk ?risk . FILTER NOT EXISTS { ?base cap:allowsRisk ?risk } }
+                UNION { $this cap:narrows ?base . ?base cap:hasSurfaceLimit/cap:limitsSurface ?surface .
+                        FILTER NOT EXISTS { $this cap:hasSurfaceLimit/cap:limitsSurface ?surface } }
+                UNION { $this cap:narrows ?base ; cap:hasSurfaceLimit ?own .
+                        ?own cap:limitsSurface ?surface ; cap:surfaceAllowsRisk ?risk .
+                        ?base cap:hasSurfaceLimit ?theirs .
+                        ?theirs cap:limitsSurface ?surface .
+                        FILTER NOT EXISTS { ?base cap:hasSurfaceLimit ?limit . ?limit cap:limitsSurface ?surface ; cap:surfaceAllowsRisk ?risk } }
+                UNION { $this cap:narrows ?base ; cap:defaultMode ?mine . ?base cap:defaultMode ?its . FILTER (?mine != ?its) }
+                UNION { $this cap:narrows ?base ; cap:maxDepth ?mine . ?base cap:maxDepth ?its . FILTER (?mine > ?its) }
+            }
+        """ ] .
+
+caps:ProjectPolicyKeepsApproval a sh:NodeShape ;
+    sh:targetClass cap:ProjectPolicy ;
+    sh:sparql [
+        sh:message "A project policy holds for approval every mode, risk and name pattern that the policy it narrows holds." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:narrows ?base .
+                { ?base cap:approvalForMode ?mode . FILTER NOT EXISTS { $this cap:approvalForMode ?mode } }
+                UNION { ?base cap:approvalForRisk ?risk . FILTER NOT EXISTS { $this cap:approvalForRisk ?risk } }
+                UNION { ?base cap:approvalPattern ?pattern . FILTER NOT EXISTS { $this cap:approvalPattern ?pattern } }
+            }
+        """ ] .
+
+caps:ProjectPolicyNoPerCallBudget a sh:NodeShape ;
+    sh:targetClass cap:ProjectPolicy ;
+    sh:sparql [
+        sh:message "A project policy sets no budget per call, which would waive the cost cap a caller must give." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:perCallUsd ?amount .
+            }
+        """ ] .
+
+### Decisions
+
+caps:DecisionShape a sh:NodeShape ;
+    sh:targetClass cap:PolicyDecision ;
+    sh:sparql [
+        sh:message "A policy decision examines one call request that asks for one capability, under one policy, says once whether it is allowed, and outputs at least one verdict." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                { FILTER NOT EXISTS { $this cap:decidesRequest ?r } }
+                UNION { $this cap:decidesRequest ?r1 , ?r2 . FILTER (?r1 != ?r2) }
+                UNION { $this cap:decidesRequest ?r . FILTER NOT EXISTS { ?r cap:requests ?c } }
+                UNION { $this cap:decidesRequest ?r . ?r cap:requests ?c1 , ?c2 . FILTER (?c1 != ?c2) }
+                UNION { FILTER NOT EXISTS { $this cap:underPolicy ?p } }
+                UNION { $this cap:underPolicy ?p1 , ?p2 . FILTER (?p1 != ?p2) }
+                UNION { FILTER NOT EXISTS { $this cap:allowed ?a } }
+                UNION { $this cap:allowed ?a1 , ?a2 . FILTER (?a1 != ?a2) }
+                UNION { FILTER NOT EXISTS { $this cco:ont00001986 ?v . ?v a assess:Verdict } }
+            }
+        """ ] .
+
+caps:AllowedHasNoFailedCheck a sh:NodeShape ;
+    sh:targetClass cap:PolicyDecision ;
+    sh:sparql [
+        sh:message "An allowed decision has no not met verdict, and a refusal has at least one." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                { $this cap:allowed true ; cco:ont00001986 ?v . ?v assess:hasValue assess:notMet }
+                UNION { $this cap:allowed false . FILTER NOT EXISTS { $this cco:ont00001986 ?v . ?v assess:hasValue assess:notMet } }
+            }
+        """ ] .
+
+caps:RefusedByFirstFailure a sh:NodeShape ;
+    sh:targetClass cap:PolicyDecision ;
+    sh:sparql [
+        sh:message "A refusal names one verdict (cap:refusedBy): its own not met verdict of the lowest check rank. An allowed decision names none." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                { $this cap:allowed true ; cap:refusedBy ?v }
+                UNION { $this cap:allowed false . FILTER NOT EXISTS { $this cap:refusedBy ?v } }
+                UNION { $this cap:refusedBy ?v1 , ?v2 . FILTER (?v1 != ?v2) }
+                UNION { $this cap:allowed false ; cap:refusedBy ?v .
+                        FILTER NOT EXISTS { $this cco:ont00001986 ?v . ?v assess:hasValue assess:notMet } }
+                UNION { $this cap:allowed false ; cap:refusedBy ?v ; cco:ont00001986 ?other .
+                        ?v assess:againstCriterion/cap:checkRank ?rank .
+                        ?other assess:hasValue assess:notMet ; assess:againstCriterion/cap:checkRank ?lower .
+                        FILTER (?lower < ?rank) }
+            }
+        """ ] .
+
+caps:AllowedModeSupported a sh:NodeShape ;
+    sh:targetClass cap:PolicyDecision ;
+    sh:sparql [
+        sh:message "An allowed request is in a mode its capability supports, and names no mode for a capability without modes." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:allowed true ; cap:decidesRequest ?request ; cap:underPolicy ?policy .
+                ?request cap:requests ?cap .
+                ?policy cap:defaultMode ?default .
+                OPTIONAL { ?request cap:inMode ?asked }
+                BIND (COALESCE(?asked, ?default) AS ?mode)
+                { ?cap cap:supportsMode ?some . FILTER NOT EXISTS { ?cap cap:supportsMode ?mode } }
+                UNION { FILTER (BOUND(?asked)) FILTER NOT EXISTS { ?cap cap:supportsMode ?some } }
+            }
+        """ ] .
+
+caps:AllowedByModeAndRisk a sh:NodeShape ;
+    sh:targetClass cap:PolicyDecision ;
+    sh:sparql [
+        sh:message "The policy of an allowed decision allows the mode of the call and the risk it has in that mode." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:allowed true ; cap:decidesRequest ?request ; cap:underPolicy ?policy .
+                ?request cap:requests ?cap .
+                ?policy cap:defaultMode ?default .
+                OPTIONAL { ?request cap:inMode ?asked }
+                BIND (COALESCE(?asked, ?default) AS ?mode)
+                BIND (EXISTS { ?cap cap:supportsMode ?any } AS ?moded)
+                ?cap cap:risk ?declared .
+                OPTIONAL { ?cap cap:riskWhenFake ?whenFake }
+                OPTIONAL { ?cap cap:riskWhenOffline ?whenOffline }
+                OPTIONAL { ?cap cap:riskWhenReal ?whenReal }
+                BIND (IF(?moded && ?mode = cap:fakeMode && BOUND(?whenFake), ?whenFake,
+                      IF(?moded && ?mode = cap:offlineMode && BOUND(?whenOffline), ?whenOffline,
+                      IF(?moded && ?mode = cap:realMode && BOUND(?whenReal), ?whenReal, ?declared))) AS ?risk)
+                FILTER ((?moded && NOT EXISTS { ?policy cap:allowsMode ?mode }) || NOT EXISTS { ?policy cap:allowsRisk ?risk })
+            }
+        """ ] .
+
+caps:AllowedOnSurface a sh:NodeShape ;
+    sh:targetClass cap:PolicyDecision ;
+    sh:sparql [
+        sh:message "An allowed call through a limited surface has a risk the limit allows." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:allowed true ; cap:decidesRequest ?request ; cap:underPolicy ?policy .
+                ?request cap:requests ?cap .
+                ?policy cap:defaultMode ?default .
+                OPTIONAL { ?request cap:inMode ?asked }
+                BIND (COALESCE(?asked, ?default) AS ?mode)
+                BIND (EXISTS { ?cap cap:supportsMode ?any } AS ?moded)
+                ?cap cap:risk ?declared .
+                OPTIONAL { ?cap cap:riskWhenFake ?whenFake }
+                OPTIONAL { ?cap cap:riskWhenOffline ?whenOffline }
+                OPTIONAL { ?cap cap:riskWhenReal ?whenReal }
+                BIND (IF(?moded && ?mode = cap:fakeMode && BOUND(?whenFake), ?whenFake,
+                      IF(?moded && ?mode = cap:offlineMode && BOUND(?whenOffline), ?whenOffline,
+                      IF(?moded && ?mode = cap:realMode && BOUND(?whenReal), ?whenReal, ?declared))) AS ?risk)
+                ?request cap:onSurface ?surface .
+                ?policy cap:hasSurfaceLimit ?limit .
+                ?limit cap:limitsSurface ?surface .
+                FILTER NOT EXISTS { ?limit cap:surfaceAllowsRisk ?risk }
+            }
+        """ ] .
+
+caps:AllowedNotDenied a sh:NodeShape ;
+    sh:targetClass cap:PolicyDecision ;
+    sh:sparql [
+        sh:message "An allowed call is of a capability and service that the policy does not deny, and of a listed service when the policy restricts services." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:allowed true ; cap:decidesRequest ?request ; cap:underPolicy ?policy .
+                ?request cap:requests ?cap .
+                { ?policy cap:deniesCapability ?cap }
+                UNION { ?policy <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#deniesService> ?svc . ?svc cap:offers ?cap }
+                UNION { ?policy cap:restrictsServices true .
+                        FILTER NOT EXISTS { ?policy <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#allowsOnlyService> ?listed . ?listed cap:offers ?cap } }
+            }
+        """ ] .
+
+caps:AllowedNotProposed a sh:NodeShape ;
+    sh:targetClass cap:PolicyDecision ;
+    sh:sparql [
+        sh:message "No call of a proposed capability is allowed." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:allowed true ; cap:decidesRequest ?request .
+                ?request cap:requests ?cap .
+                ?cap cap:proposed true .
+            }
+        """ ] .
+
+caps:ApprovalHasGrant a sh:NodeShape ;
+    sh:targetClass cap:PolicyDecision ;
+    sh:sparql [
+        sh:message "An allowed request that needs approval presents a grant whose pattern covers the capability." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:allowed true ; cap:decidesRequest ?request ; cap:underPolicy ?policy .
+                ?request cap:requests ?cap .
+                ?policy cap:defaultMode ?default .
+                OPTIONAL { ?request cap:inMode ?asked }
+                BIND (COALESCE(?asked, ?default) AS ?mode)
+                BIND (EXISTS { ?cap cap:supportsMode ?any } AS ?moded)
+                ?cap cap:risk ?declared .
+                OPTIONAL { ?cap cap:riskWhenFake ?whenFake }
+                OPTIONAL { ?cap cap:riskWhenOffline ?whenOffline }
+                OPTIONAL { ?cap cap:riskWhenReal ?whenReal }
+                BIND (IF(?moded && ?mode = cap:fakeMode && BOUND(?whenFake), ?whenFake,
+                      IF(?moded && ?mode = cap:offlineMode && BOUND(?whenOffline), ?whenOffline,
+                      IF(?moded && ?mode = cap:realMode && BOUND(?whenReal), ?whenReal, ?declared))) AS ?risk)
+                ?svc cap:offers ?cap ; cap:serviceId ?sid .
+                ?cap cap:qualifiedName ?name .
+                FILTER (EXISTS { ?cap cap:approvalNeed cap:approvalAlways }
+                  || (?moded && ?mode = cap:realMode && EXISTS { ?cap cap:approvalNeed cap:approvalReal })
+                  || (NOT EXISTS { ?cap cap:approvalNeed ?stated }
+                      && ((?moded && EXISTS { ?policy cap:approvalForMode ?mode }) || EXISTS { ?policy cap:approvalForRisk ?risk }))
+                  || EXISTS { ?policy cap:approvalPattern ?pattern .
+                               FILTER (STR(?pattern) = "*" || STR(?pattern) = CONCAT(STR(?sid), ".*") || STR(?pattern) = STR(?name)) })
+                FILTER NOT EXISTS { $this cap:presentsGrant ?grant . ?grant cap:grantPattern ?g .
+                  FILTER (STR(?g) = "*" || STR(?g) = CONCAT(STR(?sid), ".*") || STR(?g) = STR(?name)) }
+            }
+        """ ] .
+
+caps:BillableNeedsCap a sh:NodeShape ;
+    sh:targetClass cap:PolicyDecision ;
+    sh:sparql [
+        sh:message "An allowed billable request has a cost cap, its own or the policy's budget per call." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:allowed true ; cap:decidesRequest ?request ; cap:underPolicy ?policy .
+                ?request cap:requests ?cap .
+                ?policy cap:defaultMode ?default .
+                OPTIONAL { ?request cap:inMode ?asked }
+                BIND (COALESCE(?asked, ?default) AS ?mode)
+                ?cap cap:costModel ?model ; cap:billableIn ?mode .
+                FILTER (?model != cap:noCost)
+                FILTER NOT EXISTS { ?request cap:costCapUsd ?cap1 }
+                FILTER NOT EXISTS { ?policy cap:perCallUsd ?cap2 }
+            }
+        """ ] .
+
+caps:EstimateWithinCap a sh:NodeShape ;
+    sh:targetClass cap:PolicyDecision ;
+    sh:sparql [
+        sh:message "The estimate of an allowed billable request is not above its cost cap or the budget per call." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:allowed true ; cap:decidesRequest ?request ; cap:underPolicy ?policy .
+                ?request cap:requests ?cap .
+                ?policy cap:defaultMode ?default .
+                OPTIONAL { ?request cap:inMode ?asked }
+                BIND (COALESCE(?asked, ?default) AS ?mode)
+                ?cap cap:costModel ?model ; cap:billableIn ?mode .
+                FILTER (?model != cap:noCost)
+                OPTIONAL { ?cap cap:costModel cap:fixedCost ; cap:fixedUsd ?fixed }
+                OPTIONAL { ?request cap:estimatedUsd ?estimated }
+                BIND (COALESCE(?fixed, ?estimated) AS ?cost)
+                { ?request cap:costCapUsd ?limit } UNION { ?policy cap:perCallUsd ?limit }
+                FILTER (?cost > ?limit)
+            }
+        """ ] .
+
+caps:UnknownCostRefused a sh:NodeShape ;
+    sh:targetClass cap:PolicyDecision ;
+    sh:sparql [
+        sh:message "Under the rule deny, a billable request with no estimate and no fixed cost is not allowed." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:allowed true ; cap:decidesRequest ?request ; cap:underPolicy ?policy .
+                ?request cap:requests ?cap .
+                ?policy cap:defaultMode ?default .
+                OPTIONAL { ?request cap:inMode ?asked }
+                BIND (COALESCE(?asked, ?default) AS ?mode)
+                ?cap cap:costModel ?model ; cap:billableIn ?mode .
+                FILTER (?model != cap:noCost)
+                ?policy cap:unknownCostRule "deny" .
+                FILTER NOT EXISTS { ?request cap:estimatedUsd ?estimated }
+                FILTER NOT EXISTS { ?cap cap:costModel cap:fixedCost ; cap:fixedUsd ?fixed }
+            }
+        """ ] .
+
+### Hints and warnings
+
+caps:DestructiveNotReadOnly a sh:NodeShape ;
+    sh:targetClass cap:Capability ;
+    sh:sparql [
+        sh:message "A capability is not marked both read-only and destructive." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:readOnlyHint true ; cap:destructiveHint true .
+            }
+        """ ] .
+
+caps:DestructiveHasConfirmation a sh:NodeShape ;
+    sh:targetClass cap:Capability ;
+    sh:sparql [
+        sh:message "A destructive capability requires confirmation (cap:requiresConfirmation true)." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:destructiveHint true .
+                FILTER NOT EXISTS { $this cap:requiresConfirmation true }
+            }
+        """ ] .
+
+caps:NetWithoutCost a sh:NodeShape ;
+    sh:targetClass cap:Capability ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "This capability reaches the network in some mode and declares no cost model. Say whether a call costs money." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                { $this cap:risk cap:netRisk }
+                UNION { $this cap:riskWhenFake cap:netRisk }
+                UNION { $this cap:riskWhenOffline cap:netRisk }
+                UNION { $this cap:riskWhenReal cap:netRisk }
+                FILTER NOT EXISTS { $this cap:costModel ?model }
+            }
+        """ ] .
+
+caps:ZeroBudgetUnknownCost a sh:NodeShape ;
+    sh:targetClass cap:PolicyDecision ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "A call of unknown cost is allowed under a cap or budget of zero: the budget checks run only when there is an estimate." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                $this cap:allowed true ; cap:decidesRequest ?request ; cap:underPolicy ?policy .
+                ?request cap:requests ?cap .
+                ?policy cap:defaultMode ?default .
+                OPTIONAL { ?request cap:inMode ?asked }
+                BIND (COALESCE(?asked, ?default) AS ?mode)
+                ?cap cap:costModel ?model ; cap:billableIn ?mode .
+                FILTER (?model != cap:noCost)
+                FILTER NOT EXISTS { ?request cap:estimatedUsd ?estimated }
+                FILTER NOT EXISTS { ?cap cap:costModel cap:fixedCost ; cap:fixedUsd ?fixed }
+                { ?request cap:costCapUsd ?limit }
+                UNION { ?policy cap:perCallUsd ?limit }
+                UNION { ?policy cap:perRunUsd ?limit }
+                UNION { ?policy cap:perFactoryUsd ?limit }
+                UNION { ?policy cap:perDayUsd ?limit }
+                FILTER (?limit = 0)
+            }
+        """ ] .

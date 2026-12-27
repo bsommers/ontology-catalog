@@ -1,0 +1,6 @@
+# breaks: ServiceIdUnique
+@prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:one a cap:Service ; cap:serviceId "svc" .
+ex:two a cap:Service ; cap:serviceId "svc" .

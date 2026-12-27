@@ -1,0 +1,5 @@
+# breaks: PolicyStatesItsLists
+@prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:policy a cap:Policy ; cap:restrictsServices false .
