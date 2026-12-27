@@ -19,6 +19,8 @@ INPUTS: list[tuple[str, str, str]] = [
     ("game-factory", "spec/ontology/kinds.json", "action-catalog/kinds.json"),
     ("game-factory", "spec/v4/examples/ontology/knights.ontology.json",
      "action-catalog/examples/knights.ontology.json"),
+    ("game-factory", "templates/genres/isometric-builder/ontology.json",
+     "action-catalog/examples/isometric-builder.ontology.json"),
     ("game-factory-lines", "schemas/flx.context.jsonld", "lines/flx.context.jsonld"),
 ]
 VOCAB_REPO = "game-factory-lines"

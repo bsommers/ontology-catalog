@@ -32,6 +32,16 @@
       "modified": false
     },
     {
+      "repo": "game-factory",
+      "path": "templates/genres/isometric-builder/ontology.json",
+      "snapshot": "sources/game-factory/action-catalog/examples/isometric-builder.ontology.json",
+      "sha256": "86e19e9e7f9cf2921ed7ce3cc3da58cccd219d86a7aff299ade865673e99c0cf",
+      "commit": "0221e9ff75b18b6a69257192575f0c740a5e21a9",
+      "branch": "main",
+      "tracked": true,
+      "modified": false
+    },
+    {
       "repo": "game-factory-lines",
       "path": "schemas/flx.context.jsonld",
       "snapshot": "sources/game-factory/lines/flx.context.jsonld",

@@ -225,3 +225,56 @@ These pack terms are in the vocabulary module under their own IRIs. The bridge g
 | `gf:originModel` | Relates gf:GenerationOrigin, which is not modelled. |
 | `gf:producedByForge` | No game file states which forge made a part, and the catalog has no property for it. |
 | `gf:tracksStation` | The game ontology's task kind has no relation to a station. The design plan file holds that link, and it is not game ontology data. |
+
+## Source concept schemes not mapped
+
+These schemes and their concepts are in the vocabulary module under their own IRIs. No bridge says anything about them.
+
+| Scheme | Concepts | Why |
+|---|---|---|
+| `aa:StationType` | 9 | The mapping table gives its concepts no catalog class or property. |
+| `aa:TrackKind` | 3 | The mapping table gives its concepts no catalog class or property. |
+| `ab:AssetKind` | 6 | The mapping table gives its concepts no catalog class or property. |
+| `ab:StationType` | 1 | The mapping table gives its concepts no catalog class or property. |
+| `flx:ActorKind` | 5 | The mapping table gives its concepts no catalog class or property. |
+| `flx:ArtifactType` | 18 | The mapping table gives its concepts no catalog class or property. |
+| `flx:EdgeType` | 3 | The mapping table gives its concepts no catalog class or property. |
+| `flx:EventType` | 8 | The mapping table gives its concepts no catalog class or property. |
+| `flx:LineType` | 8 | The mapping table gives its concepts no catalog class or property. |
+| `flx:LinkRel` | 5 | The mapping table gives its concepts no catalog class or property. |
+| `flx:Severity` | 4 | The mapping table gives its concepts no catalog class or property. |
+| `flx:StationType` | 8 | The mapping table gives its concepts no catalog class or property. |
+| `fm:Area` | 40 | The mapping table gives its concepts no catalog class or property. |
+| `fm:MachineRole` | 10 | The mapping table gives its concepts no catalog class or property. |
+| `fm:Outcome` | 5 | The mapping table gives its concepts no catalog class or property. |
+| `fm:Persona` | 6 | The mapping table gives its concepts no catalog class or property. |
+| `fm:PitfallCategory` | 8 | The mapping table gives its concepts no catalog class or property. |
+| `fm:RootCause` | 15 | The mapping table gives its concepts no catalog class or property. |
+| `fm:Stack` | 12 | The mapping table gives its concepts no catalog class or property. |
+| `gf:EventType` | 1 | The mapping table gives its concepts no catalog class or property. |
+| `gf:StationType` | 3 | The mapping table gives its concepts no catalog class or property. |
+| `gm:BackdropLayerType` | 4 | Its concepts are depths of a backdrop layer. gm:BackdropLayer is not modelled. |
+| `gm:DamageType` | 5 | The mapping table gives its concepts no catalog class or property. |
+| `gm:DangerPhase` | 4 | Its concepts are pacing phases of a scene. gm:Scene is not modelled. |
+| `gm:HazardType` | 10 | Its concepts are kinds of danger. gm:hazardType is not modelled, so no game data the catalog converts can use them. |
+| `gm:MechanicStatus` | 6 | The mapping table gives its concepts no catalog class or property. |
+| `gm:ObjectiveKind` | 7 | The mapping table gives its concepts no catalog class or property. |
+| `gm:ResourceType` | 13 | The mapping table gives its concepts no catalog class or property. |
+| `gp:EventType` | 2 | The mapping table gives its concepts no catalog class or property. |
+| `gp:Mode` | 3 | The mapping table gives its concepts no catalog class or property. |
+| `gp:StationType` | 11 | The mapping table gives its concepts no catalog class or property. |
+| `gw:EventType` | 6 | The mapping table gives its concepts no catalog class or property. |
+| `gw:StationType` | 1 | The mapping table gives its concepts no catalog class or property. |
+
+## Source descriptions written from a template
+
+These descriptions only repeat the property's domain, label and range. They are the source's words, kept as written.
+
+| Source | Description |
+|---|---|
+| `gf:hasLaunchProfile` | gf:BuildTarget has launch profile (gf:LaunchProfile) in the project design. |
+| `gf:tracksStation` | gf:DesignTask tracks station (flx:Station) in the project design. |
+| `gm:featuresCharacter` | gm:StoryBeat features character (gm:Character) in the project design. |
+| `gm:nextBeat` | gm:StoryBeat next beat (gm:StoryBeat) in the project design. |
+| `gm:occursInLevel` | gm:StoryBeat occurs in level (gm:Level) in the project design. |
+| `gm:usesAction` | gm:GameplayLoop uses action (gm:Action) in the project design. |

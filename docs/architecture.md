@@ -14,6 +14,7 @@ flowchart LR
   ac -- ocat import-game-factory --> snap[sources/game-factory/<br/>+ sources.lock.json]
   gl -- ocat import-game-factory --> snap
   snap -- ocat generate --> gen[game-action.ttl<br/>game-factory-lines.ttl<br/>examples/tier4/*.ttl]
+  own[examples/game/<br/>invented game file] -- ocat generate --> gen
   map[mappings/game-factory-lines.json] -- ocat generate --> br[bridges/*.ttl<br/>alignment report]
   snap --> br
   hand[hand-written modules<br/>tier2, game-core, game-asset, game-production] --> br
@@ -25,10 +26,10 @@ Generation reads only the snapshot, never the live checkouts, so it is repeatabl
 input, the repository commit, branch, whether the file is tracked and whether it had local changes.
 
 The snapshot is taken from the main branches of `game-factory` and `game-factory-lines`. It holds 51
-actions, 11 entity kinds and 13 relations, and eight vocabulary packs. `gm`, `gf` and `fm` are at
+actions, 11 entity kinds and 13 relations, two game files and eight vocabulary packs. `gm`, `gf` and `fm` are at
 version 1.2.0 and the other five at 1.0.0. `ocat generate` stops if a kind or relation of
 `kinds.json` has no catalog term in `convert.py`, or if the mapping table names a term the packs lack.
-The alignment report lists every pack term that is not mapped.
+The alignment report lists every pack class, property and concept scheme that is not mapped.
 
 ## Modules (`src/ontology_catalog/`)
 
@@ -68,6 +69,10 @@ A game name that is a lowercase slug is the game's identifier. Any other name st
 identifier is the folded name, then `_`, then 8 hex digits of the SHA-256 of the name. A slug cannot
 hold `_`, so a derived identifier is never the same as a slug name. Two different names that are not
 slugs get one identifier only if both the folded text and the 8 hex digits agree.
+
+`ocat generate` converts three game files into `examples/tier4/`: the two in the snapshot (knights and
+isometric-builder) and `examples/game/lantern-ferry.ontology.json`. The last one is invented here,
+because no source file uses the kinds beat, loop or task.
 
 ## Checks
 

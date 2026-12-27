@@ -23,6 +23,10 @@ GENERATED_BY = "ocat generate"
 LICENSE = "<https://www.apache.org/licenses/LICENSE-2.0>"
 OBO = "http://purl.obolibrary.org/obo/"
 LINES_PREFIXES = ("flx", "gm", "gf", "gp", "gw", "fm", "aa", "ab")
+ACTION_SCHEME = "gm:ActionType"  # the action bridge maps its concepts
+# game files the catalog made up, kept apart from the snapshot
+INVENTED = "examples/game"
+INVENTED_NOTE = "# Invented for this catalog: no such game exists, and no one in it is a real person.\n"
 
 
 @dataclass
@@ -31,6 +35,7 @@ class Inputs:
     kinds: dict
     packs: list[dict]
     examples: dict[str, dict]
+    invented: dict[str, dict]
     mapping: dict
     shas: dict[str, str]
     context: dict[str, str] = field(default_factory=dict)
@@ -41,8 +46,8 @@ def read_inputs(cat: Catalog) -> Inputs:
     shas = {e["snapshot"]: e["sha256"] for e in lock["entries"]}
     snap = cat.root / "sources/game-factory"
     packs = [json.loads(p.read_text()) for p in sorted((snap / "lines/vocab").glob("*.vocab.json"))]
-    examples = {p.name.removesuffix(".ontology.json"): json.loads(p.read_text())
-                for p in sorted((snap / "action-catalog/examples").glob("*.ontology.json"))}
+    examples = _games(snap / "action-catalog/examples")
+    invented = _games(cat.root / INVENTED)
     ctx_path = snap / "lines/flx.context.jsonld"
     context = {}
     if ctx_path.is_file():
@@ -54,10 +59,16 @@ def read_inputs(cat: Catalog) -> Inputs:
         kinds=json.loads((snap / "action-catalog/kinds.json").read_text()),
         packs=packs,
         examples=examples,
+        invented=invented,
         mapping=json.loads((cat.root / "mappings/game-factory-lines.json").read_text()),
         shas=shas,
         context=context,
     )
+
+
+def _games(directory: Path) -> dict[str, dict]:
+    return {p.name.removesuffix(".ontology.json"): json.loads(p.read_text())
+            for p in sorted(directory.glob("*.ontology.json"))}
 
 
 def _check_pack_namespaces(cat: Catalog, packs: list[dict]) -> None:
@@ -282,6 +293,8 @@ class BridgeReport:
     properties: list[AlignmentRow] = field(default_factory=list)
     unmapped: list[str] = field(default_factory=list)
     not_modelled: list[tuple[str, str]] = field(default_factory=list)
+    schemes: list[tuple[str, int, str]] = field(default_factory=list)
+    templated: list[tuple[str, str]] = field(default_factory=list)
     kinds: list[tuple[str, str]] = field(default_factory=list)
     relations: list[tuple[str, tuple[str, ...]]] = field(default_factory=list)
     cco_mappings: list[tuple[str, str, str, str]] = field(default_factory=list)
@@ -343,6 +356,24 @@ def _label_index(g: Graph) -> dict[str, URIRef]:
     return idx
 
 
+def _unmapped_schemes(inp: Inputs, src: str) -> list[tuple[str, int, str]]:
+    """(scheme, number of concepts, reason) for each pack scheme that no bridge says anything about."""
+    sizes = {f"{p['prefix']}:{s['id']}": len(s.get("concepts", [])) for p in inp.packs for s in p.get("schemes", [])}
+    mapped = {r["scheme"] for key in ("schemeMembersTyped", "schemeUsage") for r in inp.mapping.get(key, [])}
+    mapped.add(ACTION_SCHEME)
+    reasons: dict[str, str] = {}
+    for m in inp.mapping.get("schemesNotModelled", []):
+        if m["scheme"] not in sizes:
+            raise ValueError(f"{src}: {m['scheme']} is not a scheme of the vocabulary packs")
+        if m["scheme"] in mapped:
+            raise ValueError(f"{src}: {m['scheme']} is both mapped and not modelled")
+        if not m.get("note"):
+            raise ValueError(f"{src}: {m['scheme']} is not modelled and needs a reason")
+        reasons[m["scheme"]] = m["note"]
+    default = "The mapping table gives its concepts no catalog class or property."
+    return [(s, n, reasons.get(s, default)) for s, n in sorted(sizes.items()) if s not in mapped]
+
+
 def gen_lines_bridge(cat: Catalog, inp: Inputs, core: Graph, report: BridgeReport) -> str:
     mod = cat.modules["bridge-game-factory-lines"]
     src = "mappings/game-factory-lines.json"
@@ -366,6 +397,10 @@ def gen_lines_bridge(cat: Catalog, inp: Inputs, core: Graph, report: BridgeRepor
         if term not in classes and term not in props:
             raise ValueError(f"{src}: {term} is not a term of the vocabulary packs")
     report.not_modelled = [(m["term"], m["note"]) for m in left]
+    report.schemes = _unmapped_schemes(inp, src)
+    report.templated = sorted(
+        (term, x["description"]) for term, x in props.items()
+        if x["description"] == f"{x['domain']} {x['label']} ({x['range']}) in the project design.")
 
     labels = _label_index(core)
     for m in inp.mapping["classes"]:
@@ -459,7 +494,7 @@ def gen_action_bridge(cat: Catalog, inp: Inputs, report: BridgeReport) -> str:
                     "types (gm:ActionType) by category and verb, and types the gm concepts as catalog action "
                     "types and categories.", [(s, inp.shas.get(s)) for s in srcs])
     gm = next(p for p in inp.packs if p["prefix"] == "gm")
-    gm_actions = next(s for s in gm["schemes"] if s["id"] == "ActionType")["concepts"]
+    gm_actions = next(s for s in gm["schemes"] if f"gm:{s['id']}" == ACTION_SCHEME)["concepts"]
     catalog_ids = {a["id"] for a in inp.actions["actions"]}
     category_ids = {c["id"] for c in inp.actions["categories"]}
     by_verb: dict[str, list[str]] = {}
@@ -575,6 +610,18 @@ def gen_report(report: BridgeReport) -> str:
         out += [f"| `{t}` | {_md_escape(why)} |" for t, why in report.not_modelled] + [""]
     if report.unmapped:
         out += ["## Unmapped source terms", "", ", ".join(f"`{t}`" for t in report.unmapped), ""]
+    if report.schemes:
+        out += ["## Source concept schemes not mapped", "",
+                "These schemes and their concepts are in the vocabulary module under their own IRIs. No "
+                "bridge says anything about them.", "",
+                "| Scheme | Concepts | Why |", "|---|---|---|"]
+        out += [f"| `{s}` | {n} | {_md_escape(why)} |" for s, n, why in report.schemes] + [""]
+    if report.templated:
+        out += ["## Source descriptions written from a template", "",
+                "These descriptions only repeat the property's domain, label and range. They are the source's "
+                "words, kept as written.", "",
+                "| Source | Description |", "|---|---|"]
+        out += [f"| `{t}` | {_md_escape(d)} |" for t, d in report.templated] + [""]
     return "\n".join(out)
 
 
@@ -598,11 +645,17 @@ def outputs(cat: Catalog) -> dict[str, str]:
     files[cat.modules["bridge-game-factory-lines"].file] = gen_lines_bridge(cat, inp, core, report)
     files[cat.modules["bridge-action-catalog"].file] = gen_action_bridge(cat, inp, report)
     _game_ontology(inp, report)
-    for name, data in inp.examples.items():
-        text, errors = convert_game_ontology(cat, data, source=f"sources/game-factory/action-catalog/examples/{name}.ontology.json")
-        if errors:
-            raise ValueError(f"example {name}: " + "; ".join(errors))
-        files[f"examples/tier4/{name}.ttl"] = text
+    games = [("sources/game-factory/action-catalog/examples", inp.examples, ""),
+             (INVENTED, inp.invented, INVENTED_NOTE)]
+    for directory, found, note in games:
+        for name, data in found.items():
+            text, errors = convert_game_ontology(cat, data, source=f"{directory}/{name}.ontology.json")
+            if errors:
+                raise ValueError(f"example {name}: " + "; ".join(errors))
+            rel = f"examples/tier4/{name}.ttl"
+            if rel in files:
+                raise ValueError(f"two example games are called {name}")
+            files[rel] = note + text
     files["catalog-v001.xml"] = gen_protege_catalog(cat)
     files["docs/reports/game-factory-alignment.md"] = gen_report(report)
     return files

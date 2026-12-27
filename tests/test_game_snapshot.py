@@ -211,3 +211,73 @@ def test_why_an_entrance_is_a_prop_is_written_down():
     text = (ROOT / "docs/modeling-decisions.md").read_text()
     for term in ("gm:Entrance", "gm:Exit", "gm:WalkableSurface"):
         assert term in text
+
+
+REPORT = ROOT / "docs/reports/game-factory-alignment.md"
+
+
+def test_the_report_names_the_descriptions_written_from_a_template():
+    section = REPORT.read_text().split("## Source descriptions written from a template")[1].split("\n## ")[0]
+    listed = {line.split("`")[1] for line in section.splitlines() if line.startswith("| `")}
+    assert listed == {"gm:nextBeat", "gm:featuresCharacter", "gm:occursInLevel", "gm:usesAction",
+                      "gf:tracksStation", "gf:hasLaunchProfile"}
+
+
+def test_the_report_names_every_scheme_that_is_not_mapped(cat):
+    report = REPORT.read_text()
+    mapping = json.loads((ROOT / "mappings/game-factory-lines.json").read_text())
+    mapped = {r["scheme"] for r in mapping["schemeMembersTyped"] + mapping["schemeUsage"]} | {"gm:ActionType"}
+    unmapped = 0
+    for pack in generate.read_inputs(cat).packs:
+        for s in pack.get("schemes", []):
+            name = f"{pack['prefix']}:{s['id']}"
+            row = f"| `{name}` | {len(s['concepts'])} | "
+            assert (row in report) == (name not in mapped), name
+            unmapped += name not in mapped
+    assert unmapped > 3
+    for m in mapping["schemesNotModelled"]:
+        assert f"| {m['note']} |" in report
+
+
+@pytest.mark.parametrize("entry, message", [
+    ({"scheme": "gm:NoSuchScheme", "note": "x"}, "not a scheme of the vocabulary packs"),
+    ({"scheme": "gm:Genre", "note": "x"}, "both mapped and not modelled"),
+    ({"scheme": "gm:HazardType", "note": ""}, "needs a reason"),
+])
+def test_bad_scheme_entry_is_rejected(catalog_copy, entry, message):
+    path = catalog_copy / "mappings/game-factory-lines.json"
+    data = json.loads(path.read_text())
+    data["schemesNotModelled"] = [entry]
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match=message):
+        generate.outputs(Catalog(catalog_copy))
+
+
+EXAMPLES = {
+    "isometric-builder": "sources/game-factory/action-catalog/examples/isometric-builder.ontology.json",
+    "lantern-ferry": "examples/game/lantern-ferry.ontology.json",
+}
+
+
+@pytest.mark.parametrize("name, source", EXAMPLES.items())
+def test_the_other_game_examples_are_generated_and_conform(cat, merged, name, source):
+    rel = f"examples/tier4/{name}.ttl"
+    text = (ROOT / rel).read_text()
+    assert generate.outputs(cat)[rel] == text and source in text
+    assert ("Invented for this catalog" in text) == (name == "lantern-ferry")
+    ok, report = shacl_validate(cat, Graph().parse(data=text, format="turtle"), merged)
+    assert ok, report
+
+
+def test_the_invented_game_is_small():
+    assert len((ROOT / EXAMPLES["lantern-ferry"]).read_text().splitlines()) < 40
+
+
+@pytest.mark.parametrize("prop", NEW_PROPERTIES)
+def test_each_new_shape_has_a_focus_node_in_the_examples(prop):
+    shapes = Graph().parse(ROOT / "shapes/game.shacl.ttl")
+    assert (None, URIRef("http://www.w3.org/ns/shacl#targetSubjectsOf"), prop) in shapes
+    data = Graph()
+    for path in (ROOT / "examples/tier4").glob("*.ttl"):
+        data.parse(path, format="turtle")
+    assert list(data.subjects(prop, None))

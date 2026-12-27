@@ -735,5 +735,19 @@
       "term": "gf:tracksStation",
       "note": "The game ontology's task kind has no relation to a station. The design plan file holds that link, and it is not game ontology data."
     }
+  ],
+  "schemesNotModelled": [
+    {
+      "scheme": "gm:BackdropLayerType",
+      "note": "Its concepts are depths of a backdrop layer. gm:BackdropLayer is not modelled."
+    },
+    {
+      "scheme": "gm:HazardType",
+      "note": "Its concepts are kinds of danger. gm:hazardType is not modelled, so no game data the catalog converts can use them."
+    },
+    {
+      "scheme": "gm:DangerPhase",
+      "note": "Its concepts are pacing phases of a scene. gm:Scene is not modelled."
+    }
   ]
 }

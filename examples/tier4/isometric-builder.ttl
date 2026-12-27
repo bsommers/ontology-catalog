@@ -1,0 +1,113 @@
+# Tier 4: the reed-sound_6cb948c9 game design, converted from sources/game-factory/action-catalog/examples/isometric-builder.ontology.json by `ocat convert-game`.
+# The game's name is not a lowercase slug, so its identifier is derived from it.
+@prefix : <https://bsommers.github.io/ontology-catalog/data/reed-sound_6cb948c9/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix gact: <https://bsommers.github.io/ontology-catalog/tier3/game-action#> .
+@prefix game: <https://bsommers.github.io/ontology-catalog/tier3/game-core#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://bsommers.github.io/ontology-catalog/data/reed-sound_6cb948c9/> a game:GameDesign ;
+    rdfs:label "Reed Sound" ;
+    dcterms:source "sources/game-factory/action-catalog/examples/isometric-builder.ontology.json" ;
+    game:hasElement :action.building.place ,
+        :action.interaction.pick-up ,
+        :action.interaction.use-item ,
+        :action.movement.swim ,
+        :action.movement.walk ,
+        :action.support.rest ,
+        :character.player ,
+        :item.food-1 ,
+        :item.food-13 ,
+        :item.food-14 ,
+        :place.cell-0 ,
+        :place.cell-1 ,
+        :place.cell-10 ,
+        :place.cell-13 ,
+        :place.cell-14 ,
+        :place.cell-3 ,
+        :place.cell-9 ,
+        :place.region .
+
+:action.building.place a game:Ability ;
+    rdfs:label "building.place" ;
+    game:abilityOfType gact:building.place .
+
+:action.interaction.pick-up a game:Ability ;
+    rdfs:label "interaction.pick-up" ;
+    game:abilityOfType gact:interaction.pick-up .
+
+:action.interaction.use-item a game:Ability ;
+    rdfs:label "interaction.use-item" ;
+    game:abilityOfType gact:interaction.use-item .
+
+:action.movement.swim a game:Ability ;
+    rdfs:label "movement.swim" ;
+    game:abilityOfType gact:movement.swim .
+
+:action.movement.walk a game:Ability ;
+    rdfs:label "movement.walk" ;
+    game:abilityOfType gact:movement.walk .
+
+:action.support.rest a game:Ability ;
+    rdfs:label "support.rest" ;
+    game:abilityOfType gact:support.rest .
+
+:character.player a game:Character ;
+    rdfs:label "Scout" ;
+    game:canPerform gact:building.place ,
+        gact:interaction.pick-up ,
+        gact:interaction.use-item ,
+        gact:movement.swim ,
+        gact:movement.walk ,
+        gact:support.rest ;
+    game:hasAbility :action.building.place ,
+        :action.interaction.pick-up ,
+        :action.interaction.use-item ,
+        :action.movement.swim ,
+        :action.movement.walk ,
+        :action.support.rest ;
+    game:locatedIn :place.region ;
+    game:dataPath "src/scenario.js" .
+
+:item.food-1 a game:Item ;
+    rdfs:label "Apple" ;
+    game:locatedIn :place.cell-1 .
+
+:item.food-13 a game:Item ;
+    rdfs:label "Bread" ;
+    game:locatedIn :place.cell-13 .
+
+:item.food-14 a game:Item ;
+    rdfs:label "Fish" ;
+    game:locatedIn :place.cell-14 .
+
+:place.cell-0 a game:GamePlace ;
+    rdfs:label "Tent" ;
+    game:locatedIn :place.region .
+
+:place.cell-1 a game:GamePlace ;
+    rdfs:label "Orchard" ;
+    game:locatedIn :place.region .
+
+:place.cell-10 a game:GamePlace ;
+    rdfs:label "Cabin plot" ;
+    game:locatedIn :place.region .
+
+:place.cell-13 a game:GamePlace ;
+    rdfs:label "Mill" ;
+    game:locatedIn :place.region .
+
+:place.cell-14 a game:GamePlace ;
+    rdfs:label "Dock" ;
+    game:locatedIn :place.region .
+
+:place.cell-3 a game:GamePlace ;
+    rdfs:label "Cabin plot" ;
+    game:locatedIn :place.region .
+
+:place.cell-9 a game:GamePlace ;
+    rdfs:label "Tent" ;
+    game:locatedIn :place.region .
+
+:place.region a game:GamePlace ;
+    rdfs:label "Reed Sound" .

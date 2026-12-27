@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "extends": "game-factory/ontology@1",
+  "game": "lantern-ferry",
+  "entities": [
+    {"id": "action.movement.walk", "kind": "action", "name": "Walk"},
+    {"id": "character.keeper", "kind": "character", "name": "Lamp keeper", "tags": ["player"],
+     "relations": {"can": ["action.movement.walk"], "locatedIn": ["place.jetty"]}},
+    {"id": "place.jetty", "kind": "place", "name": "Reed jetty",
+     "relations": {"leadsTo": ["place.lantern-house"]}},
+    {"id": "place.lantern-house", "kind": "place", "name": "Lantern house",
+     "relations": {"leadsTo": ["place.jetty"]}},
+    {"id": "beat.arrival", "kind": "beat", "name": "The ferry arrives",
+     "relations": {"features": ["character.keeper"], "locatedIn": ["place.jetty"],
+                   "nextBeat": ["beat.first-light"]}},
+    {"id": "beat.first-light", "kind": "beat", "name": "First light",
+     "relations": {"locatedIn": ["place.lantern-house"], "requires": ["task.lantern-model"]}},
+    {"id": "loop.tend-lamps", "kind": "loop", "name": "Tend the lamps",
+     "relations": {"usesAction": ["action.movement.walk"], "locatedIn": ["place.jetty"],
+                   "requires": ["task.lantern-model"]}},
+    {"id": "task.lantern-model", "kind": "task", "name": "Model the lantern"}
+  ]
+}
