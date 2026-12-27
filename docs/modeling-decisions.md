@@ -297,4 +297,9 @@ See [agent-capability.md](agent-capability.md).
 
 No mapping is asserted for these pairs until one data set uses both.
 - **A cost cap is a number**, on a request or a policy. Nothing is said about a cap but its value.
+- **A logic conflict is between a policy and a need.** A policy alone rarely contradicts itself,
+  because a deny wins. The [logic companion](agent-capability.md#logic-companion) therefore states
+  what somebody needs from a policy, as a kind of request that must be allowed.
+- **Numbers and name patterns stay in SHACL.** The logic files state what the rules compute from them
+  as three helpers of their own, which are not terms of the ontology.
 

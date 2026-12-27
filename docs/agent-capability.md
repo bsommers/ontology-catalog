@@ -258,6 +258,85 @@ A descriptor or policy that fails a check gives errors and no output. The output
 The 14 warnings of `NetWithoutCost` on this data are the net capabilities of `game-factory`, which
 declare no cost.
 
+## Logic companion
+
+SHACL checks data. It cannot say that a policy and a need clash before there is any data. The files
+in `logic/agent-capability/` state some rules of this module in OntoLogic, a small first-order
+language that SMT solvers check (public project bsommers/OntoLogic, release v1.8.3). A clash shows
+as a class that can have no instances.
+
+A policy alone rarely contradicts itself: a deny simply wins. The clash is between a policy and what
+somebody needs from it. So each conflict file states a need, as a kind of call request that must get
+an allowed decision.
+
+| File | What it is |
+|---|---|
+| `declarations.logic` | Generated from the Turtle and shapes files by `ocat logic`. Do not edit it. |
+| `policy.logic` | Written by hand: `AllowedNotDenied`, `ApprovalHasGrant`, `AllowedOnSurface` and `EstimateWithinCap`. |
+| `conflict-required-but-denied.logic` | Adds: the policy lists a service and also denies it, and a request to it must be allowed. |
+| `near-required-but-denied.logic` | The same, but the denied service is another one. |
+| `conflict-approval-never-given.logic` | Adds: a capability always needs approval, no grant covers the requests, and they must be allowed. |
+| `near-approval-never-given.logic` | The same, but a grant covers each request. |
+| `conflict-surface-forbids.logic` | Adds: a job through MCP runs other programs and must be allowed, and the MCP limit allows read and write only. |
+| `near-surface-forbids.logic` | The same, but the MCP limit also lists exec. |
+| `conflict-zero-budget.logic` | Adds: the budget per call is zero, and a request with a known cost above zero must be allowed. |
+| `near-zero-budget.logic` | The same, but the budget per call is not zero. |
+| `results.txt` | The recorded exit code and answer for each file with Z3 and CVC5. |
+
+`policy.logic` and the four near misses are consistent and every class can have instances. Each
+conflict has one class that can have none, and tests one axiom of `policy.logic`:
+
+| Axiom | Conflict | Empty class |
+|---|---|---|
+| `AllowedNotDenied` | `conflict-required-but-denied.logic` | `ex:NeededButDenied` |
+| `ApprovalHasGrant` | `conflict-approval-never-given.logic` | `ex:NeededButUnapprovable` |
+| `AllowedOnSurface` | `conflict-surface-forbids.logic` | `ex:ExecOverMcp` |
+| `EstimateWithinCap` | `conflict-zero-budget.logic` | `ex:PaidCallUnderZero` |
+
+Each conflict passed with Z3 and CVC5 once its axiom was taken out of `policy.logic`. Each near miss
+differs from its conflict in one form. This shows that these four needs cannot be met under these
+policies and the rules. It does not show that the rules are complete or right, or that a policy
+meets some other need.
+
+The solver is open-world: what is not ruled out may be true. So each conflict states by hand what is
+closed, for example that no grant covers the requests, or that the MCP limit lists only read and
+write.
+
+Numbers and name patterns are not sent to the solver. `policy.logic` declares four helpers that stand
+for what the SHACL rules compute. They are names of the logic files, not terms of the ontology.
+
+| Helper | What it stands for |
+|---|---|
+| `cap:budgetIsZero` | the budget per call of the policy is zero |
+| `cap:costsAboveZero` | the request is billable and its known cost is above zero |
+| `cap:covers` | the pattern of the grant covers the capability the request asks for |
+| `cap:callRisk` | the risk the call has in its mode |
+
+The zero budget conflict holds for known costs only. A call of unknown cost passes a budget of zero,
+as [What the module does not see](#what-the-module-does-not-see) says.
+
+```bash
+uv run ocat logic agent-capability --out logic/agent-capability/declarations.logic
+uv run ocat logic agent-capability --check
+ontologic-exe -i logic/agent-capability/policy.logic --solve -p z3 -T 60
+ONTOLOGIC=ontologic-exe uv run pytest tests/test_logic.py
+```
+
+The solvers, the locale and how to read the output are as for
+[the control assurance companion](control-assurance.md#logic-companion).
+
+### Limits of the companion
+
+- The other SHACL rules are not stated. Modes, proposed capabilities, budgets per run, factory and
+  day, unknown costs and project policies are among what is left out.
+- `ApprovalHasGrant` states only the case of a capability that always needs approval.
+- `EstimateWithinCap` states only the case of a zero budget per call.
+- The generated declarations name an individual only when its class is closed by `owl:oneOf` or the
+  shapes name it. So of the fifteen checks only `cap:costCheck` is there. With all of them, CVC5 gave
+  no answer on the declarations within the time limit.
+- The risk in a mode is not worked out in OntoLogic. With the four risk properties written out in the
+  axiom, CVC5 gave no answer on the conflict.
+
 ## What the module does not see
 
 - **Declared, not observed.** `game-factory.meshy.generate` can spend a provider's credits and
@@ -275,4 +354,3 @@ declare no cost.
   left of it.
 - **Path confinement and hop depth** are checks a decision can state, and no rule works them out.
 - **Routes**, which pick a provider for a logical name, are not modelled.
-- There is no logic companion yet.

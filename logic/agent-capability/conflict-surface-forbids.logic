@@ -1,0 +1,28 @@
+; Conflict: a job needs an exec capability over MCP, and MCP allows read and write only.
+; ex:ExecOverMcp can have no instances.
+(import "policy.logic")
+(namespace ex "https://example.org/agent-capability-companion#")
+
+(def-individual ex:policy cap:Policy)
+(def-individual ex:mcpLimit cap:SurfaceLimit)
+
+; The policy limits MCP.
+(def-axiom "policy-limits-mcp"
+  (and (cap:hasSurfaceLimit ex:policy ex:mcpLimit) (cap:limitsSurface ex:mcpLimit cap:mcpSurface)))
+
+; A kind of job through MCP that runs other programs, which somebody needs to be allowed.
+(def-concept ex:ExecOverMcp cap:CallRequest)
+(def-axiom "needed-is-allowed"
+  (forall (r)
+    (implies (ex:ExecOverMcp r)
+      (exists (d)
+        (and (cap:onSurface r cap:mcpSurface) (cap:callRisk r cap:execRisk)
+             (cap:PolicyDecision d) (cap:allowed d) (cap:decidesRequest d r)
+             (cap:underPolicy d ex:policy))))))
+
+; The one detail: the MCP limit lists read and write.
+; These are all the risks the limit allows.
+(def-axiom "mcp-limit-lists"
+  (forall (k)
+    (implies (cap:surfaceAllowsRisk ex:mcpLimit k)
+      (or (= k cap:readRisk) (= k cap:writeRisk)))))

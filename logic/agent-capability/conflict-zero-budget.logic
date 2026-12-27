@@ -1,0 +1,19 @@
+; Conflict: the budget per call is zero and a call that costs money is needed. ex:PaidCallUnderZero
+; can have no instances.
+(import "policy.logic")
+(namespace ex "https://example.org/agent-capability-companion#")
+
+(def-individual ex:policy cap:Policy)
+
+; A kind of request with a known cost above zero, which somebody needs to be allowed.
+(def-concept ex:PaidCallUnderZero cap:CallRequest)
+(def-axiom "needed-is-allowed"
+  (forall (r)
+    (implies (ex:PaidCallUnderZero r)
+      (exists (d)
+        (and (cap:costsAboveZero r) (cap:PolicyDecision d) (cap:allowed d)
+             (cap:decidesRequest d r) (cap:underPolicy d ex:policy))))))
+
+; The one detail: the budget per call is zero.
+(def-axiom "budget-per-call"
+  (cap:budgetIsZero ex:policy))

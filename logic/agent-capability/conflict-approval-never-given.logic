@@ -1,0 +1,24 @@
+; Conflict: an approval is always needed and no grant covers the request. ex:NeededButUnapprovable can
+; have no instances.
+(import "policy.logic")
+(namespace ex "https://example.org/agent-capability-companion#")
+
+(def-individual ex:policy cap:Policy)
+
+; The capability always needs approval.
+(def-individual ex:capability cap:Capability)
+(def-axiom "always-needs-approval"
+  (cap:approvalNeed ex:capability cap:approvalAlways))
+
+; A kind of request for that capability, which somebody needs to be allowed.
+(def-concept ex:NeededButUnapprovable cap:CallRequest)
+(def-axiom "needed-is-allowed"
+  (forall (r)
+    (implies (ex:NeededButUnapprovable r)
+      (exists (d)
+        (and (cap:requests r ex:capability) (cap:PolicyDecision d) (cap:allowed d)
+             (cap:decidesRequest d r) (cap:underPolicy d ex:policy))))))
+
+; The one detail: no grant covers these requests.
+(def-axiom "grants-and-these-requests"
+  (forall (r g) (implies (ex:NeededButUnapprovable r) (not (cap:covers g r)))))

@@ -7,6 +7,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+from typing import NamedTuple
 
 import pytest
 
@@ -15,39 +16,115 @@ from ontology_catalog.catalog import CatalogError
 from ontology_catalog.cli import main
 from ontology_catalog.logic import declarations, undeclared_names
 
-MODULE = "control-assurance"
-DIR = ROOT / "logic" / MODULE
-DECLARATIONS = DIR / "declarations.logic"
 PROVERS = ("z3", "cvc5")
 
-# file -> the class that must be empty, or None when the file must be consistent
-FILES = {
-    "declarations.logic": None,
-    "policy.logic": None,
-    "conflict-verdict-unassessed.logic": "ex:UnassessedVerdict",
-    "near-verdict-unassessed.logic": None,
-    "conflict-software-met.logic": "ex:ScanReportingMet",
-    "near-software-met.logic": None,
-    "conflict-mapping-unreviewed.logic": "ex:UnreviewedMapping",
-    "near-mapping-unreviewed.logic": None,
-    "conflict-single-reviewer.logic": "ex:SoloAcceptedMapping",
-    "near-single-reviewer.logic": None,
+
+class Companion(NamedTuple):
+    shapes_prefix: str
+    # file -> the class that must be empty, or None when the file must be consistent
+    files: dict[str, str | None]
+    # the policy axiom -> the conflict that it alone causes, and the near miss of that conflict
+    pairs: dict[str, tuple[str, str]]
+    # conflicts in which every axiom of the file itself takes part in the clash
+    minimal: tuple[str, ...]
+    # what the generated declarations must hold
+    parents: dict[str, str]
+    second_parent: tuple[str, str, str] | None  # class, parent in def-concept, parent in an axiom
+    relations: tuple[str, ...]
+    individual: str
+    different: str
+    # (right, wrong, the undeclared name) edits of policy.logic
+    misspellings: tuple[tuple[str, str, str], ...]
+
+
+def _files(pairs: dict[str, tuple[str, str]], empty: tuple[str, ...]) -> dict[str, str | None]:
+    out: dict[str, str | None] = {"declarations.logic": None, "policy.logic": None}
+    for (conflict, near), name in zip(pairs.values(), empty, strict=True):
+        out[conflict] = name
+        out[near] = None
+    return out
+
+
+def _pair(name: str) -> tuple[str, str]:
+    return f"conflict-{name}.logic", f"near-{name}.logic"
+
+
+CONTROL_PAIRS = {
+    "VerdictFromAssessment": _pair("verdict-unassessed"),
+    "HumanOnly": _pair("software-met"),
+    "AcceptedMappingReviewed": _pair("mapping-unreviewed"),
+    "SecondReviewer": _pair("single-reviewer"),
 }
-# the policy axiom -> the conflict that it alone causes, and the near miss of that conflict
-PAIRS = {
-    "VerdictFromAssessment": ("conflict-verdict-unassessed.logic", "near-verdict-unassessed.logic"),
-    "HumanOnly": ("conflict-software-met.logic", "near-software-met.logic"),
-    "AcceptedMappingReviewed": ("conflict-mapping-unreviewed.logic", "near-mapping-unreviewed.logic"),
-    "SecondReviewer": ("conflict-single-reviewer.logic", "near-single-reviewer.logic"),
+CAPABILITY_PAIRS = {
+    "AllowedNotDenied": _pair("required-but-denied"),
+    "ApprovalHasGrant": _pair("approval-never-given"),
+    "AllowedOnSurface": _pair("surface-forbids"),
+    "EstimateWithinCap": _pair("zero-budget"),
 }
-# conflicts in which every axiom of the file itself takes part in the clash
-MINIMAL = ("conflict-verdict-unassessed.logic", "conflict-software-met.logic",
-           "conflict-mapping-unreviewed.logic")
+COMPANIONS = {
+    "control-assurance": Companion(
+        shapes_prefix="cas",
+        files=_files(CONTROL_PAIRS, ("ex:UnassessedVerdict", "ex:ScanReportingMet",
+                                     "ex:UnreviewedMapping", "ex:SoloAcceptedMapping")),
+        pairs=CONTROL_PAIRS,
+        minimal=("conflict-verdict-unassessed.logic", "conflict-software-met.logic",
+                 "conflict-mapping-unreviewed.logic"),
+        parents={"ca:Control": "assess:Criterion"},
+        second_parent=("assess:ActOfAssessment", "assess:Assessment", "cco:ont00000636"),
+        relations=("assess:againstCriterion", "cco:ont00001986", "cco:ont00001833", "ca:firstReview"),
+        individual="(def-individual ca:relatedOnly ca:MappingPredicate)",
+        different="(not (= ca:equal ca:relatedOnly))",
+        misspellings=(
+            ("cco:ont00001986 a v", "cco:ont00001968 a v", "cco:ont00001968"),    # a wrong IRI
+            ("(ca:Control c)", "(ca:Contrl c)", "ca:Contrl"),                     # a misspelt class
+            ("ca:hasDecision r ca:accept", "ca:hasDecision r ca:acept", "ca:acept"),  # an individual
+            ("(ca:authoredBy m q)", "(ca_authoredBy m q)", "ca_authoredBy"),      # a lost prefix
+        )),
+    "agent-capability": Companion(
+        shapes_prefix="caps",
+        files=_files(CAPABILITY_PAIRS, ("ex:NeededButDenied", "ex:NeededButUnapprovable",
+                                        "ex:ExecOverMcp", "ex:PaidCallUnderZero")),
+        pairs=CAPABILITY_PAIRS,
+        minimal=("conflict-approval-never-given.logic", "conflict-surface-forbids.logic",
+                 "conflict-zero-budget.logic"),
+        parents={"cap:PolicyDecision": "assess:Assessment", "cap:Check": "assess:Criterion"},
+        second_parent=None,  # no class it declares has two
+        relations=("cap:decidesRequest", "cap:underPolicy", "cap:deniesService", "cap:surfaceAllowsRisk"),
+        individual="(def-individual cap:mcpSurface cap:Surface)",
+        different="(not (= cap:execRisk cap:readRisk))",
+        misspellings=(
+            ("cap:underPolicy d p", "cap:underPolcy d p", "cap:underPolcy"),      # a misspelt relation
+            ("(cap:PolicyDecision d)", "(cap:PolicyDecison d)", "cap:PolicyDecison"),  # a class
+            ("cap:approvalNeed c cap:approvalAlways", "cap:approvalNeed c cap:approvalAllways",
+             "cap:approvalAllways"),                                              # an individual
+            ("(cap:budgetIsZero p)", "(cap_budgetIsZero p)", "cap_budgetIsZero"),  # a lost prefix
+        )),
+}
+MODULES = tuple(COMPANIONS)
+
+
+def _dir(module: str):
+    return ROOT / "logic" / module
+
+
+# the fake-solver tests need some real file to name
+SAMPLE = _dir("control-assurance") / "policy.logic"
+
+
+def _each(field: str):
+    """(module, item) for every item of one field of every companion."""
+    return [pytest.param(m, item, id=f"{m}-{item if isinstance(item, str) else item[-1]}")
+            for m, c in COMPANIONS.items() for item in getattr(c, field)]
+
+
+@pytest.fixture(scope="module", params=MODULES)
+def module(request) -> str:
+    return request.param
 
 
 @pytest.fixture(scope="module")
-def text(cat) -> str:
-    return declarations(cat, MODULE)
+def text(cat, module) -> str:
+    return declarations(cat, module)
 
 
 def _concepts(text: str) -> dict[str, str | None]:
@@ -69,13 +146,17 @@ def _code(path) -> list[str]:
     return forms
 
 
-def test_committed_declarations_are_fresh(text):
-    assert DECLARATIONS.read_text() == text
+def test_the_companions_are_the_modules_that_say_so(cat):
+    assert {mid for mid, mod in cat.modules.items() if mod.logic} == set(COMPANIONS)
 
 
-def test_generation_is_the_same_in_other_processes(text):
+def test_committed_declarations_are_fresh(module, text):
+    assert (_dir(module) / "declarations.logic").read_text() == text
+
+
+def test_generation_is_the_same_in_other_processes(module, text):
     for seed in ("0", "1", "2", "3"):
-        run = subprocess.run([sys.executable, "-m", "ontology_catalog.cli", "logic", MODULE],
+        run = subprocess.run([sys.executable, "-m", "ontology_catalog.cli", "logic", module],
                              capture_output=True, timeout=120, check=True,
                              env={**os.environ, "OCAT_ROOT": str(ROOT), "PYTHONHASHSEED": seed})
         assert run.stdout.decode("utf-8") == text, f"PYTHONHASHSEED={seed}"
@@ -86,11 +167,13 @@ def test_header_says_what_an_unstated_end_is(text):
     assert "obo:BFO_0000001" in header and "domain or range" in header
 
 
-def test_classes_reach_entity_with_real_iris(cat, text):
+def test_classes_reach_entity_with_real_iris(cat, module, text):
     concepts = _concepts(text)
     assert '(namespace obo "http://purl.obolibrary.org/obo/")' in text
-    assert f'(namespace ca "{cat.prefixes["ca"]}")' in text
-    assert concepts["ca:Control"] == "assess:Criterion"
+    for name, parent in COMPANIONS[module].parents.items():
+        prefix = name.split(":")[0]
+        assert f'(namespace {prefix} "{cat.prefixes[prefix]}")' in text
+        assert concepts[name] == parent
     assert concepts["obo:BFO_0000001"] is None
     for name, parent in concepts.items():
         assert name == "obo:BFO_0000001" or parent in concepts, name
@@ -104,14 +187,17 @@ def test_every_prefix_used_has_a_namespace_line(text):
     assert used == declared
 
 
-def test_second_parent_is_an_axiom(text):
-    concepts = _concepts(text)
-    assert concepts["assess:ActOfAssessment"] == "assess:Assessment"
-    assert "(implies (assess:ActOfAssessment x) (cco:ont00000636 x))" in text
+def test_second_parent_is_an_axiom(module, text):
+    if COMPANIONS[module].second_parent is None:
+        assert '(def-axiom "subclass ' not in text
+        return
+    name, first, second = COMPANIONS[module].second_parent
+    assert _concepts(text)[name] == first
+    assert f"(implies ({name} x) ({second} x))" in text
 
 
-def test_relations_and_disjointness(text):
-    for prop in ("assess:againstCriterion", "cco:ont00001986", "cco:ont00001833", "ca:firstReview"):
+def test_relations_and_disjointness(module, text):
+    for prop in COMPANIONS[module].relations:
         assert re.search(rf"^\(def-relation {prop} ", text, re.M), prop
     assert "(implies (obo:BFO_0000002 x) (not (obo:BFO_0000003 x)))" in text
     concepts = _concepts(text)
@@ -119,9 +205,9 @@ def test_relations_and_disjointness(text):
         assert a in concepts and b in concepts
 
 
-def test_individuals_are_distinct(text):
-    assert "(def-individual ca:relatedOnly ca:MappingPredicate)" in text
-    assert "(not (= ca:equal ca:relatedOnly))" in text
+def test_individuals_are_distinct(module, text):
+    assert COMPANIONS[module].individual in text
+    assert COMPANIONS[module].different in text
 
 
 def test_an_individual_of_an_open_class_is_declared_only_if_the_shapes_name_it(cat):
@@ -147,41 +233,38 @@ def test_every_module_generates(cat):
             assert all(p is None or p in concepts for p in concepts.values()), mid
 
 
-def test_check_fails_when_stale(catalog_copy, monkeypatch, capsys):
+def test_check_fails_when_stale(catalog_copy, monkeypatch, capsys, module):
     monkeypatch.setenv("OCAT_ROOT", str(catalog_copy))
-    assert main(["logic", MODULE, "--check"]) == 0
-    target = catalog_copy / "logic" / MODULE / "declarations.logic"
+    assert main(["logic", module, "--check"]) == 0
+    target = catalog_copy / "logic" / module / "declarations.logic"
     target.write_text(target.read_text() + "; edited\n")
-    assert main(["logic", MODULE, "--check"]) == 1
+    assert main(["logic", module, "--check"]) == 1
     assert "stale" in capsys.readouterr().out
-    assert main(["logic", MODULE, "--out", str(target)]) == 0
-    assert main(["logic", MODULE, "--check"]) == 0
+    assert main(["logic", module, "--out", str(target)]) == 0
+    assert main(["logic", module, "--check"]) == 0
 
 
-def test_stdout_and_unknown_module(text, capsys, monkeypatch):
+def test_stdout_and_unknown_module(module, text, capsys, monkeypatch):
     monkeypatch.setenv("OCAT_ROOT", str(ROOT))
-    assert main(["logic", MODULE]) == 0
+    assert main(["logic", module]) == 0
     assert capsys.readouterr().out == text
     assert main(["logic", "no-such-module"]) == 2
 
 
-@pytest.mark.parametrize("name", sorted(p.name for p in DIR.glob("*.logic")))
-def test_every_name_in_a_companion_file_is_declared(name):
-    assert undeclared_names(DIR / name) == []
+@pytest.mark.parametrize("path", sorted(p for m in MODULES for p in _dir(m).glob("*.logic")),
+                         ids=lambda p: f"{p.parent.name}-{p.name}")
+def test_every_name_in_a_companion_file_is_declared(path):
+    assert undeclared_names(path) == []
 
 
-@pytest.mark.parametrize("right,wrong,name", [
-    ("cco:ont00001986 a v", "cco:ont00001968 a v", "cco:ont00001968"),            # a wrong IRI
-    ("(ca:Control c)", "(ca:Contrl c)", "ca:Contrl"),                             # a misspelt class
-    ("ca:hasDecision r ca:accept", "ca:hasDecision r ca:acept", "ca:acept"),      # a misspelt individual
-    ("(ca:authoredBy m q)", "(ca_authoredBy m q)", "ca_authoredBy"),              # a lost prefix
-])
-def test_check_names_an_undeclared_name(catalog_copy, monkeypatch, capsys, right, wrong, name):
+@pytest.mark.parametrize("module,edit", _each("misspellings"))
+def test_check_names_an_undeclared_name(catalog_copy, monkeypatch, capsys, module, edit):
+    right, wrong, name = edit
     monkeypatch.setenv("OCAT_ROOT", str(catalog_copy))
-    policy = catalog_copy / "logic" / MODULE / "policy.logic"
+    policy = catalog_copy / "logic" / module / "policy.logic"
     assert right in policy.read_text()
     policy.write_text(policy.read_text().replace(right, wrong, 1))
-    assert main(["logic", MODULE, "--check"]) == 1
+    assert main(["logic", module, "--check"]) == 1
     assert f"undeclared: policy.logic: {name}\n" in capsys.readouterr().out
 
 
@@ -195,41 +278,42 @@ def test_names_come_from_the_file_and_its_imports(tmp_path):
     assert undeclared_names(tmp_path / "c.logic") == ["ex:A"]
 
 
-def test_out_uses_the_converters_output_handling(tmp_path, monkeypatch, capsys, text):
+def test_out_uses_the_converters_output_handling(tmp_path, monkeypatch, capsys, module, text):
     monkeypatch.setenv("OCAT_ROOT", str(ROOT))
     for target in (tmp_path, tmp_path / "no-such-folder" / "d.logic"):
-        assert main(["logic", MODULE, "--out", str(target)]) == 1
+        assert main(["logic", module, "--out", str(target)]) == 1
         assert f"error: cannot write {target}" in capsys.readouterr().err
-    assert main(["logic", MODULE, "--out", str(tmp_path / "d.logic")]) == 0
+    assert main(["logic", module, "--out", str(tmp_path / "d.logic")]) == 0
     assert (tmp_path / "d.logic").read_bytes() == text.encode("utf-8")
 
 
-def test_folder_holds_exactly_the_tested_files():
-    assert {p.name for p in DIR.glob("*.logic")} == set(FILES)
+def test_folder_holds_exactly_the_tested_files(module):
+    assert {p.name for p in _dir(module).glob("*.logic")} == set(COMPANIONS[module].files)
 
 
-def test_results_record_each_file_and_prover_once():
+def test_results_record_each_file_and_prover_once(module):
     found = []
-    for line in (DIR / "results.txt").read_text().splitlines():
+    for line in (_dir(module) / "results.txt").read_text().splitlines():
         m = re.fullmatch(r"(\S+) \[(\w+)\] exit (\d+): .+", line)
         assert m, line
         found.append((m[1], m[2], int(m[3])))
     want = [(p.name, prover, int(p.name.startswith("conflict-")))
-            for p in DIR.glob("*.logic") for prover in PROVERS]
+            for p in _dir(module).glob("*.logic") for prover in PROVERS]
     assert sorted(found) == sorted(want)
 
 
-def test_every_policy_axiom_has_a_pair():
-    shapes = (ROOT / "shapes/control-assurance.shacl.ttl").read_text()
-    names = _axiom_names(DIR / "policy.logic")
-    assert names == list(PAIRS)
+def test_every_policy_axiom_has_a_pair(module):
+    shapes = (ROOT / f"shapes/{module}.shacl.ttl").read_text()
+    names = _axiom_names(_dir(module) / "policy.logic")
+    assert names == list(COMPANIONS[module].pairs)
     for name in names:
-        assert f"cas:{name} a sh:NodeShape" in shapes
+        assert f"{COMPANIONS[module].shapes_prefix}:{name} a sh:NodeShape" in shapes
 
 
-@pytest.mark.parametrize("conflict,near", PAIRS.values())
-def test_near_miss_differs_in_one_form(conflict, near):
-    a, b = _code(DIR / conflict), _code(DIR / near)
+@pytest.mark.parametrize("module,axiom", _each("pairs"))
+def test_near_miss_differs_in_one_form(module, axiom):
+    conflict, near = COMPANIONS[module].pairs[axiom]
+    a, b = _code(_dir(module) / conflict), _code(_dir(module) / near)
     assert len(a) == len(b)
     assert sum(x != y for x, y in zip(a, b)) == 1
 
@@ -275,20 +359,20 @@ def test_a_run_without_a_verdict_fails_clearly(tmp_path, monkeypatch, code, stdo
     _fake(tmp_path, monkeypatch, code, stdout, "cannot reach it")
     want = f"(?s)OntoLogic did not run: exit code {code}.*cannot reach it"
     with pytest.raises(pytest.fail.Exception, match=want):
-        _solve(DIR / "policy.logic", "z3")
+        _solve(SAMPLE, "z3")
 
 
 def test_a_missing_command_fails_clearly(tmp_path, monkeypatch):
     monkeypatch.setenv("ONTOLOGIC", str(tmp_path / "no-such-command"))
     with pytest.raises(pytest.fail.Exception, match="OntoLogic did not run"):
-        _solve(DIR / "policy.logic", "z3")
+        _solve(SAMPLE, "z3")
 
 
 def test_an_axiom_not_sent_fails(tmp_path, monkeypatch):
     _fake(tmp_path, monkeypatch, 0, "1 axiom(s) were not sent to the solver:\n"
                                     "All concepts are satisfiable (0 empty concepts).")
     with pytest.raises(AssertionError, match="not sent to the solver"):
-        _solve(DIR / "policy.logic", "z3")
+        _solve(SAMPLE, "z3")
 
 
 needs_ontologic = pytest.mark.skipif(not os.environ.get("ONTOLOGIC"),
@@ -298,22 +382,22 @@ needs_ontologic = pytest.mark.skipif(not os.environ.get("ONTOLOGIC"),
 @pytest.mark.ontologic
 @needs_ontologic
 @pytest.mark.parametrize("prover", PROVERS)
-@pytest.mark.parametrize("name", FILES)
-def test_solver(name, prover):
-    code, key = _solve(DIR / name, prover)
-    empty = FILES[name]
+@pytest.mark.parametrize("module,name", _each("files"))
+def test_solver(module, name, prover):
+    code, key = _solve(_dir(module) / name, prover)
+    empty = COMPANIONS[module].files[name]
     if empty is None:
         assert code == 0 and "All concepts are satisfiable" in key, key
     else:
         assert code == 1 and re.search(rf"empty concept\(s\): {empty}$", key), key
-    recorded = (DIR / "results.txt").read_text().splitlines()
+    recorded = (_dir(module) / "results.txt").read_text().splitlines()
     assert f"{name} [{prover}] exit {code}: {key}" in recorded
 
 
-def _solve_without(tmp_path, name: str, axiom: str, edited: str, prover: str) -> None:
+def _solve_without(tmp_path, module: str, name: str, axiom: str, edited: str, prover: str) -> None:
     """The conflict in `name` must be gone once `axiom` is taken out of the file `edited`."""
     for f in ("declarations.logic", "policy.logic", name):
-        shutil.copy(DIR / f, tmp_path / f)
+        shutil.copy(_dir(module) / f, tmp_path / f)
     target = tmp_path / edited
     lines = target.read_text().splitlines(keepends=True)
     start = next(i for i, line in enumerate(lines) if line.startswith(f'(def-axiom "{axiom}"'))
@@ -328,20 +412,20 @@ def _solve_without(tmp_path, name: str, axiom: str, edited: str, prover: str) ->
 @pytest.mark.ontologic
 @needs_ontologic
 @pytest.mark.parametrize("prover", PROVERS)
-@pytest.mark.parametrize("axiom", PAIRS)
-def test_conflict_passes_without_its_policy_axiom(tmp_path, axiom, prover):
-    _solve_without(tmp_path, PAIRS[axiom][0], axiom, "policy.logic", prover)
+@pytest.mark.parametrize("module,axiom", _each("pairs"))
+def test_conflict_passes_without_its_policy_axiom(tmp_path, module, axiom, prover):
+    _solve_without(tmp_path, module, COMPANIONS[module].pairs[axiom][0], axiom, "policy.logic", prover)
 
 
 @pytest.mark.ontologic
 @needs_ontologic
 @pytest.mark.parametrize("prover", PROVERS)
-@pytest.mark.parametrize("name", MINIMAL)
-def test_conflict_needs_each_of_its_own_axioms(tmp_path, name, prover):
-    axioms = _axiom_names(DIR / name)
+@pytest.mark.parametrize("module,name", _each("minimal"))
+def test_conflict_needs_each_of_its_own_axioms(tmp_path, module, name, prover):
+    axioms = _axiom_names(_dir(module) / name)
     assert axioms
     for axiom in axioms:
-        _solve_without(tmp_path, name, axiom, name, prover)
+        _solve_without(tmp_path, module, name, axiom, name, prover)
 
 
 @pytest.mark.parametrize("text", ["(import)", "(def-concept)", "(def-relation)", "(def-property)",

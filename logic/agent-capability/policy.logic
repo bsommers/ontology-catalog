@@ -1,0 +1,55 @@
+; Rules of the agent capability module that are about how things relate, written by hand.
+; Each axiom has the name of the SHACL rule it restates. The terms come from declarations.logic.
+(import "declarations.logic")
+
+; A datatype property of the ontology is a property in OntoLogic. The generator declares object
+; properties only.
+(def-property cap:allowed cap:PolicyDecision Boolean)
+(def-property cap:restrictsServices cap:Policy Boolean)
+
+; Four helpers of the logic files only. They are not terms of the ontology. Each stands for what a
+; SHACL rule computes. Numbers and name patterns are not sent to the solver, and the risk in a mode
+; written out from the four risk properties left CVC5 without an answer.
+; The budget per call of the policy is zero.
+(def-property cap:budgetIsZero cap:Policy Boolean)
+; The request is billable and its known cost, the fixed amount or else the estimate, is above zero.
+(def-property cap:costsAboveZero cap:CallRequest Boolean)
+; The risk the call has in its mode.
+(def-relation cap:callRisk cap:CallRequest cap:RiskClass)
+; The pattern of the grant covers the capability that the request asks for.
+(def-relation cap:covers cap:ApprovalGrant cap:CallRequest)
+
+; An allowed call is of a capability and a service that the policy does not deny, and of a listed
+; service when the policy restricts services.
+(def-axiom "AllowedNotDenied"
+  (forall (d r p c)
+    (implies (and (cap:PolicyDecision d) (cap:allowed d) (cap:decidesRequest d r)
+                  (cap:underPolicy d p) (cap:requests r c))
+      (and (not (cap:deniesCapability p c))
+           (not (exists (s) (and (cap:deniesService p s) (cap:offers s c))))
+           (implies (cap:restrictsServices p)
+             (exists (s) (and (cap:allowsOnlyService p s) (cap:offers s c))))))))
+
+; An allowed request that needs approval presents a grant that covers it. Only the case of a
+; capability that always needs approval is stated here.
+(def-axiom "ApprovalHasGrant"
+  (forall (d r c)
+    (implies (and (cap:PolicyDecision d) (cap:allowed d) (cap:decidesRequest d r)
+                  (cap:requests r c) (cap:approvalNeed c cap:approvalAlways))
+      (exists (g) (and (cap:ApprovalGrant g) (cap:presentsGrant d g) (cap:covers g r))))))
+
+; An allowed call through a limited surface has a risk the limit allows.
+(def-axiom "AllowedOnSurface"
+  (forall (d r p s l k)
+    (implies (and (cap:PolicyDecision d) (cap:allowed d) (cap:decidesRequest d r)
+                  (cap:underPolicy d p) (cap:onSurface r s)
+                  (cap:hasSurfaceLimit p l) (cap:limitsSurface l s) (cap:callRisk r k))
+      (cap:surfaceAllowsRisk l k))))
+
+; The known cost of an allowed billable request is not above a budget of the policy. Only the case
+; of a zero budget per call is stated here.
+(def-axiom "EstimateWithinCap"
+  (forall (d r p)
+    (implies (and (cap:PolicyDecision d) (cap:allowed d) (cap:decidesRequest d r)
+                  (cap:underPolicy d p) (cap:budgetIsZero p))
+      (not (cap:costsAboveZero r)))))

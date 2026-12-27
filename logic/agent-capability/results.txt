@@ -1,0 +1,20 @@
+declarations.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+declarations.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+policy.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+policy.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+conflict-required-but-denied.logic [z3] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:NeededButDenied
+conflict-required-but-denied.logic [cvc5] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:NeededButDenied
+near-required-but-denied.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+near-required-but-denied.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+conflict-approval-never-given.logic [z3] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:NeededButUnapprovable
+conflict-approval-never-given.logic [cvc5] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:NeededButUnapprovable
+near-approval-never-given.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+near-approval-never-given.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+conflict-surface-forbids.logic [z3] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:ExecOverMcp
+conflict-surface-forbids.logic [cvc5] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:ExecOverMcp
+near-surface-forbids.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+near-surface-forbids.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+conflict-zero-budget.logic [z3] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:PaidCallUnderZero
+conflict-zero-budget.logic [cvc5] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:PaidCallUnderZero
+near-zero-budget.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+near-zero-budget.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).

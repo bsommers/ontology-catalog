@@ -1,0 +1,24 @@
+; Conflict: a service that is needed is also denied. ex:NeededButDenied can have no instances.
+(import "policy.logic")
+(namespace ex "https://example.org/agent-capability-companion#")
+
+(def-individual ex:policy cap:Policy)
+(def-individual ex:service cap:Service)
+(def-individual ex:otherService cap:Service)
+
+; A kind of request to a capability of the service, which somebody needs to be allowed.
+(def-concept ex:NeededButDenied cap:CallRequest)
+(def-axiom "needed-is-allowed"
+  (forall (r)
+    (implies (ex:NeededButDenied r)
+      (exists (c d)
+        (and (cap:requests r c) (cap:offers ex:service c) (cap:PolicyDecision d) (cap:allowed d)
+             (cap:decidesRequest d r) (cap:underPolicy d ex:policy))))))
+
+; The policy lists the service as one it allows.
+(def-axiom "policy-lists-the-service"
+  (and (cap:restrictsServices ex:policy) (cap:allowsOnlyService ex:policy ex:service)))
+
+; The one detail: the policy also denies that service.
+(def-axiom "policy-denies"
+  (cap:deniesService ex:policy ex:service))
