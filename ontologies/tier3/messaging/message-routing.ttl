@@ -1,0 +1,328 @@
+# Tier 3: message routing. The brokers a message bridge connects, the routes that match a topic, the
+# rules that screen a message before routing, and records of what was done with a message.
+# Assessments, verdicts and criteria come from the tier 2 assessment module.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+
+<https://bsommers.github.io/ontology-catalog/tier3/message-routing> a owl:Ontology ;
+    rdfs:label "message routing ontology"@en ;
+    skos:definition "Message brokers, topic filters and routes, the screening of a message against ingress rules before it is routed, and records of what a router did with a message."@en ;
+    owl:imports <https://bsommers.github.io/ontology-catalog/tier2/assessment> ;
+    ocat:tier "3" ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
+    owl:versionInfo "0.1.0" .
+
+### Configuration
+
+mroute:BrokerConnection a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "broker connection"@en ;
+    skos:definition "A Prescriptive Information Content Entity that names one message broker a router takes messages from or sends them to."@en ;
+    skos:scopeNote "Not software: it holds a name, not a program."@en .
+
+mroute:TopicFilter a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "topic filter"@en ;
+    skos:definition "A Prescriptive Information Content Entity that is a pattern selecting messages by the levels of their topic names."@en ;
+    skos:scopeNote "An MQTT-style filter, also when the messages do not come from an MQTT broker: + stands for one level and # for all the remaining levels, and a filter that starts with either does not select a topic that starts with $."@en ;
+    dcterms:source "OASIS MQTT Version 5.0, section 4.7" .
+
+mroute:Route a owl:Class ;
+    rdfs:subClassOf cco:ont00001324 ;
+    rdfs:label "route"@en ;
+    skos:definition "A Process Regulation that sends messages whose topic matches a filter to a stated target."@en ;
+    skos:scopeNote "It states no objective, so it is not a plan."@en .
+
+mroute:RoutingConfiguration a owl:Class ;
+    rdfs:subClassOf cco:ont00001324 ;
+    rdfs:label "routing configuration"@en ;
+    skos:definition "A Process Regulation that states one router's brokers, routes, screening and treatment of messages that no route matches."@en .
+
+mroute:RuleChain a owl:Class ;
+    rdfs:subClassOf assess:CriterionSet ;
+    rdfs:label "ingress rule chain"@en ;
+    skos:definition "A Criterion Set of the ingress rules a message is examined against before it is routed."@en ;
+    skos:scopeNote "A router applies the rules in an order and stops at the first refusal. The order is not recorded here."@en .
+
+mroute:IngressRule a owl:Class ;
+    rdfs:subClassOf assess:Criterion ;
+    rdfs:label "ingress rule"@en ;
+    skos:definition "A Criterion that a message must meet to be routed, with the action taken when it does not."@en .
+
+### Messages and what is done with them
+
+mroute:Message a owl:Class ;
+    rdfs:subClassOf cco:ont00000958 ;
+    rdfs:label "message"@en ;
+    skos:definition "An Information Content Entity that is sent under a topic name from one participant to another."@en ;
+    skos:scopeNote "The content is not recorded here, only the topic and where the message came from."@en .
+
+mroute:MessageScreening a owl:Class ;
+    rdfs:subClassOf assess:Assessment ;
+    rdfs:label "message screening"@en ;
+    skos:definition "An Assessment in which one message is examined against a rule chain."@en ;
+    skos:scopeNote "A refused message gets one verdict, whose criterion is the refusing rule. An allowed message gets none: no rule states it."@en .
+
+mroute:DeliveryRecord a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "delivery record"@en ;
+    skos:definition "A Descriptive Information Content Entity that states what a router did with one message."@en .
+
+### Values
+
+mroute:IngressAction a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( mroute:allowAction mroute:dropAction mroute:rejectAction ) ] ;
+    rdfs:label "ingress action"@en ;
+    skos:definition "A Descriptive Information Content Entity that names what is done with a screened message."@en .
+
+mroute:allowAction a owl:NamedIndividual , mroute:IngressAction ;
+    rdfs:label "allow"@en ;
+    skos:definition "The message goes on to routing."@en .
+
+mroute:dropAction a owl:NamedIndividual , mroute:IngressAction ;
+    rdfs:label "drop"@en ;
+    skos:definition "The message is acknowledged to its source and discarded."@en .
+
+mroute:rejectAction a owl:NamedIndividual , mroute:IngressAction ;
+    rdfs:label "reject"@en ;
+    skos:definition "The message is negatively acknowledged, with no request to send it again."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( mroute:allowAction mroute:dropAction mroute:rejectAction ) .
+
+mroute:RefusalCategory a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( mroute:oversizeCategory mroute:malformedCategory mroute:rateExceededCategory mroute:forbiddenTopicCategory mroute:schemaMismatchCategory mroute:cooledCategory mroute:ruleErrorCategory ) ] ;
+    rdfs:label "refusal category"@en ;
+    skos:definition "A Descriptive Information Content Entity that names the kind of problem a refused message had."@en .
+
+mroute:oversizeCategory a owl:NamedIndividual , mroute:RefusalCategory ;
+    rdfs:label "oversize"@en ;
+    skos:definition "The content is larger than the rule accepts."@en .
+
+mroute:malformedCategory a owl:NamedIndividual , mroute:RefusalCategory ;
+    rdfs:label "malformed"@en ;
+    skos:definition "The topic or the content cannot be read as what it should be."@en .
+
+mroute:rateExceededCategory a owl:NamedIndividual , mroute:RefusalCategory ;
+    rdfs:label "rate exceeded"@en ;
+    skos:definition "More messages or bytes arrived than the rule accepts in the time."@en .
+
+mroute:forbiddenTopicCategory a owl:NamedIndividual , mroute:RefusalCategory ;
+    rdfs:label "forbidden topic"@en ;
+    skos:definition "The topic matches a pattern that the rule denies."@en .
+
+mroute:schemaMismatchCategory a owl:NamedIndividual , mroute:RefusalCategory ;
+    rdfs:label "schema mismatch"@en ;
+    skos:definition "The content does not fit the schema or the field rules that the rule states."@en .
+
+mroute:cooledCategory a owl:NamedIndividual , mroute:RefusalCategory ;
+    rdfs:label "cooled"@en ;
+    skos:definition "The sender is shut out for a time after earlier refusals."@en .
+
+mroute:ruleErrorCategory a owl:NamedIndividual , mroute:RefusalCategory ;
+    rdfs:label "rule error"@en ;
+    skos:definition "The rule failed while it was applied, so it did not decide."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( mroute:oversizeCategory mroute:malformedCategory mroute:rateExceededCategory mroute:forbiddenTopicCategory mroute:schemaMismatchCategory mroute:cooledCategory mroute:ruleErrorCategory ) .
+
+mroute:UnroutableAction a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( mroute:nackUnroutable mroute:deadLetterUnroutable mroute:dropUnroutable ) ] ;
+    rdfs:label "unroutable action"@en ;
+    skos:definition "A Descriptive Information Content Entity that names what is done with a message that no route matches."@en .
+
+mroute:nackUnroutable a owl:NamedIndividual , mroute:UnroutableAction ;
+    rdfs:label "negatively acknowledge"@en ;
+    skos:definition "The message is negatively acknowledged to its source."@en .
+
+mroute:deadLetterUnroutable a owl:NamedIndividual , mroute:UnroutableAction ;
+    rdfs:label "dead-letter"@en ;
+    skos:definition "The message is written to a dead-letter destination."@en .
+
+mroute:dropUnroutable a owl:NamedIndividual , mroute:UnroutableAction ;
+    rdfs:label "discard"@en ;
+    skos:definition "The message is acknowledged and discarded."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( mroute:nackUnroutable mroute:deadLetterUnroutable mroute:dropUnroutable ) .
+
+### Object properties
+
+mroute:hasBroker a owl:ObjectProperty ;
+    rdfs:label "has broker connection"@en ;
+    skos:definition "x has broker connection y iff the router configured by x takes messages from or sends messages to the broker that y names."@en ;
+    rdfs:domain mroute:RoutingConfiguration ;
+    rdfs:range mroute:BrokerConnection .
+
+mroute:hasRoute a owl:ObjectProperty ;
+    rdfs:label "has route"@en ;
+    skos:definition "x has route y iff the configuration x includes the route y."@en ;
+    rdfs:domain mroute:RoutingConfiguration ;
+    rdfs:range mroute:Route .
+
+mroute:offeredTo a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "offered to"@en ;
+    skos:definition "x offered to y iff the message x is handed to the router configured by y."@en ;
+    rdfs:domain mroute:Message ;
+    rdfs:range mroute:RoutingConfiguration .
+
+mroute:screensWith a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "screens with"@en ;
+    skos:definition "x screens with y iff the router configured by x examines each message against the rule chain y before routing it."@en ;
+    rdfs:domain mroute:RoutingConfiguration ;
+    rdfs:range mroute:RuleChain .
+
+mroute:unroutableAction a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "unroutable action"@en ;
+    skos:definition "x unroutable action y iff the configuration or delivery record x states that y is done with a message no route matches."@en ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( mroute:RoutingConfiguration mroute:DeliveryRecord ) ] ;
+    rdfs:range mroute:UnroutableAction .
+
+mroute:sourceBroker a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "source broker"@en ;
+    skos:definition "x source broker y iff the route x takes messages from the broker that y names."@en ;
+    rdfs:domain mroute:Route ;
+    rdfs:range mroute:BrokerConnection .
+
+mroute:targetBroker a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "target broker"@en ;
+    skos:definition "x target broker y iff the route x sends messages to the broker that y names."@en ;
+    rdfs:domain mroute:Route ;
+    rdfs:range mroute:BrokerConnection .
+
+mroute:sourceFilter a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "source filter"@en ;
+    skos:definition "x source filter y iff the route x takes the messages whose topic matches the filter y."@en ;
+    rdfs:domain mroute:Route ;
+    rdfs:range mroute:TopicFilter .
+
+mroute:denies a owl:ObjectProperty ;
+    rdfs:label "denies filter"@en ;
+    skos:definition "x denies filter y iff the ingress rule x refuses a message whose topic matches the filter y."@en ;
+    rdfs:domain mroute:IngressRule ;
+    rdfs:range mroute:TopicFilter .
+
+mroute:ruleAction a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "rule action"@en ;
+    skos:definition "x rule action y iff the ingress rule x states that y is done with a message that does not meet it."@en ;
+    rdfs:domain mroute:IngressRule ;
+    rdfs:range mroute:IngressAction .
+
+mroute:appliesTo a owl:ObjectProperty ;
+    rdfs:label "applies to broker"@en ;
+    skos:definition "x applies to broker y iff the ingress rule x is applied to messages from the broker that y names. A rule that states no broker is applied to all."@en ;
+    rdfs:domain mroute:IngressRule ;
+    rdfs:range mroute:BrokerConnection .
+
+mroute:screens a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "screens"@en ;
+    skos:definition "x screens y iff the screening x examines the message y."@en ;
+    rdfs:domain mroute:MessageScreening ;
+    rdfs:range mroute:Message .
+
+mroute:action a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "screening action"@en ;
+    skos:definition "x screening action y iff the screening x ends with y done to its message."@en ;
+    rdfs:domain mroute:MessageScreening ;
+    rdfs:range mroute:IngressAction .
+
+mroute:category a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "has refusal category"@en ;
+    skos:definition "x has refusal category y iff the verdict x states that the message had the kind of problem y."@en ;
+    rdfs:domain assess:Verdict ;
+    rdfs:range mroute:RefusalCategory .
+
+mroute:receivedFrom a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "received from"@en ;
+    skos:definition "x received from y iff the message x arrived from the broker that y names."@en ;
+    rdfs:domain mroute:Message ;
+    rdfs:range mroute:BrokerConnection .
+
+mroute:recordedMatch a owl:ObjectProperty ;
+    rdfs:label "recorded match"@en ;
+    skos:definition "x recorded match y iff a record states that the route y was matched by the topic of the message x."@en ;
+    rdfs:domain mroute:Message ;
+    rdfs:range mroute:Route .
+
+mroute:records a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf cco:ont00001808 ;
+    rdfs:label "records"@en ;
+    skos:definition "x records y iff the delivery record x states what was done with the message y."@en ;
+    rdfs:domain mroute:DeliveryRecord ;
+    rdfs:range mroute:Message .
+
+### Datatype properties
+
+mroute:filterText a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "filter text"@en ;
+    skos:definition "x filter text y iff y is the text of the topic filter x."@en ;
+    rdfs:domain mroute:TopicFilter ;
+    rdfs:range xsd:string .
+
+mroute:targetTopic a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "target topic"@en ;
+    skos:definition "x target topic y iff the route x sends messages under the topic name y."@en ;
+    rdfs:domain mroute:Route ;
+    rdfs:range xsd:string .
+
+mroute:topicName a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "topic name"@en ;
+    skos:definition "x topic name y iff the message x is sent under the topic name y."@en ;
+    rdfs:domain mroute:Message ;
+    rdfs:range xsd:string .
+
+mroute:brokerName a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "broker name"@en ;
+    skos:definition "x broker name y iff y is the name by which the router knows the broker of x."@en ;
+    rdfs:domain mroute:BrokerConnection ;
+    rdfs:range xsd:string .
+
+mroute:ruleType a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "rule type"@en ;
+    skos:definition "x rule type y iff y names the kind of check the ingress rule x makes."@en ;
+    rdfs:domain mroute:IngressRule ;
+    rdfs:range xsd:string .
+
+mroute:hasContentFilter a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "has content filter"@en ;
+    skos:definition "x has content filter y iff y says whether the route x also selects messages by their content."@en ;
+    rdfs:domain mroute:Route ;
+    rdfs:range xsd:boolean .
+
+mroute:acknowledged a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "was acknowledged"@en ;
+    skos:definition "x was acknowledged y iff the delivery record x states by y whether the message was acknowledged to its source."@en ;
+    rdfs:domain mroute:DeliveryRecord ;
+    rdfs:range xsd:boolean .
+
+mroute:negativelyAcknowledged a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "was negatively acknowledged"@en ;
+    skos:definition "x was negatively acknowledged y iff the delivery record x states by y whether the message was negatively acknowledged to its source."@en ;
+    rdfs:domain mroute:DeliveryRecord ;
+    rdfs:range xsd:boolean .
+
+mroute:deadLetterCount a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "dead letter count"@en ;
+    skos:definition "x dead letter count y iff the delivery record x states that y messages were written to a dead-letter destination."@en ;
+    rdfs:domain mroute:DeliveryRecord ;
+    rdfs:range xsd:nonNegativeInteger .
+
+mroute:maxPayloadBytes a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "payload size limit"@en ;
+    skos:definition "x payload size limit y iff the ingress rule x refuses a message whose content is larger than y bytes."@en ;
+    rdfs:domain mroute:IngressRule ;
+    rdfs:range xsd:nonNegativeInteger .

@@ -18,6 +18,7 @@
     <uri id="control-assurance" name="https://bsommers.github.io/ontology-catalog/tier3/control-assurance" uri="ontologies/tier3/security/control-assurance.ttl"/>
     <uri id="scholarly" name="https://bsommers.github.io/ontology-catalog/tier3/scholarly" uri="ontologies/tier3/scholarly/scholarly.ttl"/>
     <uri id="agent-capability" name="https://bsommers.github.io/ontology-catalog/tier3/agent-capability" uri="ontologies/tier3/agent/agent-capability.ttl"/>
+    <uri id="message-routing" name="https://bsommers.github.io/ontology-catalog/tier3/message-routing" uri="ontologies/tier3/messaging/message-routing.ttl"/>
     <uri id="game-factory-lines" name="https://bsommers.github.io/ontology-catalog/tier3/game-factory-lines" uri="ontologies/tier3/game/game-factory-lines.ttl"/>
     <uri id="bridge-game-factory-lines" name="https://bsommers.github.io/ontology-catalog/bridge/game-factory-lines" uri="ontologies/bridges/game-factory-lines-bridge.ttl"/>
     <uri id="bridge-action-catalog" name="https://bsommers.github.io/ontology-catalog/bridge/action-catalog" uri="ontologies/bridges/action-catalog-bridge.ttl"/>
