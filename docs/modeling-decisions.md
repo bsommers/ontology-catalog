@@ -305,3 +305,24 @@ No mapping is asserted for these pairs until one data set uses both.
   what the rules compute from numbers and name patterns. `cap:callRisk` stands for the risk in a
   mode. Written out from the four risk properties, that risk left CVC5 without an answer.
 
+## Tier 3: message routing
+
+See [message-routing.md](message-routing.md).
+
+- **A route and a routing configuration are CCO Process Regulations.** A route states no objective,
+  so it is not a plan.
+- **A topic filter is an individual**, because routes and deny rules both point at filters. A topic
+  name is text on its message.
+- **A broker connection is not `sd:Software`.** The data holds a name, not a program.
+- **A message is a CCO Message.** The module's class is a subclass of it, for a message sent under a
+  topic name.
+- **The ingress rules are `assess:Criterion`, their chain an `assess:CriterionSet`, and a screening an
+  `assess:Assessment`.** Nothing was added to tier 2.
+- **The action is on the screening, not in a verdict.** `assess:VerdictValue` has no allow, drop or
+  reject, so they are a closed set of their own. An allowed message has no verdict: the code states
+  no rule for it, and a verdict needs a criterion. No `met` verdict is invented for each rule.
+- **A rule that failed gives an `inconclusive` verdict**, and the action then comes from the firewall's
+  setting for errors, not from the rule.
+- **Near terms** in `agent-capability` and `game-production` are not mapped. See the table on the
+  module page.
+

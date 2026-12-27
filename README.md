@@ -10,7 +10,8 @@ samples whose answer is known. A fourth is scholarly reading: works, reading lis
 works and what each statement cites. A fifth is music production: album forges, their personas, and what
 listeners report. It shares a general module for digital factories with games. A sixth is agent capability:
 what a service offers to a caller, what each call is declared to risk, need and cost, and which calls a
-policy lets through.
+policy lets through. A seventh is message routing: the brokers and routes of a message bridge, the
+rules that screen a message and what happens to one that no route matches.
 
 ## The stack
 
@@ -25,6 +26,7 @@ policy lets through.
 | 3 domain | control assurance | `control-assurance` (`ca:`) |
 | 3 domain | scholarly | `scholarly` (`sch:`) |
 | 3 domain | agent capability | `agent-capability` (`cap:`) |
+| 3 domain | message routing | `message-routing` (`mroute:`) |
 | 4 instance | individual games, runs, fleets of repositories and scans | `examples/tier4/`, `data/tier4/` |
 | bridge | alignments | `bridge-game-factory-lines`, `bridge-action-catalog` |
 
@@ -53,6 +55,7 @@ graph BT
   ia --> sch[scholarly]
   sd --> cap[agent-capability]
   assess --> cap
+  assess --> mroute[message-routing]
   cco --> lines[game-factory-lines packs]
   gprod --> b1[bridge: game-factory-lines]
   lines --> b1
@@ -67,10 +70,10 @@ Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/). The reasoner also needs
 ```bash
 uv sync                      # rdflib, pyshacl; add --all-extras for the HermiT reasoner
 uv run ocat modules          # list modules by tier
-uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 25 s)
+uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 27 s)
                              # shapes come from the modules that declare them in catalog.json
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 1715 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 1794 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
@@ -90,6 +93,7 @@ to local files.
 | `ocat convert-controls FILE [--base IRI] [--out F] [--validate \| --reduce]` | Converts a JSON index of NIST SP 800-53 controls to tier 4 Turtle under `control-assurance`. `--reduce` writes the index from NIST's OSCAL catalog. |
 | `ocat convert-reading FILE... --base IRI [--taxonomy FILE] [--out F] [--validate]` | Converts corpus files of a reading collection to tier 4 Turtle under `scholarly`. |
 | `ocat convert-capabilities FILE... [--policy FILE] [--base IRI] [--attribution TEXT] [--out F] [--validate \| --reduce]` | Converts gateway service descriptors and a policy to tier 4 Turtle under `agent-capability`. `--reduce` writes one descriptor with only the mapped fields. |
+| `ocat convert-routing FILE... [--base IRI] [--attribution TEXT] [--out F] [--validate \| --reduce]` | Converts the conformance vectors of a message bridge, with a file written by hand, to tier 4 Turtle under `message-routing`. `--reduce` writes one vector file with only the kept fields. |
 | `ocat logic MODULE [--out F] [--check]` | Writes a module's declarations for its OntoLogic logic companion. With `--check`, exits 1 if the file is stale or a `.logic` file of the module uses an undeclared name, or is malformed. A `.logic` file with only comments is malformed. Two modules have a companion: [control assurance](docs/control-assurance.md#logic-companion) and [agent capability](docs/agent-capability.md#logic-companion). |
 | `ocat validate FILES` | Checks Turtle instance files against every declared SHACL file. |
 | `ocat site [--out DIR]` | Builds the static site that serves each module at its IRI (`<iri>.html` with one anchor per term, and `<iri>.ttl`). |
@@ -105,7 +109,7 @@ or no Java).
 
 Hand-written: `ontologies/meta.ttl`, `ontologies/tier2/*`, `game-core`, `game-asset`,
 `game-production`, `repo-ecosystem`, `code-weakness`, `control-assurance`, `scholarly`, `music-production`,
-`agent-capability`, `shapes/`,
+`agent-capability`, `message-routing`, `shapes/`,
 `examples/tier4/` other than `knights.ttl`, `isometric-builder.ttl`, `lantern-ferry.ttl` and
 `alphascan-import.ttl`, `examples/game/`, `examples/sarif/`, `examples/fixtures/`,
 `queries/`, and `mappings/game-factory-lines.json` (the alignment table).
@@ -120,6 +124,8 @@ of them is stale. `examples/tier4/alphascan-import.ttl` is written by `ocat conv
 `vendor/nist/sp800-53-r5-index.json`, and a test fails when it is stale.
 `data/tier4/game-factory-gateway-capabilities.ttl` is written by `ocat convert-capabilities` from
 `vendor/game-factory-gateway/`, and a test fails when it is stale.
+`data/tier4/postoffice-routing.ttl` is written by `ocat convert-routing` from `vendor/postoffice/`,
+and a test fails when it is stale.
 
 ## Further reading
 
@@ -138,6 +144,8 @@ of them is stale. `examples/tier4/alphascan-import.ttl` is written by `ocat conv
   importer.
 - [docs/agent-capability.md](docs/agent-capability.md): the agent capability module, its rules,
   competency questions, importer and logic companion.
+- [docs/message-routing.md](docs/message-routing.md): the message routing module, its rules,
+  competency questions and importer.
 - [docs/modeling-decisions.md](docs/modeling-decisions.md): why things sit where they do in BFO and CCO.
 - [docs/architecture.md](docs/architecture.md): the tooling, the generation pipeline and the checks.
 - [docs/reports/game-factory-alignment.md](docs/reports/game-factory-alignment.md): every
@@ -146,4 +154,4 @@ of them is stale. `examples/tier4/alphascan-import.ttl` is written by `ocat conv
 
 ## Licence
 
-The catalog's own modules are Apache-2.0. BFO is CC BY 4.0 and CCO is BSD-3-Clause; the NIST control facts are public domain in the United States and CC0 1.0 worldwide; see `vendor/`. The gateway descriptors under `vendor/game-factory-gateway/` and the data made from them are from the repository `game-factory-gateway` at commit `5499c52`, Apache-2.0, with fields left out.
+The catalog's own modules are Apache-2.0. BFO is CC BY 4.0 and CCO is BSD-3-Clause; the NIST control facts are public domain in the United States and CC0 1.0 worldwide; see `vendor/`. The gateway descriptors under `vendor/game-factory-gateway/` and the data made from them are from the repository `game-factory-gateway` at commit `5499c52`, Apache-2.0, with fields left out. The vectors and inputs under `vendor/postoffice/` and the data made from them are from the repository `PostOffice` at commit `a9ccd3c`, Apache-2.0, with fields left out; its records were generated by that project's own code from inputs written by hand.
