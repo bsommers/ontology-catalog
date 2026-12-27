@@ -11,7 +11,7 @@ from ontology_catalog import bar, bar_data, checks, cli, generate, logic
 from ontology_catalog.catalog import Catalog, CatalogError
 from conftest import ROOT
 
-HELD = ["music-production", "code-weakness", "control-assurance", "scholarly"]
+HELD = ["music-production", "code-weakness", "control-assurance", "scholarly", "agent-capability"]
 FIXTURES = "examples/fixtures/scholarly"
 QUERIES = "queries/scholarly"
 TURTLE = "ontologies/tier3/scholarly/scholarly.ttl"

@@ -1,0 +1,31 @@
+# 4. Which capabilities may the HTTP and MCP surfaces call under a policy, and which are marked
+# read-only or destructive? Change the label in VALUES to ask about another policy. The risk is that of
+# the policy's default mode. Proposed capabilities, and those the policy denies or whose risk it does
+# not allow, are left out.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+SELECT ?surface ?name ?readOnly ?destructive WHERE {
+  VALUES ?policyName { "base policy" }
+  VALUES ?way { cap:httpSurface cap:mcpSurface }
+  ?policy rdfs:label ?policyName ; cap:defaultMode ?default .
+  ?service cap:offers ?capability .
+  ?capability cap:qualifiedName ?name ; cap:risk ?declared .
+  OPTIONAL { ?capability cap:riskWhenFake ?whenFake }
+  OPTIONAL { ?capability cap:riskWhenOffline ?whenOffline }
+  OPTIONAL { ?capability cap:riskWhenReal ?whenReal }
+  BIND (IF(?default = cap:fakeMode && BOUND(?whenFake), ?whenFake,
+        IF(?default = cap:offlineMode && BOUND(?whenOffline), ?whenOffline,
+        IF(?default = cap:realMode && BOUND(?whenReal), ?whenReal, ?declared))) AS ?risk)
+  FILTER EXISTS { ?policy cap:allowsRisk ?risk }
+  FILTER (NOT EXISTS { ?policy cap:hasSurfaceLimit ?any . ?any cap:limitsSurface ?way }
+      || EXISTS { ?policy cap:hasSurfaceLimit ?limit . ?limit cap:limitsSurface ?way ; cap:surfaceAllowsRisk ?risk })
+  FILTER NOT EXISTS { ?capability cap:proposed true }
+  FILTER NOT EXISTS { ?policy cap:deniesCapability ?capability }
+  FILTER NOT EXISTS { ?policy cap:deniesService ?service }
+  FILTER (NOT EXISTS { ?policy cap:restrictsServices true } || EXISTS { ?policy cap:allowsOnlyService ?service })
+  OPTIONAL { ?capability cap:readOnlyHint ?readOnly }
+  OPTIONAL { ?capability cap:destructiveHint ?destructive }
+  BIND (REPLACE(STRAFTER(STR(?way), "#"), "Surface$", "") AS ?surface)
+} ORDER BY ?surface ?name

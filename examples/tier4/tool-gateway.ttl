@@ -1,0 +1,197 @@
+# Invented example: a made-up gateway with two made-up services, three call policies, one approval grant
+# and four decisions on call requests. No service, person, host, path or secret in it is real, and no
+# real gateway recorded these decisions.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+@prefix ex: <https://example.org/tool-gateway/> .
+
+### The services
+
+ex:labelmaker a cap:Service ; rdfs:label "labelmaker" ; cap:serviceId "labelmaker" ; cap:serviceKind "cli" ;
+    ia:hasVersion ex:labelmaker-version ;
+    cap:offers ex:labelmaker-list , ex:labelmaker-plan , ex:labelmaker-render , ex:labelmaker-publish ,
+        ex:labelmaker-wipe .
+ex:labelmaker-version a ia:VersionIdentifier ; ia:identifierText "1.0.0" .
+
+ex:printshop a cap:Service ; rdfs:label "printshop" ; cap:serviceId "printshop" ; cap:serviceKind "http" ;
+    cap:offers ex:printshop-render , ex:printshop-preview .
+
+### Their capabilities
+
+ex:labelmaker-list a cap:Capability ; rdfs:label "labelmaker.list" ;
+    cap:capabilityName "list" ; cap:qualifiedName "labelmaker.list" ;
+    cap:risk cap:readRisk ; cap:readOnlyHint true ; cap:offeredOn cap:cliSurface .
+
+ex:labelmaker-plan a cap:Capability ; rdfs:label "labelmaker.plan" ;
+    cap:capabilityName "plan" ; cap:qualifiedName "labelmaker.plan" ;
+    cap:risk cap:readRisk ; cap:supportsMode cap:fakeMode , cap:realMode ; cap:approvalNeed cap:approvalNever .
+
+ex:labelmaker-render a cap:Capability ; rdfs:label "labelmaker.render" ;
+    cap:capabilityName "render" ; cap:qualifiedName "labelmaker.render" ;
+    cap:risk cap:writeRisk ; cap:riskWhenReal cap:netRisk ; cap:supportsMode cap:fakeMode , cap:realMode ;
+    cap:approvalNeed cap:approvalReal ;
+    cap:costModel cap:estimatedCost ; cap:estimatedBy ex:labelmaker-plan ; cap:billableIn cap:realMode ;
+    cap:logicalName "labels.render" ; cap:conceptTag "ex:label.print" .
+
+ex:labelmaker-publish a cap:Capability ; rdfs:label "labelmaker.publish" ;
+    cap:capabilityName "publish" ; cap:qualifiedName "labelmaker.publish" ;
+    cap:risk cap:netRisk ; cap:costModel cap:noCost .
+
+ex:labelmaker-wipe a cap:Capability ; rdfs:label "labelmaker.wipe" ;
+    cap:capabilityName "wipe" ; cap:qualifiedName "labelmaker.wipe" ;
+    cap:risk cap:writeRisk ; cap:destructiveHint true ; cap:requiresConfirmation true .
+
+ex:printshop-render a cap:Capability ; rdfs:label "printshop.render" ;
+    cap:capabilityName "render" ; cap:qualifiedName "printshop.render" ;
+    cap:risk cap:writeRisk ; cap:logicalName "labels.render" .
+
+ex:printshop-preview a cap:Capability ; rdfs:label "printshop.preview" ;
+    cap:capabilityName "preview" ; cap:qualifiedName "printshop.preview" ;
+    cap:risk cap:readRisk ; cap:supportsMode cap:realMode ; cap:proposed true ;
+    cap:costModel cap:fixedCost ; cap:fixedUsd 0.50 ; cap:billableIn cap:realMode .
+
+### The policies and the grant
+
+ex:base-policy a cap:Policy ; rdfs:label "base policy" ;
+    cap:defaultMode cap:fakeMode ; cap:restrictsServices false ;
+    cap:allowsMode cap:fakeMode , cap:offlineMode , cap:realMode ;
+    cap:allowsRisk cap:readRisk , cap:writeRisk , cap:execRisk , cap:netRisk ;
+    cap:hasSurfaceLimit ex:base-http , ex:base-mcp ;
+    cap:approvalForMode cap:realMode ; cap:approvalForRisk cap:netRisk ;
+    cap:perRunUsd 20.0 ; cap:perFactoryUsd 100.0 ; cap:unknownCostRule "reserve" ; cap:maxDepth "3"^^xsd:positiveInteger .
+ex:base-http a cap:SurfaceLimit ; cap:limitsSurface cap:httpSurface ; cap:surfaceAllowsRisk cap:readRisk , cap:writeRisk .
+ex:base-mcp a cap:SurfaceLimit ; cap:limitsSurface cap:mcpSurface ; cap:surfaceAllowsRisk cap:readRisk , cap:writeRisk .
+
+ex:project-policy a cap:ProjectPolicy ; rdfs:label "project policy" ; cap:narrows ex:base-policy ;
+    cap:defaultMode cap:fakeMode ; cap:restrictsServices false ;
+    cap:allowsMode cap:fakeMode , cap:offlineMode , cap:realMode ;
+    cap:allowsRisk cap:readRisk , cap:writeRisk , cap:execRisk , cap:netRisk ;
+    cap:hasSurfaceLimit ex:project-http , ex:project-mcp ;
+    cap:approvalForMode cap:realMode ; cap:approvalForRisk cap:netRisk ;
+    cap:approvalPattern "labelmaker.wipe" ; cap:deniesCapability ex:printshop-render ;
+    cap:perDayUsd 5.0 ; cap:maxDepth "3"^^xsd:positiveInteger .
+ex:project-http a cap:SurfaceLimit ; cap:limitsSurface cap:httpSurface ; cap:surfaceAllowsRisk cap:readRisk , cap:writeRisk .
+ex:project-mcp a cap:SurfaceLimit ; cap:limitsSurface cap:mcpSurface ; cap:surfaceAllowsRisk cap:readRisk , cap:writeRisk .
+
+ex:batch-policy a cap:Policy ; rdfs:label "batch policy" ;
+    cap:defaultMode cap:fakeMode ; cap:restrictsServices true ; cap:allowsOnlyService ex:labelmaker ;
+    cap:deniesService ex:printshop ;
+    cap:allowsMode cap:fakeMode ; cap:allowsRisk cap:readRisk , cap:writeRisk ;
+    cap:perCallUsd 2.0 ; cap:unknownCostRule "deny" .
+
+ex:render-grant a cap:ApprovalGrant ; rdfs:label "grant for labelmaker.render" ; cap:grantPattern "labelmaker.render" .
+
+### Four requests and the decision on each, with one verdict for each check the gateway would make
+
+ex:d1-request a cap:CallRequest ; rdfs:label "plan in fake mode" ;
+    cap:requests ex:labelmaker-plan ; cap:inMode cap:fakeMode ; cap:onSurface cap:cliSurface .
+ex:d1 a cap:PolicyDecision ; cap:decidesRequest ex:d1-request ; cap:underPolicy ex:base-policy ;
+    cap:allowed true ;
+    cco:ont00001986 ex:d1-service , ex:d1-depth , ex:d1-mode , ex:d1-modeAllowed , ex:d1-risk , ex:d1-path , ex:d1-approval , ex:d1-cost .
+ex:d1-service a assess:Verdict ; assess:hasSubject ex:d1-request ;
+    assess:againstCriterion cap:serviceCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d1-depth a assess:Verdict ; assess:hasSubject ex:d1-request ;
+    assess:againstCriterion cap:depthCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d1-mode a assess:Verdict ; assess:hasSubject ex:d1-request ;
+    assess:againstCriterion cap:modeCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d1-modeAllowed a assess:Verdict ; assess:hasSubject ex:d1-request ;
+    assess:againstCriterion cap:modeAllowedCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d1-risk a assess:Verdict ; assess:hasSubject ex:d1-request ;
+    assess:againstCriterion cap:riskCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d1-path a assess:Verdict ; assess:hasSubject ex:d1-request ;
+    assess:againstCriterion cap:pathCheck ; assess:hasValue assess:notApplicable ; assess:hasEvidence ex:base-policy ;
+    assess:reason "no path inputs" .
+ex:d1-approval a assess:Verdict ; assess:hasSubject ex:d1-request ;
+    assess:againstCriterion cap:approvalCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d1-cost a assess:Verdict ; assess:hasSubject ex:d1-request ;
+    assess:againstCriterion cap:costCheck ; assess:hasValue assess:notApplicable ; assess:hasEvidence ex:base-policy ;
+    assess:reason "not billable" .
+
+ex:d2-request a cap:CallRequest ; rdfs:label "render offline" ;
+    cap:requests ex:labelmaker-render ; cap:inMode cap:offlineMode ; cap:onSurface cap:cliSurface .
+ex:d2 a cap:PolicyDecision ; cap:decidesRequest ex:d2-request ; cap:underPolicy ex:base-policy ;
+    cap:allowed false ;
+    cap:refusedBy ex:d2-mode ;
+    cco:ont00001986 ex:d2-service , ex:d2-depth , ex:d2-mode , ex:d2-modeAllowed , ex:d2-risk , ex:d2-path , ex:d2-approval , ex:d2-cost .
+ex:d2-service a assess:Verdict ; assess:hasSubject ex:d2-request ;
+    assess:againstCriterion cap:serviceCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d2-depth a assess:Verdict ; assess:hasSubject ex:d2-request ;
+    assess:againstCriterion cap:depthCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d2-mode a assess:Verdict ; assess:hasSubject ex:d2-request ;
+    assess:againstCriterion cap:modeCheck ; assess:hasValue assess:notMet ; assess:hasEvidence ex:base-policy ;
+    cap:refusalCode "MODE_UNSUPPORTED" .
+ex:d2-modeAllowed a assess:Verdict ; assess:hasSubject ex:d2-request ;
+    assess:againstCriterion cap:modeAllowedCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d2-risk a assess:Verdict ; assess:hasSubject ex:d2-request ;
+    assess:againstCriterion cap:riskCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d2-path a assess:Verdict ; assess:hasSubject ex:d2-request ;
+    assess:againstCriterion cap:pathCheck ; assess:hasValue assess:notApplicable ; assess:hasEvidence ex:base-policy ;
+    assess:reason "no path inputs" .
+ex:d2-approval a assess:Verdict ; assess:hasSubject ex:d2-request ;
+    assess:againstCriterion cap:approvalCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d2-cost a assess:Verdict ; assess:hasSubject ex:d2-request ;
+    assess:againstCriterion cap:costCheck ; assess:hasValue assess:notApplicable ; assess:hasEvidence ex:base-policy ;
+    assess:reason "not billable" .
+
+ex:d3-request a cap:CallRequest ; rdfs:label "render real without cap" ;
+    cap:requests ex:labelmaker-render ; cap:inMode cap:realMode ; cap:onSurface cap:cliSurface .
+ex:d3 a cap:PolicyDecision ; cap:decidesRequest ex:d3-request ; cap:underPolicy ex:base-policy ;
+    cap:allowed false ;
+    cap:presentsGrant ex:render-grant ;
+    cap:refusedBy ex:d3-costCap ;
+    cco:ont00001986 ex:d3-service , ex:d3-depth , ex:d3-mode , ex:d3-modeAllowed , ex:d3-risk , ex:d3-path , ex:d3-approval , ex:d3-costCap , ex:d3-costKnown .
+ex:d3-service a assess:Verdict ; assess:hasSubject ex:d3-request ;
+    assess:againstCriterion cap:serviceCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d3-depth a assess:Verdict ; assess:hasSubject ex:d3-request ;
+    assess:againstCriterion cap:depthCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d3-mode a assess:Verdict ; assess:hasSubject ex:d3-request ;
+    assess:againstCriterion cap:modeCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d3-modeAllowed a assess:Verdict ; assess:hasSubject ex:d3-request ;
+    assess:againstCriterion cap:modeAllowedCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d3-risk a assess:Verdict ; assess:hasSubject ex:d3-request ;
+    assess:againstCriterion cap:riskCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d3-path a assess:Verdict ; assess:hasSubject ex:d3-request ;
+    assess:againstCriterion cap:pathCheck ; assess:hasValue assess:notApplicable ; assess:hasEvidence ex:base-policy ;
+    assess:reason "no path inputs" .
+ex:d3-approval a assess:Verdict ; assess:hasSubject ex:d3-request ;
+    assess:againstCriterion cap:approvalCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy , ex:render-grant .
+ex:d3-costCap a assess:Verdict ; assess:hasSubject ex:d3-request ;
+    assess:againstCriterion cap:costCapCheck ; assess:hasValue assess:notMet ; assess:hasEvidence ex:base-policy ;
+    cap:refusalCode "BUDGET_REQUIRED" .
+ex:d3-costKnown a assess:Verdict ; assess:hasSubject ex:d3-request ;
+    assess:againstCriterion cap:costKnownCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+
+ex:d4-request a cap:CallRequest ; rdfs:label "render real with a cap" ;
+    cap:requests ex:labelmaker-render ; cap:inMode cap:realMode ; cap:onSurface cap:cliSurface ;
+    cap:costCapUsd 5.0 ; cap:estimatedUsd 2.0 .
+ex:d4 a cap:PolicyDecision ; cap:decidesRequest ex:d4-request ; cap:underPolicy ex:base-policy ;
+    cap:allowed true ;
+    cap:presentsGrant ex:render-grant ;
+    cco:ont00001986 ex:d4-service , ex:d4-depth , ex:d4-mode , ex:d4-modeAllowed , ex:d4-risk , ex:d4-path , ex:d4-approval , ex:d4-costCap , ex:d4-callBudget , ex:d4-runBudget , ex:d4-factoryBudget .
+ex:d4-service a assess:Verdict ; assess:hasSubject ex:d4-request ;
+    assess:againstCriterion cap:serviceCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d4-depth a assess:Verdict ; assess:hasSubject ex:d4-request ;
+    assess:againstCriterion cap:depthCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d4-mode a assess:Verdict ; assess:hasSubject ex:d4-request ;
+    assess:againstCriterion cap:modeCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d4-modeAllowed a assess:Verdict ; assess:hasSubject ex:d4-request ;
+    assess:againstCriterion cap:modeAllowedCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d4-risk a assess:Verdict ; assess:hasSubject ex:d4-request ;
+    assess:againstCriterion cap:riskCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d4-path a assess:Verdict ; assess:hasSubject ex:d4-request ;
+    assess:againstCriterion cap:pathCheck ; assess:hasValue assess:notApplicable ; assess:hasEvidence ex:base-policy ;
+    assess:reason "no path inputs" .
+ex:d4-approval a assess:Verdict ; assess:hasSubject ex:d4-request ;
+    assess:againstCriterion cap:approvalCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy , ex:render-grant .
+ex:d4-costCap a assess:Verdict ; assess:hasSubject ex:d4-request ;
+    assess:againstCriterion cap:costCapCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d4-callBudget a assess:Verdict ; assess:hasSubject ex:d4-request ;
+    assess:againstCriterion cap:callBudgetCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d4-runBudget a assess:Verdict ; assess:hasSubject ex:d4-request ;
+    assess:againstCriterion cap:runBudgetCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .
+ex:d4-factoryBudget a assess:Verdict ; assess:hasSubject ex:d4-request ;
+    assess:againstCriterion cap:factoryBudgetCheck ; assess:hasValue assess:met ; assess:hasEvidence ex:base-policy .

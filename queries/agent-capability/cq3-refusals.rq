@@ -1,0 +1,15 @@
+# 3. Which check refused this request, and which other checks failed? One row for each failed check of
+# each refused request, in rank order. ?first is true for the check that refused it.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+SELECT ?request ?check ?code ?first WHERE {
+  ?decision a cap:PolicyDecision ; cap:decidesRequest ?asked ; cap:allowed false ; cco:ont00001986 ?verdict .
+  ?verdict assess:hasValue assess:notMet ; assess:againstCriterion ?criterion .
+  ?criterion cap:checkRank ?rank ; rdfs:label ?check .
+  OPTIONAL { ?asked rdfs:label ?label }
+  BIND (COALESCE(?label, STR(?asked)) AS ?request)
+  OPTIONAL { ?verdict cap:refusalCode ?code }
+  BIND (EXISTS { ?decision cap:refusedBy ?verdict } AS ?first)
+} ORDER BY ?request ?rank

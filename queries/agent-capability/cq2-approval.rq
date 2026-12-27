@@ -1,0 +1,36 @@
+# 2. Under a given policy, which capabilities need approval, in which mode, and why? Change the label
+# in VALUES to ask about another policy. One row for each reason and each mode the capability supports;
+# the mode is empty for a capability without modes. A need the capability declares switches off the
+# policy's mode and risk rules, so only a named pattern adds to it.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+SELECT ?name ?mode ?reason WHERE {
+  VALUES ?policyName { "project policy" }
+  VALUES ?rule { 1 2 3 4 5 }
+  ?policy rdfs:label ?policyName ; cap:defaultMode ?default .
+  ?service cap:offers ?capability ; cap:serviceId ?serviceId .
+  ?capability cap:qualifiedName ?name ; cap:risk ?declared .
+  OPTIONAL { ?capability cap:supportsMode ?in }
+  OPTIONAL { ?capability cap:riskWhenFake ?whenFake }
+  OPTIONAL { ?capability cap:riskWhenOffline ?whenOffline }
+  OPTIONAL { ?capability cap:riskWhenReal ?whenReal }
+  BIND (IF(BOUND(?in) && ?in = cap:fakeMode && BOUND(?whenFake), ?whenFake,
+        IF(BOUND(?in) && ?in = cap:offlineMode && BOUND(?whenOffline), ?whenOffline,
+        IF(BOUND(?in) && ?in = cap:realMode && BOUND(?whenReal), ?whenReal, ?declared))) AS ?risk)
+  BIND (REPLACE(STRAFTER(STR(?in), "#"), "Mode$", "") AS ?mode)
+  BIND (REPLACE(STRAFTER(STR(?risk), "#"), "Risk$", "") AS ?riskName)
+  BIND (EXISTS { ?capability cap:approvalNeed ?stated } AS ?states)
+  FILTER (
+    (?rule = 1 && EXISTS { ?capability cap:approvalNeed cap:approvalAlways })
+    || (?rule = 2 && BOUND(?in) && ?in = cap:realMode && EXISTS { ?capability cap:approvalNeed cap:approvalReal })
+    || (?rule = 3 && !?states && BOUND(?in) && EXISTS { ?policy cap:approvalForMode ?in })
+    || (?rule = 4 && !?states && EXISTS { ?policy cap:approvalForRisk ?risk })
+    || (?rule = 5 && EXISTS { ?policy cap:approvalPattern ?pattern .
+          FILTER (STR(?pattern) = "*" || STR(?pattern) = CONCAT(STR(?serviceId), ".*") || STR(?pattern) = STR(?name)) })
+  )
+  BIND (IF(?rule = 1, "declared always", IF(?rule = 2, "declared real",
+        IF(?rule = 3, CONCAT("policy mode ", COALESCE(?mode, "")),
+        IF(?rule = 4, CONCAT("policy risk ", ?riskName), "policy names it")))) AS ?reason)
+} ORDER BY ?name ?mode ?rule

@@ -169,7 +169,8 @@
       "file": "ontologies/tier3/agent/agent-capability.ttl",
       "prefixes": {"cap": "https://bsommers.github.io/ontology-catalog/tier3/agent-capability#"},
       "imports": ["software-development", "assessment"],
-      "shapes": ["shapes/agent-capability.shacl.ttl"]
+      "shapes": ["shapes/agent-capability.shacl.ttl"],
+      "bar": true
     },
     {
       "id": "game-factory-lines",

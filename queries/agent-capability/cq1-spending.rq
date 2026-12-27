@@ -1,0 +1,14 @@
+# 1. Which capabilities are declared able to spend money, in which modes, by what cost model, and what
+# estimates the cost? The answer is what is declared: a capability that declares no cost model is not
+# listed, whatever it does.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+SELECT ?name ?mode ?model ?estimator WHERE {
+  ?capability a cap:Capability ; cap:qualifiedName ?name ; cap:costModel ?costModel ; cap:billableIn ?billed .
+  FILTER (?costModel != cap:noCost)
+  OPTIONAL { ?capability cap:estimatedBy/cap:qualifiedName ?estimator }
+  BIND (REPLACE(STRAFTER(STR(?billed), "#"), "Mode$", "") AS ?mode)
+  BIND (REPLACE(STRAFTER(STR(?costModel), "#"), "Cost$", "") AS ?model)
+} ORDER BY ?name ?mode

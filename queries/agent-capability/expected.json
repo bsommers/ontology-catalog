@@ -1,0 +1,32 @@
+{
+ "cq1-spending": [
+  ["labelmaker.render", "real", "estimated", "labelmaker.plan"],
+  ["printshop.preview", "real", "fixed", null]
+ ],
+ "cq2-approval": [
+  ["labelmaker.publish", null, "policy risk net"],
+  ["labelmaker.render", "real", "declared real"],
+  ["labelmaker.wipe", null, "policy names it"],
+  ["printshop.preview", "real", "policy mode real"]
+ ],
+ "cq3-refusals": [
+  ["render offline", "mode check", "MODE_UNSUPPORTED", "true"],
+  ["render real without cap", "cost cap check", "BUDGET_REQUIRED", "true"]
+ ],
+ "cq4-surfaces": [
+  ["http", "labelmaker.list", "true", null],
+  ["http", "labelmaker.plan", null, null],
+  ["http", "labelmaker.render", null, null],
+  ["http", "labelmaker.wipe", null, "true"],
+  ["http", "printshop.render", null, null],
+  ["mcp", "labelmaker.list", "true", null],
+  ["mcp", "labelmaker.plan", null, null],
+  ["mcp", "labelmaker.render", null, null],
+  ["mcp", "labelmaker.wipe", null, "true"],
+  ["mcp", "printshop.render", null, null]
+ ],
+ "cq5-providers": [
+  ["labels.render", "labelmaker", "labelmaker.render", "false"],
+  ["labels.render", "printshop", "printshop.render", "false"]
+ ]
+}

@@ -1,0 +1,12 @@
+# 5. Which capabilities provide this logical name or concept tag? Change the text in VALUES to ask
+# about another one.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cco: <https://www.commoncoreontologies.org/>
+PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+SELECT ?wanted ?service ?name ?proposed WHERE {
+  VALUES ?wanted { "labels.render" }
+  ?capability cap:logicalName|cap:conceptTag ?wanted ; cap:qualifiedName ?name .
+  ?offering cap:offers ?capability ; cap:serviceId ?service .
+  BIND (EXISTS { ?capability cap:proposed true } AS ?proposed)
+} ORDER BY ?wanted ?name
