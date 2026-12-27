@@ -1,8 +1,9 @@
 """Write a module's declarations in OntoLogic, so that hand-written rules can be checked by solvers.
 
 The output holds the module's classes, the classes its SHACL rules name, their ancestors, the object
-properties those rules use, the individuals of those classes and the disjointness that the OWL files
-state between them. It is a pure function of the Turtle and shapes files.
+properties those rules use, the individuals of those classes that owl:oneOf closes, the individuals
+of those classes that the rules name, and the disjointness that the OWL files state between the
+classes. It is a pure function of the Turtle and shapes files.
 
 OntoLogic 1.8.3 accepts a name that nothing declares, so a misspelt name can make a clash go away
 without any message. undeclared_names finds such names in a logic file.
@@ -25,6 +26,8 @@ SKIPPED_PARENTS = (OWL.Thing, RDFS.Resource)
 TOKEN = re.compile(r'("(?:\\.|[^"\\])*+("?))|(;[^\n]*)|([()])|([^\s()";]+)', re.S)
 # prefix:name in the text of a SPARQL query
 CURIE = re.compile(r"(?<![\w-])-*+([A-Za-z][\w-]*+):(\w+)")
+# <IRI> in the text of a SPARQL query
+FULL_IRI = re.compile(r"<(https?://[^<>\"{}\s]++)>")
 # Words of the language itself, which no file declares.
 KEYWORDS = frozenset("and or not implies if iff = eq != ne < > <= >= + - * / "
                      "true false True False top bottom Top Bottom".split())
@@ -175,6 +178,7 @@ def _shape_terms(cat: Catalog, module_id: str) -> set[URIRef]:
         shapes = Graph().parse(cat.root / f, format="turtle")
         out.update(t for triple in shapes for t in triple if isinstance(t, URIRef))
         for query in shapes.objects(None, SH_SELECT):
+            out.update(URIRef(iri) for iri in FULL_IRI.findall(str(query)))
             for prefix, local in curies(str(query)):
                 if prefix in cat.prefixes:
                     out.add(URIRef(cat.prefixes[prefix] + local))
@@ -252,9 +256,15 @@ def declarations(cat: Catalog, module_id: str, graphs: dict[str, Graph] | None =
         for a, b in combinations(Collection(g, g.value(node, OWL.members)), 2):
             add_disjoint(a, b)
 
+    def closed(c) -> bool:
+        return any((x, OWL.oneOf, None) in g for x in (c, *g.objects(c, OWL.equivalentClass)))
+
+    # A member of an open class that no rule names is left out: each one adds a "different" axiom
+    # for every other, and CVC5 gives no answer on too many.
     individuals: dict[URIRef, URIRef] = {}
     for s, t in g.subject_objects(RDF.type):
-        if isinstance(s, URIRef) and t in parents and (s, RDF.type, OWL.NamedIndividual) in g:
+        if (isinstance(s, URIRef) and t in parents and (s, RDF.type, OWL.NamedIndividual) in g
+                and (s in named or closed(t))):
             individuals[s] = min(t, individuals.get(s, t))
     different: set[tuple[str, str]] = set()
     for node in g.subjects(RDF.type, OWL.AllDifferent):

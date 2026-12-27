@@ -124,6 +124,21 @@ def test_individuals_are_distinct(text):
     assert "(not (= ca:equal ca:relatedOnly))" in text
 
 
+def test_an_individual_of_an_open_class_is_declared_only_if_the_shapes_name_it(cat):
+    """cap:Check is not closed by owl:oneOf. Its fifteen members would add 105 "different" axioms,
+    which CVC5 does not get through."""
+    out = declarations(cat, "agent-capability")
+    assert "(def-individual cap:costCheck cap:Check)" in out
+    assert "cap:depthCheck" not in out
+    assert "(def-individual cap:offlineMode cap:Mode)" in out  # a closed class keeps every member
+
+
+def test_a_term_a_query_writes_as_a_full_iri_is_declared(cat):
+    """The capability shapes write <...#deniesService> in full, not cap:deniesService."""
+    out = declarations(cat, "agent-capability")
+    assert "(def-relation cap:deniesService cap:Policy cap:Service)" in out
+
+
 def test_every_module_generates(cat):
     for mid, mod in cat.modules.items():
         if not mod.vendored:
