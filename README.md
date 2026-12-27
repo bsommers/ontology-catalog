@@ -62,10 +62,10 @@ Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/). The reasoner also needs
 ```bash
 uv sync                      # rdflib, pyshacl; add --all-extras for the HermiT reasoner
 uv run ocat modules          # list modules by tier
-uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 14 s)
+uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 17 s)
                              # shapes come from the modules that declare them in catalog.json
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 763 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 1325 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
@@ -75,15 +75,16 @@ to local files.
 
 | Command | Does |
 |---|---|
-| `ocat import-game-factory --source ~/src/fun` | Snapshots the game-factory inputs into `sources/game-factory/` and records the commit and SHA-256 of each in `sources.lock.json`. |
-| `ocat generate [--check]` | Rebuilds the generated modules, both bridges, the Protégé catalog, the knights example and `docs/reports/game-factory-alignment.md`. With `--check`, lists stale files and exits 1. |
+| `ocat import-game-factory --source DIR` | Snapshots the inputs from the `game-factory` and `game-factory-lines` checkouts under `DIR` into `sources/game-factory/` and records the commit and SHA-256 of each in `sources.lock.json`. |
+| `ocat generate [--check]` | Rebuilds the generated modules, both bridges, the Protégé catalog, the three game examples and `docs/reports/game-factory-alignment.md`. With `--check`, lists stale files and exits 1. |
 | `ocat check [--json]` | Runs every structural check and validates `examples/tier4/` against every declared SHACL file. |
+| `ocat bar [--deep] [MODULE]` | Prints how each tier 3 module stands against [the bar for a domain](docs/bar.md). Exits 1 if a module held to it fails an item, or if a module or shapes file does not parse. `--deep` also validates every broken example, which is slow. |
 | `ocat reason [--no-examples]` | Runs HermiT over the merged catalog. |
-| `ocat convert-game FILE [--base IRI] [--out F] [--validate]` | Converts a game's `*.ontology.json` (game-factory/ontology@1) to tier 4 Turtle. |
+| `ocat convert-game FILE [--base IRI] [--out F] [--validate]` | Converts a game's `*.ontology.json` (game-factory/ontology@1) to tier 4 Turtle. The file must hold `version` 1, `extends`, `game` and `entities`, and must pass game-factory's schema and rules. Unknown properties are rejected. Duplicate JSON keys are rejected. A file written for the older converter may need `"version": 1`. See [convert-game](docs/architecture.md#convert-game). |
 | `ocat convert-sarif FILE [--base IRI] [--scan NAME] [--strip-prefix P] [--baseline IRI] [--out F] [--validate]` | Converts scan results in SARIF 2.1.0 to tier 4 Turtle under `code-weakness`. |
 | `ocat convert-controls FILE [--base IRI] [--out F] [--validate \| --reduce]` | Converts a JSON index of NIST SP 800-53 controls to tier 4 Turtle under `control-assurance`. `--reduce` writes the index from NIST's OSCAL catalog. |
 | `ocat convert-reading FILE... --base IRI [--taxonomy FILE] [--out F] [--validate]` | Converts corpus files of a reading collection to tier 4 Turtle under `scholarly`. |
-| `ocat logic MODULE [--out F] [--check]` | Writes a module's declarations for its OntoLogic logic companion. With `--check`, exits 1 if the file is stale or a `.logic` file of the module uses an undeclared name. See [control assurance](docs/control-assurance.md#logic-companion). |
+| `ocat logic MODULE [--out F] [--check]` | Writes a module's declarations for its OntoLogic logic companion. With `--check`, exits 1 if the file is stale or a `.logic` file of the module uses an undeclared name, or is malformed. A `.logic` file with only comments is malformed. See [control assurance](docs/control-assurance.md#logic-companion). |
 | `ocat validate FILES` | Checks Turtle instance files against every declared SHACL file. |
 | `ocat site [--out DIR]` | Builds the static site that serves each module at its IRI (`<iri>.html` with one anchor per term, and `<iri>.ttl`). |
 
@@ -98,12 +99,14 @@ or no Java).
 
 Hand-written: `ontologies/meta.ttl`, `ontologies/tier2/*`, `game-core`, `game-asset`,
 `game-production`, `repo-ecosystem`, `code-weakness`, `control-assurance`, `scholarly`, `music-production`, `shapes/`,
-`examples/tier4/` other than `knights.ttl` and `alphascan-import.ttl`, `examples/sarif/`, `examples/fixtures/`,
+`examples/tier4/` other than `knights.ttl`, `isometric-builder.ttl`, `lantern-ferry.ttl` and
+`alphascan-import.ttl`, `examples/game/`, `examples/sarif/`, `examples/fixtures/`,
 `queries/`, and `mappings/game-factory-lines.json` (the alignment table).
 
 Generated (do not edit them; edit the inputs and run `ocat generate`): `game-action.ttl` (from the
 action catalog), `game-factory-lines.ttl` (from the vocabulary packs), both bridges,
-`examples/tier4/knights.ttl`, `catalog-v001.xml` and the alignment report. `ocat check` fails when any
+`examples/tier4/knights.ttl`, `examples/tier4/isometric-builder.ttl`, `examples/tier4/lantern-ferry.ttl`,
+`catalog-v001.xml` and the alignment report. `ocat check` fails when any
 of them is stale. `examples/tier4/alphascan-import.ttl` is written by `ocat convert-sarif` from
 `examples/sarif/alphascan.sarif.json`, and a test fails when it is stale.
 `data/tier4/sp800-53-r5.ttl` is written by `ocat convert-controls` from
@@ -111,6 +114,7 @@ of them is stale. `examples/tier4/alphascan-import.ttl` is written by `ocat conv
 
 ## Further reading
 
+- [docs/bar.md](docs/bar.md): the bar for a domain, what `ocat check` enforces and what a person checks.
 - [docs/assessment.md](docs/assessment.md): the assessment module, its rules and competency questions.
 - [docs/repo-ecosystem.md](docs/repo-ecosystem.md): the repository ecosystem module, its rules and
   competency questions.
@@ -118,8 +122,9 @@ of them is stale. `examples/tier4/alphascan-import.ttl` is written by `ocat conv
   competency questions.
 - [docs/code-weakness.md](docs/code-weakness.md): the code weakness module, its rules and competency
   questions.
+- [docs/music-production.md](docs/music-production.md): albums, takes, masters and what listeners report.
 - [docs/digital-production.md](docs/digital-production.md): factories and forges in general, the persona
-  archetypes, and music production.
+  archetypes, and how the game modules use them.
 - [docs/scholarly.md](docs/scholarly.md): the scholarly module, its rules, competency questions and
   importer.
 - [docs/modeling-decisions.md](docs/modeling-decisions.md): why things sit where they do in BFO and CCO.

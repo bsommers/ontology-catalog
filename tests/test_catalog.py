@@ -56,3 +56,36 @@ def test_missing_shapes_file_is_a_finding(catalog_copy):
     (catalog_copy / "shapes/assessment.shacl.ttl").unlink()
     _, findings = parse_modules(Catalog(catalog_copy))
     assert [f.message for f in findings] == ["file missing"]
+
+
+def _with(catalog_copy, module, **fields):
+    data = json.loads((catalog_copy / "catalog.json").read_text())
+    next(m for m in data["modules"] if m["id"] == module).update(fields)
+    (catalog_copy / "catalog.json").write_text(json.dumps(data))
+    return catalog_copy
+
+
+@pytest.mark.parametrize("fields", [
+    {"bar": "false"}, {"bar": "no"}, {"bar": 1}, {"bar": []}, {"logic": "true"}, {"bar_hosts": "schema.org"},
+    {"bar_hosts": [1]}, {"bar_hosts": ["https://schema.org"]}, {"bar_hosts": ["a b"]},
+])
+def test_a_bar_field_of_the_wrong_type_is_an_error(catalog_copy, fields):
+    with pytest.raises(CatalogError, match="scholarly"):
+        Catalog(_with(catalog_copy, "scholarly", **fields))
+
+
+@pytest.mark.parametrize("value", [False, None, 0])
+def test_bar_false_null_or_zero_does_not_hold_a_module(catalog_copy, value):
+    assert not Catalog(_with(catalog_copy, "scholarly", bar=value)).modules["scholarly"].bar
+
+
+def test_only_a_tier3_module_can_be_held_to_the_bar(catalog_copy):
+    with pytest.raises(CatalogError, match="assessment.*tier 3"):
+        Catalog(_with(catalog_copy, "assessment", bar=True))
+
+
+@pytest.mark.parametrize("text", ["{", '{"base": "x"}', '{"base": "x", "modules": [{}]}'])
+def test_a_broken_catalog_file_is_an_error_that_names_it(catalog_copy, text):
+    (catalog_copy / "catalog.json").write_text(text)
+    with pytest.raises(CatalogError, match="catalog.json"):
+        Catalog(catalog_copy)

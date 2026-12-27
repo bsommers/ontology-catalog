@@ -31,7 +31,7 @@
     ocat:generatedBy "ocat generate" ;
     ocat:sourceFile "mappings/game-factory-lines.json" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
-    owl:versionInfo "0.1.0" .
+    owl:versionInfo "0.2.0" .
 
 flx:Factory owl:equivalentClass dprod:Factory ;
     skos:closeMatch cco:ont00000192 ;
@@ -248,6 +248,43 @@ fm:Product rdfs:subClassOf gprod:Machinery ;
 fm:Register owl:equivalentClass gprod:Register ;
     ocat:alignment "agrees" .
 
+gm:StoryBeat owl:equivalentClass game:StoryBeat ;
+    ocat:alignment "agrees" .
+
+gm:GameplayLoop owl:equivalentClass game:GameplayLoop ;
+    ocat:alignment "agrees" .
+
+gm:WalkableSurface rdfs:subClassOf game:Prop ;
+    ocat:alignment "revised" .
+
+gm:Gap rdfs:subClassOf game:Hazard ;
+    ocat:alignment "revised" .
+
+gm:UnstablePlatform rdfs:subClassOf game:Hazard ;
+    ocat:alignment "revised" ;
+    ocat:alignmentNote "The pack also makes it a walkable surface, which is a prop. It is both, so the catalog no longer declares props and hazards disjoint."@en .
+
+gm:Entrance rdfs:subClassOf game:Prop ;
+    ocat:alignment "revised" .
+
+gm:Exit rdfs:subClassOf game:Prop ;
+    ocat:alignment "revised" .
+
+gm:FairnessRule rdfs:subClassOf game:GameRule ;
+    ocat:alignment "agrees" .
+
+gm:BotPlayer rdfs:subClassOf gprod:ProductionTool ;
+    ocat:alignment "revised" .
+
+gf:DesignTask owl:equivalentClass gprod:DesignTask ;
+    ocat:alignment "agrees" .
+
+gf:Forge rdfs:subClassOf gprod:ProductionTool ;
+    ocat:alignment "revised" .
+
+gf:ForgeDraft rdfs:subClassOf gprod:ProductionArtifact ;
+    ocat:alignment "agrees" .
+
 flx:hasLine owl:equivalentProperty dprod:hasLine ;
     ocat:alignment "mapped" .
 
@@ -336,6 +373,19 @@ fm:writes skos:closeMatch gprod:reportedBy ;
 fm:detectedBy owl:equivalentProperty gprod:detectionMethod ;
     ocat:alignment "mapped" ;
     ocat:alignmentNote "Declared range is a generically dependent continuant; the values are fm:Detection concepts."@en .
+
+gm:nextBeat owl:equivalentProperty game:nextBeat ;
+    ocat:alignment "mapped" .
+
+gm:featuresCharacter owl:equivalentProperty game:features ;
+    ocat:alignment "mapped" .
+
+gm:occursInLevel rdfs:subPropertyOf game:setIn ;
+    ocat:alignment "mapped" .
+
+gm:usesAction skos:closeMatch game:usesAction ;
+    ocat:alignment "unaligned" ;
+    ocat:alignmentNote "Declared to point at gm:Action, a kind of happening. game:usesAction names a catalog action type."@en .
 
 flx:planned a gprod:ExecutionStatusValue .
 

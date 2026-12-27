@@ -142,6 +142,30 @@ A game has an in-world side and a real-world side, and the catalog keeps them ap
 `game:GameEntity` and the other element kinds (ability, move, rule, mode, and so on) are pairwise
 disjoint, so a reasoner catches a design that makes a character an ability.
 
+- **A prop can be a hazard.** The two are not disjoint: the gm pack's unstable platform is a walkable
+  surface (a prop) that is also a hazard. Each stays disjoint from the other entity kinds.
+
+## Story beats, loops and planned work
+
+- A story beat and a gameplay loop are `game:GameElement`s: authored parts of a design. They are not
+  game entities, because the game world does not contain them.
+- So a beat or a loop is placed with `game:setIn`, not `game:locatedIn`, which places game entities.
+- A task is a `gprod:DesignTask`, a kind of `sd:WorkItem` (a Plan). It is not a game element: it is
+  not listed with `game:hasElement`, and its files are file paths, as an asset's are.
+- `game:setIn` places a beat or a loop, so its domain is the union `game:SituatedElement`. The catalog
+  writes an end of several classes as a named class that is equivalent to a union.
+- `gprod:requiresForDelivery` runs from a beat, character, place, loop or task to an asset or a task,
+  as the source's `kinds.json` allows. Its ends are the unions `gprod:DeliveryDependent` and
+  `gprod:DeliveryPrerequisite`. The shapes check both ends of each of these relations.
+- The source says a task belongs to a production station. Only the design plan holds that link, so
+  none is recorded.
+- The bridge makes `gm:Entrance`, `gm:Exit` and `gm:WalkableSurface` props. It follows the parents the
+  source gives and does not sort the source's terms again. An entrance or a floor is a thing in a
+  place, not the place.
+- `gprod:requiresForDelivery` is a need of production. It is not `gasset:usesAsset`, which is what the
+  running game loads.
+- `game:nextBeat` and `game:leadsTo` are not transitive and may form loops.
+
 ## Actions
 
 The game-factory action catalog (`<category>.<verb>`, with implementation status) becomes
@@ -181,6 +205,14 @@ ontology inconsistent. The bridge then asserts the catalog's placement and marks
 
 The packs name CCO terms by label (`cco:PlannedAct`). CCO 2.x uses opaque IRIs, so the bridge
 resolves each name by label and the report lists any it cannot resolve.
+
+A pack term gets an axiom only where the catalog has a class or property for it. The rest are listed
+under `notModelled` in the mapping table, each with its reason, and in the alignment report. These are
+the level layout and backdrop terms, playability checks, build targets and launch profiles, and
+generation origin, among others. They stay in the vocabulary module under their own IRIs.
+
+Two definitions in `gprod` follow the vocabulary and differ from the running `game-factory-gateway`.
+`gprod:Approval` and `gprod:GatewayJob` each carry a scope note that says how.
 
 Main revisions, all in the [alignment report](reports/game-factory-alignment.md):
 

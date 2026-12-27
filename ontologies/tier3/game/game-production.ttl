@@ -26,7 +26,7 @@
     owl:imports <https://bsommers.github.io/ontology-catalog/tier3/game-asset> , <https://bsommers.github.io/ontology-catalog/tier2/digital-production> ;
     ocat:tier "3" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
-    owl:versionInfo "0.1.0" .
+    owl:versionInfo "0.2.0" .
 
 ### The factory plan
 
@@ -145,12 +145,35 @@ gprod:StationExecution a owl:Class ;
 gprod:GatewayJob a owl:Class ;
     rdfs:subClassOf gprod:ProductionRun ;
     rdfs:label "gateway job"@en ;
-    skos:definition "A Production Run that a gateway dispatches, spanning one or more station executions under one policy and budget."@en .
+    skos:definition "A Production Run that a gateway dispatches, spanning one or more station executions under one policy and budget."@en ;
+    skos:scopeNote "This definition follows the game-factory-lines vocabulary term gw:Job. The running game-factory-gateway differs: it emits one job for each capability call it dispatches, not one that spans stations."@en .
 
 gprod:CapabilityCall a owl:Class ;
     rdfs:subClassOf sd:OperationInvocation ;
     rdfs:label "capability call"@en ;
     skos:definition "An Operation Invocation of a factory capability."@en .
+
+### Planned work
+
+gprod:DesignTask a owl:Class ;
+    rdfs:subClassOf sd:WorkItem ;
+    rdfs:label "design task"@en ;
+    skos:definition "A Work Item that a game's design lists as planned work."@en ;
+    skos:scopeNote "The source says a task belongs to a production station, but only the design plan holds that link, so none is recorded. The source states no condition under which the task is done. The work may be art or audio as well as code."@en .
+
+gprod:DeliveryDependent a owl:Class ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:unionOf ( game:StoryBeat game:Character game:GamePlace game:GameplayLoop gprod:DesignTask ) ] ;
+    rdfs:label "delivery dependent"@en ;
+    skos:definition "A story beat, character, game place, gameplay loop or design task, whose delivery can require an asset or a task."@en ;
+    skos:scopeNote "A union, not a kind: it names what the source lets require something."@en .
+
+gprod:DeliveryPrerequisite a owl:Class ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:unionOf ( gasset:GameAsset gprod:DesignTask ) ] ;
+    rdfs:label "delivery prerequisite"@en ;
+    skos:definition "A game asset or design task, which the delivery of something else can require."@en ;
+    skos:scopeNote "A union, not a kind: it names what the source lets be required."@en .
 
 ### Reports, records, policies
 
@@ -224,7 +247,8 @@ gprod:ProductionPolicy a owl:Class ;
 gprod:Approval a owl:Class ;
     rdfs:subClassOf cco:ont00000751 ;
     rdfs:label "approval"@en ;
-    skos:definition "An Action Permission that a person grants for one station execution or gateway job that a production policy holds for approval."@en .
+    skos:definition "An Action Permission that a person grants for one station execution or gateway job that a production policy holds for approval."@en ;
+    skos:scopeNote "This definition is the catalog's reading of the game-factory-lines vocabulary term gw:Approval, a recorded approval decision. The running game-factory-gateway differs: it approves by a pattern that names capabilities, and records no person who granted it."@en .
 
 ### Object properties: the plan
 
@@ -339,6 +363,13 @@ gprod:approves a owl:ObjectProperty ;
     skos:definition "x approves y iff the approval x permits the station execution or gateway job y."@en ;
     rdfs:domain gprod:Approval ;
     rdfs:range obo:BFO_0000015 .
+
+gprod:requiresForDelivery a owl:ObjectProperty ;
+    rdfs:label "requires for delivery"@en ;
+    skos:definition "x requires for delivery y iff the game asset or design task y is needed before the story beat, character, game place, gameplay loop or design task x can be delivered."@en ;
+    skos:scopeNote "A need of production. Not gasset:usesAsset, which is what the running game loads."@en ;
+    rdfs:domain gprod:DeliveryDependent ;
+    rdfs:range gprod:DeliveryPrerequisite .
 
 ### Object properties: reports and records
 

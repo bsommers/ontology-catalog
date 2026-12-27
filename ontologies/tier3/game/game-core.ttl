@@ -26,7 +26,7 @@
     owl:imports <https://bsommers.github.io/ontology-catalog/tier3/game-action> ;
     ocat:tier "3" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
-    owl:versionInfo "0.1.0" .
+    owl:versionInfo "0.2.0" .
 
 ### The game as software and design
 
@@ -122,8 +122,12 @@ game:Level a owl:Class ;
     rdfs:label "level"@en ;
     skos:definition "A Game Place that is a playable stage loaded and played as a unit."@en .
 
+# A prop can be a hazard (a platform that falls when stood on), so those two are not disjoint.
 [] a owl:AllDisjointClasses ;
-    owl:members ( game:Character game:Item game:Prop game:Hazard game:Projectile game:Faction game:GamePlace ) .
+    owl:members ( game:Character game:Item game:Prop game:Projectile game:Faction game:GamePlace ) .
+
+[] a owl:AllDisjointClasses ;
+    owl:members ( game:Character game:Item game:Hazard game:Projectile game:Faction game:GamePlace ) .
 
 ### Abilities, moves, statuses, resources
 
@@ -167,8 +171,25 @@ game:Dialogue a owl:Class ;
     rdfs:label "dialogue"@en ;
     skos:definition "A Game Element that prescribes a conversation between characters, possibly branching on the player's choices and on game state."@en .
 
+game:StoryBeat a owl:Class ;
+    rdfs:subClassOf game:GameElement ;
+    rdfs:label "story beat"@en ;
+    skos:definition "A Game Element that prescribes one authored story decision or encounter."@en .
+
+game:GameplayLoop a owl:Class ;
+    rdfs:subClassOf game:GameElement ;
+    rdfs:label "gameplay loop"@en ;
+    skos:definition "A Game Element that prescribes a repeatable cycle of goal, action, feedback and progression."@en .
+
+game:SituatedElement a owl:Class ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:unionOf ( game:StoryBeat game:GameplayLoop ) ] ;
+    rdfs:label "situated element"@en ;
+    skos:definition "A story beat or gameplay loop, which a design can set in a game place."@en ;
+    skos:scopeNote "A union, not a kind: it names the two sorts of element that game:setIn places."@en .
+
 [] a owl:AllDisjointClasses ;
-    owl:members ( game:GameEntity game:Ability game:Move game:StatusCondition game:GameResource game:GameRule game:GameMode game:GameObjective game:Dialogue ) .
+    owl:members ( game:GameEntity game:Ability game:Move game:StatusCondition game:GameResource game:GameRule game:GameMode game:GameObjective game:Dialogue game:StoryBeat game:GameplayLoop ) .
 
 ### The real side: players, sessions, executions, records
 
@@ -329,6 +350,38 @@ game:governedBy a owl:ObjectProperty ;
     skos:definition "x governed by y iff the game rule y applies in the game mode or game place x."@en ;
     rdfs:domain game:GameElement ;
     rdfs:range game:GameRule .
+
+game:features a owl:ObjectProperty ;
+    rdfs:label "features"@en ;
+    skos:definition "x features y iff the design has the character y appear in the story beat x."@en ;
+    rdfs:domain game:StoryBeat ;
+    rdfs:range game:Character .
+
+game:nextBeat a owl:ObjectProperty ;
+    rdfs:label "next beat"@en ;
+    skos:definition "x next beat y iff the design lets the story continue from the story beat x to the story beat y."@en ;
+    skos:scopeNote "A beat can have several next beats and a story can return to a beat, so this is not an ordering."@en ;
+    rdfs:domain game:StoryBeat ;
+    rdfs:range game:StoryBeat .
+
+game:leadsTo a owl:ObjectProperty ;
+    rdfs:label "leads to"@en ;
+    skos:definition "x leads to y iff the design lets play reach the game place y next from the game place x."@en ;
+    rdfs:domain game:GamePlace ;
+    rdfs:range game:GamePlace .
+
+game:usesAction a owl:ObjectProperty ;
+    rdfs:label "uses action"@en ;
+    skos:definition "x uses action y iff the gameplay loop x has the player perform actions of the action type y."@en ;
+    rdfs:domain game:GameplayLoop ;
+    rdfs:range gact:ActionType .
+
+game:setIn a owl:ObjectProperty ;
+    rdfs:label "set in"@en ;
+    skos:definition "x set in y iff the design places the story beat or gameplay loop x in the game place y."@en ;
+    skos:scopeNote "Separate from game:locatedIn, which places a thing of the game world. A beat or a loop is not such a thing."@en ;
+    rdfs:domain game:SituatedElement ;
+    rdfs:range game:GamePlace .
 
 ### Object properties: the real side
 

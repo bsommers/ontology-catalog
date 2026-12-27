@@ -8,7 +8,7 @@ from rdflib import OWL, RDF, RDFS, BNode, Graph, Literal, URIRef
 from rdflib.collection import Collection
 from rdflib.namespace import SKOS
 
-from .catalog import Catalog, Module
+from .catalog import BOM, BOM_MESSAGE, Catalog, CatalogError, Module
 
 CATALOG_OWNED_TIERS = {"2", "3", "meta", "bridge"}
 DECLARATION_TYPES = {OWL.Class, OWL.ObjectProperty, OWL.DatatypeProperty, OWL.AnnotationProperty,
@@ -26,29 +26,66 @@ class Finding:
         return f"[{self.check}] {self.where}: {self.message}"
 
 
+def has_bom(path: Path) -> bool:
+    try:
+        with path.open("rb") as f:
+            return f.read(3) == BOM.encode("utf-8")
+    except OSError:
+        return False  # the read that follows reports it
+
+
+def _looping_lists(graphs: dict[str, Graph]) -> list[str]:
+    """The files that hold a list which leads back into itself. Reading such a list cannot end."""
+    edges: dict = {}
+    for rel, g in graphs.items():
+        for node, rest in g.subject_objects(RDF.rest):
+            edges.setdefault(node, []).append((rest, rel))
+    looping: set[str] = set()
+    done: set = set()
+    for start in edges:
+        if start in done:
+            continue
+        path, todo = {start}, [(start, iter(edges[start]))]
+        while todo:
+            node, ahead = todo[-1]
+            step = next(ahead, None)
+            if step is None:
+                todo.pop()
+                path.discard(node)
+                done.add(node)
+            elif step[0] in path:
+                looping.add(step[1])
+            elif step[0] not in done:
+                path.add(step[0])
+                todo.append((step[0], iter(edges.get(step[0], ()))))
+    return sorted(looping)
+
+
 def parse_modules(cat: Catalog) -> tuple[dict[str, Graph], list[Finding]]:
     graphs, findings = {}, []
-    for mod in cat.modules.values():
-        path = cat.path(mod)
-        if not path.is_file():
-            findings.append(Finding("parse", mod.file, "file missing"))
-            continue
-        g = Graph()
-        try:
-            g.parse(path, format="turtle")
-        except Exception as exc:  # rdflib raises several parser exception types
-            findings.append(Finding("parse", mod.file, f"{type(exc).__name__}: {exc}"))
-            continue
-        graphs[mod.id] = g
-    for rel in cat.shape_files:
+    by_file: dict[str, Graph] = {}
+
+    def parse(rel: str) -> Graph | None:
         path = cat.root / rel
-        if not path.is_file():
-            findings.append(Finding("parse", rel, "file missing"))
-            continue
         try:
-            Graph().parse(path, format="turtle")
-        except Exception as exc:
+            if not path.is_file():
+                findings.append(Finding("parse", rel, "file missing"))
+            elif has_bom(path):
+                findings.append(Finding("parse", rel, BOM_MESSAGE))
+            else:
+                by_file[rel] = Graph().parse(path, format="turtle")
+                return by_file[rel]
+        except Exception as exc:  # rdflib raises several parser exception types
             findings.append(Finding("parse", rel, f"{type(exc).__name__}: {exc}"))
+        return None
+
+    for mod in cat.modules.values():
+        if (g := parse(mod.file)) is not None:
+            graphs[mod.id] = g
+    for rel in cat.shape_files:
+        parse(rel)
+    findings += [Finding("parse", rel, "a list loops back on itself (rdf:rest)")
+                 for rel in _looping_lists(by_file)]
     return graphs, findings
 
 
@@ -189,8 +226,17 @@ def check_grounded(cat: Catalog, merged: Graph) -> list[Finding]:
 def check_generated(cat: Catalog) -> list[Finding]:
     from .generate import stale_outputs
     from .sources import verify_snapshot
-    out = [Finding("generated", p, "snapshot changed") for p in verify_snapshot(cat)]
-    out += [Finding("generated", p, "stale; run: ocat generate") for p in stale_outputs(cat)]
+    out: list[Finding] = []
+    try:
+        out += [Finding("generated", p, "snapshot changed") for p in verify_snapshot(cat)]
+        out += [Finding("generated", p, "stale; run: ocat generate") for p in stale_outputs(cat)]
+    except CatalogError as exc:
+        where, _, message = str(exc).partition(": ")
+        out.append(Finding("generated", where, message))
+    except Exception as exc:  # an input that reads but is not what is expected
+        name = getattr(exc, "filename", None)
+        where = Path(name).relative_to(cat.root).as_posix() if name else "sources/ or mappings/"
+        out.append(Finding("generated", where, f"cannot be used ({type(exc).__name__}: {exc})"))
     return out
 
 
@@ -260,14 +306,23 @@ def shacl_validate(cat: Catalog, data: Graph, ontology: Graph | None = None) -> 
 def check_examples(cat: Catalog, merged: Graph) -> list[Finding]:
     out = []
     for path in sorted((cat.root / "examples/tier4").glob("*.ttl")):
-        data = Graph().parse(path, format="turtle")
-        ok, text = shacl_validate(cat, data, merged)
+        rel = str(path.relative_to(cat.root))
+        if has_bom(path):
+            out.append(Finding("encoding", rel, BOM_MESSAGE))
+            continue
+        try:
+            data = Graph().parse(path, format="turtle")
+            ok, text = shacl_validate(cat, data, merged)
+        except Exception as exc:  # parser and validator raise several exception types
+            out.append(Finding("examples", rel, f"cannot be validated ({type(exc).__name__}: {exc})"))
+            continue
         if not ok:
-            out.append(Finding("shacl", str(path.relative_to(cat.root)), text.strip()))
+            out.append(Finding("shacl", rel, text.strip()))
     return out
 
 
-def run_all(cat: Catalog) -> list[Finding]:
+def run_all(cat: Catalog, state: dict | None = None) -> list[Finding]:
+    """Every check. A state dict, if given, gets the merged graph and the notices."""
     graphs, findings = parse_modules(cat)
     if findings:
         return findings
@@ -281,5 +336,10 @@ def run_all(cat: Catalog) -> list[Finding]:
             merged += g
     findings += check_grounded(cat, merged)
     findings += check_generated(cat)
-    findings += check_examples(cat, merged)
+    examples = check_examples(cat, merged)
+    findings += examples
+    from .bar import check_bar, notices  # bar imports Finding from here
+    findings += check_bar(cat, graphs, examples)
+    if state is not None:
+        state.update(merged=merged, notices=notices(cat, graphs))
     return findings

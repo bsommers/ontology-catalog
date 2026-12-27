@@ -110,7 +110,8 @@
       "file": "ontologies/tier3/music/music-production.ttl",
       "prefixes": {"mprod": "https://bsommers.github.io/ontology-catalog/tier3/music-production#"},
       "imports": ["digital-production"],
-      "shapes": ["shapes/music-production.shacl.ttl"]
+      "shapes": ["shapes/music-production.shacl.ttl"],
+      "bar": true
     },
     {
       "id": "repo-ecosystem",
@@ -137,7 +138,8 @@
       "file": "ontologies/tier3/security/code-weakness.ttl",
       "prefixes": {"cw": "https://bsommers.github.io/ontology-catalog/tier3/code-weakness#"},
       "imports": ["software-development", "assessment"],
-      "shapes": ["shapes/code-weakness.shacl.ttl"]
+      "shapes": ["shapes/code-weakness.shacl.ttl"],
+      "bar": true
     },
     {
       "id": "control-assurance",
@@ -146,7 +148,9 @@
       "file": "ontologies/tier3/security/control-assurance.ttl",
       "prefixes": {"ca": "https://bsommers.github.io/ontology-catalog/tier3/control-assurance#"},
       "imports": ["software-development", "assessment"],
-      "shapes": ["shapes/control-assurance.shacl.ttl"]
+      "shapes": ["shapes/control-assurance.shacl.ttl"],
+      "bar": true,
+      "logic": true
     },
     {
       "id": "scholarly",
@@ -155,7 +159,8 @@
       "file": "ontologies/tier3/scholarly/scholarly.ttl",
       "prefixes": {"sch": "https://bsommers.github.io/ontology-catalog/tier3/scholarly#"},
       "imports": ["information-asset"],
-      "shapes": ["shapes/scholarly.shacl.ttl"]
+      "shapes": ["shapes/scholarly.shacl.ttl"],
+      "bar": true
     },
     {
       "id": "game-factory-lines",

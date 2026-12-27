@@ -264,7 +264,7 @@ def _non_ascii_commands(tmp_path) -> dict:
     doc["runs"][0]["tool"]["driver"]["rules"][0]["name"] = "Requ\u00eate"
     doc["runs"][0]["results"][0]["message"]["text"] = "donn\u00e9es \u2014 requ\u00eate"
     sarif.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
-    game.write_text(json.dumps({"game": "demo", "extends": "game-factory/ontology@1",
+    game.write_text(json.dumps({"version": 1, "game": "demo", "extends": "game-factory/ontology@1",
                                 "entities": [{"id": "faction.order", "kind": "faction",
                                               "name": "Ordre du ch\u00e2teau"}]},
                                ensure_ascii=False), encoding="utf-8")

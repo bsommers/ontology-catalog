@@ -16,34 +16,95 @@ from pathlib import Path
 from rdflib import OWL, RDF, RDFS, Graph, Literal, URIRef
 from rdflib.collection import Collection
 
-from .catalog import Catalog, CatalogError
+from .catalog import BOM, BOM_MESSAGE, Catalog, CatalogError
 
 ENTITY = URIRef("http://purl.obolibrary.org/obo/BFO_0000001")
 SH_SELECT = URIRef("http://www.w3.org/ns/shacl#select")
 SKIPPED_PARENTS = (OWL.Thing, RDFS.Resource)
-TOKEN = re.compile(r'("(?:\\.|[^"\\])*")|(;[^\n]*)|([()])|([^\s()";]+)')
+# A string takes its closing quote if it has one, so that an unclosed one is read once.
+TOKEN = re.compile(r'("(?:\\.|[^"\\])*+("?))|(;[^\n]*)|([()])|([^\s()";]+)', re.S)
+# prefix:name in the text of a SPARQL query
+CURIE = re.compile(r"(?<![\w-])-*+([A-Za-z][\w-]*+):(\w+)")
 # Words of the language itself, which no file declares.
 KEYWORDS = frozenset("and or not implies if iff = eq != ne < > <= >= + - * / "
                      "true false True False top bottom Top Bottom".split())
 NUMBER = re.compile(r"[+-]?\d+(\.\d+)?([eE][+-]?\d+)?")
 
 
+class LogicError(CatalogError):
+    """A logic file that cannot be read or is not well formed."""
+
+
 def default_path(cat: Catalog, module_id: str) -> Path:
     return cat.root / "logic" / module_id / "declarations.logic"
 
 
-def _forms(path: Path) -> list:
+def curies(text: str) -> list[tuple[str, str]]:
+    return CURIE.findall(text)
+
+
+def _read(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise LogicError(f"{path.name} cannot be read ({type(exc).__name__})") from exc
+
+
+def parse_forms(text: str, name: str) -> list:
     """The top-level forms of a logic file as nested lists. Strings stay quoted, comments go."""
+    if text.startswith(BOM):
+        raise LogicError(f"{name} {BOM_MESSAGE}")
     stack: list[list] = [[]]
-    for string, comment, paren, word in TOKEN.findall(path.read_text(encoding="utf-8")):
+    for string, closing, comment, paren, word in TOKEN.findall(text):
+        if string and not closing:
+            raise LogicError(f"{name} has an unterminated string")
         if paren == "(":
             stack.append([])
-        elif paren == ")" and len(stack) > 1:
+        elif paren == ")":
+            if len(stack) == 1:
+                raise LogicError(f"{name} has unbalanced parentheses")
             form = stack.pop()
             stack[-1].append(form)
         elif string or word:
             stack[-1].append(string or word)
+    if len(stack) > 1:
+        raise LogicError(f"{name} has unbalanced parentheses")
+    if not stack[0]:
+        raise LogicError(f"{name} is empty")
     return stack[0]
+
+
+def _check_shape(path: Path, form) -> None:
+    """Fail on a form that lacks what is later read from it, or has a list where a name is read."""
+    def bad(what: str):
+        raise LogicError(f"{path.name} has a malformed {what}")
+
+    if not isinstance(form, list):
+        bad(f"top-level form: {form[:40]}")
+    if not form or not isinstance(form[0], str):
+        bad("form whose head is a list or is missing")
+    head = form[0]
+    if head[0] == '"' or NUMBER.fullmatch(head):
+        bad(f"form: {head[:40]} is not a head")
+
+    def names(part: list) -> bool:
+        return all(isinstance(x, str) for x in part)
+
+    if head in ("def-concept", "def-individual"):
+        ok = len(form) > 1 and names(form[1:])
+    elif head == "def-property":
+        ok = len(form) > 2 and names(form[1:3])
+    elif head == "def-relation":
+        cut = next((i for i, x in enumerate(form) if isinstance(x, str) and x.startswith(":")), len(form))
+        ok = cut > 3 and names(form[1:cut])
+    elif head == "import":
+        ok = len(form) > 1 and isinstance(form[1], str)
+    elif head == "def-axiom":
+        ok = len(form) > 2
+    else:
+        return
+    if not ok:
+        bad(f"{head} form")
 
 
 def _used(form, bound: frozenset[str]):
@@ -69,29 +130,41 @@ def undeclared_names(path: Path) -> list[str]:
 
     def load(file: Path) -> list:
         seen.add(file.resolve())
-        forms = [f for f in _forms(file) if isinstance(f, list) and f]
+        forms = parse_forms(_read(file), file.name)
         for f in forms:
+            _check_shape(file, f)
             if f[0] in ("def-concept", "def-individual", "def-property", "def-relation"):
                 declared.add(f[1])
             elif f[0] == "import":
                 other = file.parent / f[1].strip('"')
-                if not other.is_file():
-                    raise CatalogError(f"{file.name} imports {f[1]}, which is not beside it")
+                try:
+                    beside = other.is_file()
+                except OSError:  # such as a name that is too long
+                    beside = False
+                if not beside:
+                    raise LogicError(f"{file.name} has an import form of a file that is not beside it")
                 if other.resolve() not in seen:
                     load(other)
         return forms
 
     used: list[str] = []
-    for f in load(path):
+    try:
+        forms = load(path)
+    except RecursionError as exc:
+        raise LogicError(f"{path.name} is nested too deeply") from exc
+    for f in forms:
         if f[0] in ("def-concept", "def-individual"):
             used += f[2:]
         elif f[0] == "def-property":
             used += f[2:3]  # the domain; the next word is a value type
         elif f[0] == "def-relation":
-            cut = next((i for i, word in enumerate(f) if word.startswith(":")), len(f))
+            cut = next((i for i, x in enumerate(f) if isinstance(x, str) and x.startswith(":")), len(f))
             used += f[2:cut]
         elif f[0] == "def-axiom":
-            used += _used(f[-1], frozenset())
+            try:
+                used += _used(f[-1], frozenset())
+            except (IndexError, TypeError, RecursionError) as exc:
+                raise LogicError(f"{path.name} has a malformed def-axiom form") from exc
     return sorted(set(used) - declared)
 
 
@@ -102,17 +175,38 @@ def _shape_terms(cat: Catalog, module_id: str) -> set[URIRef]:
         shapes = Graph().parse(cat.root / f, format="turtle")
         out.update(t for triple in shapes for t in triple if isinstance(t, URIRef))
         for query in shapes.objects(None, SH_SELECT):
-            for prefix, local in re.findall(r"\b([A-Za-z][\w-]*):(\w+)", str(query)):
+            for prefix, local in curies(str(query)):
                 if prefix in cat.prefixes:
                     out.add(URIRef(cat.prefixes[prefix] + local))
     return out
 
 
-def declarations(cat: Catalog, module_id: str) -> str:
-    """The OntoLogic declarations of one module, as text."""
+def check_problems(cat: Catalog, module_id: str, graphs: dict[str, Graph] | None = None,
+                   declarations_file: Path | None = None) -> list[tuple[Path, str | None]]:
+    """(file, None) if the declarations file is stale, and (file, name) for each name that a logic
+    file of the module uses and nothing declares."""
+    path = declarations_file or default_path(cat, module_id)
+    text = declarations(cat, module_id, graphs)
+    out = []
+    if not path.is_file() or _read(path) != text:
+        out.append((path, None))
+    for f in sorted(default_path(cat, module_id).parent.glob("*.logic")):
+        out += [(f, name) for name in undeclared_names(f)]
+    return out
+
+
+def declarations(cat: Catalog, module_id: str, graphs: dict[str, Graph] | None = None) -> str:
+    """The OntoLogic declarations of one module, as text. graphs, the parsed modules, saves reading
+    them again."""
     if module_id not in cat.modules:
         raise CatalogError(f"unknown module {module_id}")
-    g = cat.load(cat.closure(module_id))
+    if graphs is None:
+        g = cat.load(cat.closure(module_id))
+    else:
+        g = Graph()
+        for mid in cat.closure(module_id):
+            if cat.modules[mid].load:
+                g += graphs[mid]
     own = Graph().parse(cat.path(module_id), format="turtle")
     named = _shape_terms(cat, module_id)
     used: dict[str, str] = {}

@@ -1,10 +1,9 @@
-# Digital production and music production
+# Digital production
 
-What factories and forges for digital products share, and the first domain built on it other than
-games: making albums.
+What factories and forges for digital products share. The first domain built on it other than games is
+[music production](music-production.md).
 
 - `ontologies/tier2/digital-production.ttl`, prefix `dprod:`, imports `software-development`.
-- `ontologies/tier3/music/music-production.ttl`, prefix `mprod:`, imports `digital-production`.
 - `game-production` now hangs its factory, line, station, tool, run and persona role from `dprod:`.
 
 ## Competency questions
@@ -14,11 +13,8 @@ Written before the classes.
 1. Which persona staffs each station, and what kind of duty is it?
 2. Which stations does nobody check?
 3. Which stations check which, and does a failed check stop the work?
-4. Which instruments did a track ask for that no blind listener named?
-5. Where do two listeners disagree about the same sound?
-6. Which takes are kept but in no master?
 
-Questions 1 to 3 are in `queries/digital-production/`, 4 to 6 in `queries/music-production/`.
+The queries are in `queries/digital-production/`.
 
 ## Terms every factory shares
 
@@ -61,16 +57,8 @@ The game column is a reading of game-factory-foreman's six personas and is not a
 - **no station is staffed by a persona whose own work it checks**;
 - warning: a station staffed by a maker that no station checks.
 
-`shapes/music-production.shacl.ttl`:
-
-- an album has a track, a track has a tune, a take is of one tune, a master has a take;
-- a listening report is on one sound and says whether the listener was told what was asked for;
-- warning: a track asks for an instrument that no blind report on its master names.
-
 ## Using it
 
-- **A report is what a listener heard, not what is there.** Two reports can disagree. That is why an
-  instrument that was not heard is a warning: a person decides by ear.
 - **A specification is not a role.** The first is text that can be loaded as a prompt; the second is
   what its bearer has. The specific music personas are individuals, so another forge can use them
   or name its own.

@@ -15,6 +15,7 @@
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 <https://bsommers.github.io/ontology-catalog/tier3/game-factory-lines> a owl:Ontology ;
     rdfs:label "game-factory-lines vocabularies"@en ;
@@ -34,12 +35,12 @@
         "sources/game-factory/lines/vocab/ab.vocab.json d99ee103012b90b992cf2ab43f7ec4201d8675f358a68ca4c82e98643c4a014e" ,
         "sources/game-factory/lines/vocab/flx.vocab.json 0027c3a91a5a5787263720620da17a588f027e63a65db2382d3ca42b1217935d" ,
         "sources/game-factory/lines/vocab/fm.vocab.json d63855bdb887f15b0395449f77bc0eedad63c1bd2e19713fba3fd6af61baf43c" ,
-        "sources/game-factory/lines/vocab/gf.vocab.json 1f620826fc3dcb5d3c65c13913df82a4f57da46956f30e7b371f97612bd4caa0" ,
-        "sources/game-factory/lines/vocab/gm.vocab.json f3d36f9d0eb75aa80e90ccc63b4e01c2b6179772c8b30a29daa41c809f0845a1" ,
+        "sources/game-factory/lines/vocab/gf.vocab.json 37e1b3f30360430d4e125f5dfde7f1eab0b7f5c69362c69e9c0c86a51f9f4aff" ,
+        "sources/game-factory/lines/vocab/gm.vocab.json 6b134ad1852f139b3d6257ff243359841619fd9cad275d18411e6a5772260fff" ,
         "sources/game-factory/lines/vocab/gp.vocab.json d0fdd001c95ea1d67bcf0975626ea5225f605305d80e4f4144ea966284255393" ,
         "sources/game-factory/lines/vocab/gw.vocab.json 7980985b88535d8689b1cf3e325310e3faa781e89086a7bdddc8773b66c59fc4" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
-    owl:versionInfo "0.1.0" .
+    owl:versionInfo "0.2.0" .
 
 # pack aa (ai-audio 1.0.0)
 <https://bsommers.github.io/game-factory-lines/vocab/aa#> rdfs:label "ai-audio vocabulary"@en ;
@@ -439,10 +440,10 @@ fm:Status a skos:ConceptScheme ;
     skos:prefLabel "Record status (fm view)"@en ;
     skos:definition "Documents the status field and the lifecycle in SPEC/04. Values equal flx:RecordStatus."@en .
 
-# pack gf (game-factory 1.0.0)
+# pack gf (game-factory 1.2.0)
 <https://bsommers.github.io/game-factory-lines/vocab/gf#> rdfs:label "game-factory vocabulary"@en ;
-    skos:definition "Terms for the game-factory repo: capability registry, swarm tracker, skills, kits, risk classes, and the .tracker / Plane state mappings."@en ;
-    owl:versionInfo "1.0.0" .
+    skos:definition "Terms for the game-factory repo: capability registry, swarm tracker, skills, kits, risk classes, forges and their drafts, approvals and generation origin, and the .tracker / Plane state mappings."@en ;
+    owl:versionInfo "1.2.0" .
 
 gf:Capability a owl:Class ;
     rdfs:subClassOf flx:Machine ;
@@ -468,11 +469,107 @@ gf:SwarmAgent a owl:Class ;
     skos:definition "An agent in a .tracker/plan.json roster."@en ;
     ocat:declaredTier "domain" .
 
+gf:DesignTask a owl:Class ;
+    rdfs:label "Design task"@en ;
+    skos:definition "Planned work linked to a station. Execution state comes from FLX events."@en ;
+    ocat:declaredParent obo:BFO_0000031 ;
+    ocat:declaredTier "domain" .
+
+gf:BuildTarget a owl:Class ;
+    rdfs:label "Build target"@en ;
+    skos:definition "Platform and artifact constraints selected by a game project."@en ;
+    ocat:declaredParent obo:BFO_0000031 ;
+    ocat:declaredTier "domain" .
+
+gf:LaunchProfile a owl:Class ;
+    rdfs:label "Launch profile"@en ;
+    skos:definition "A named way to test an artifact on a target."@en ;
+    ocat:declaredParent obo:BFO_0000031 ;
+    ocat:declaredTier "domain" .
+
+gf:Forge a owl:Class ;
+    rdfs:subClassOf flx:Machine ;
+    rdfs:label "Forge"@en ;
+    skos:definition "A factory component that turns a declared spec into a new part, by fixed rules or a model, accepts it only after checks the generator cannot alter, and leaves release to a person."@en ;
+    ocat:declaredTier "domain" .
+
+gf:ForgeDraft a owl:Class ;
+    rdfs:subClassOf flx:Artifact ;
+    rdfs:label "Forge draft"@en ;
+    skos:definition "A part a forge has produced that no person has yet released."@en ;
+    ocat:declaredTier "domain" .
+
+gf:HumanApproval a owl:Class ;
+    rdfs:label "Human approval"@en ;
+    skos:definition "A decision by a person, never an agent or automated policy, to release a part. Narrower than a gateway approval record (gw:Approval)."@en ;
+    ocat:declaredParent obo:BFO_0000031 ;
+    ocat:declaredTier "domain" .
+
+gf:GenerationOrigin a owl:Class ;
+    rdfs:label "Generation origin"@en ;
+    skos:definition "How a generated part came to be: author, prompt, seed and model. Maps to PROV-O generation."@en ;
+    ocat:declaredParent obo:BFO_0000031 ;
+    ocat:declaredTier "domain" .
+
 gf:riskClass a owl:ObjectProperty ;
     rdfs:label "risk class"@en ;
     skos:definition "Declared risk class of a capability."@en ;
     ocat:declaredDomain flx:Machine ;
     ocat:declaredRange gf:RiskClass .
+
+gf:tracksStation a owl:ObjectProperty ;
+    rdfs:label "tracks station"@en ;
+    skos:definition "gf:DesignTask tracks station (flx:Station) in the project design."@en ;
+    ocat:declaredDomain gf:DesignTask ;
+    ocat:declaredRange flx:Station .
+
+gf:hasLaunchProfile a owl:ObjectProperty ;
+    rdfs:label "has launch profile"@en ;
+    skos:definition "gf:BuildTarget has launch profile (gf:LaunchProfile) in the project design."@en ;
+    ocat:declaredDomain gf:BuildTarget ;
+    ocat:declaredRange gf:LaunchProfile .
+
+gf:producedByForge a owl:ObjectProperty ;
+    rdfs:label "produced by forge"@en ;
+    skos:definition "The forge that made the part (narrows prov:wasAttributedTo)."@en ;
+    ocat:declaredDomain flx:Artifact ;
+    ocat:declaredRange gf:Forge .
+
+gf:releaseApproval a owl:ObjectProperty ;
+    rdfs:label "release approval"@en ;
+    skos:definition "The human decision that released the draft."@en ;
+    ocat:declaredDomain gf:ForgeDraft ;
+    ocat:declaredRange gf:HumanApproval .
+
+gf:hasOrigin a owl:ObjectProperty ;
+    rdfs:label "has origin"@en ;
+    skos:definition "Generation origin of a part."@en ;
+    ocat:declaredDomain flx:Artifact ;
+    ocat:declaredRange gf:GenerationOrigin .
+
+gf:originAuthor a owl:ObjectProperty ;
+    rdfs:label "origin author"@en ;
+    skos:definition "Who asked for or wrote the part (prov:wasAttributedTo)."@en ;
+    ocat:declaredDomain gf:GenerationOrigin ;
+    ocat:declaredRange flx:Actor .
+
+gf:originPrompt a owl:ObjectProperty ;
+    rdfs:label "origin prompt"@en ;
+    skos:definition "Prompt or spec text given to the generator (prov:used)."@en ;
+    ocat:declaredDomain gf:GenerationOrigin ;
+    ocat:declaredRange xsd:string .
+
+gf:originSeed a owl:ObjectProperty ;
+    rdfs:label "origin seed"@en ;
+    skos:definition "Random seed, when the generator takes one."@en ;
+    ocat:declaredDomain gf:GenerationOrigin ;
+    ocat:declaredRange xsd:string .
+
+gf:originModel a owl:ObjectProperty ;
+    rdfs:label "origin model"@en ;
+    skos:definition "Model identifier; absent for fixed rules."@en ;
+    ocat:declaredDomain gf:GenerationOrigin ;
+    ocat:declaredRange xsd:string .
 
 gf:StationType a skos:ConceptScheme ;
     skos:prefLabel "game-factory station types"@en .
@@ -488,10 +585,10 @@ gf:PrimitiveModule a skos:ConceptScheme ;
     skos:prefLabel "game-factory gameplay primitive modules"@en ;
     skos:definition "Modules that implement gameplay mechanics. A primitive ref is gf:<module>#<feature>, e.g. gf:combat3d#block."@en .
 
-# pack gm (game-mechanics 1.0.0)
+# pack gm (game-mechanics 1.2.0)
 <https://bsommers.github.io/game-factory-lines/vocab/gm#> rdfs:label "Game mechanics ontology"@en ;
     skos:definition "Cross-genre game mechanics ontology and taxonomies used to describe and track a game (flx.game). Concepts carry implementedBy refs to game-factory primitives."@en ;
-    owl:versionInfo "1.0.0" .
+    owl:versionInfo "1.2.0" .
 
 gm:Game a owl:Class ;
     rdfs:label "Game"@en ;
@@ -619,6 +716,102 @@ gm:GameplayEvent a owl:Class ;
     ocat:declaredParent obo:BFO_0000015 ;
     ocat:declaredTier "domain" .
 
+gm:StoryBeat a owl:Class ;
+    rdfs:label "Story beat"@en ;
+    skos:definition "An authored narrative decision or encounter. May branch or revisit another beat."@en ;
+    ocat:declaredParent obo:BFO_0000031 ;
+    ocat:declaredTier "domain" .
+
+gm:GameplayLoop a owl:Class ;
+    rdfs:label "Gameplay loop"@en ;
+    skos:definition "A repeatable goal, action, feedback and progression sequence in a design."@en ;
+    ocat:declaredParent obo:BFO_0000031 ;
+    ocat:declaredTier "domain" .
+
+gm:Scene a owl:Class ;
+    rdfs:label "Scene"@en ;
+    skos:definition "A playable stretch of a gm:Level with its own layout, setting and backdrop; a level is one or more scenes."@en ;
+    ocat:declaredParent obo:BFO_0000031 ;
+    ocat:declaredTier "domain" .
+
+gm:Biome a owl:Class ;
+    rdfs:label "Biome"@en ;
+    skos:definition "The setting of a scene (bog, cave, rooftops, space station) that groups its look and typical contents."@en ;
+    ocat:declaredParent obo:BFO_0000031 ;
+    ocat:declaredTier "domain" .
+
+gm:WalkableSurface a owl:Class ;
+    rdfs:subClassOf gm:Prop ;
+    rdfs:label "Walkable surface"@en ;
+    skos:definition "Ground a character can stand and move on: the ground line of a 2D scene, a floor or navigable mesh in 3D."@en ;
+    ocat:declaredTier "domain" .
+
+gm:Gap a owl:Class ;
+    rdfs:subClassOf gm:Hazard ;
+    rdfs:label "Gap"@en ;
+    skos:definition "A break in the walkable surface: a drop that must be crossed."@en ;
+    ocat:declaredTier "domain" .
+
+gm:UnstablePlatform a owl:Class ;
+    rdfs:subClassOf gm:WalkableSurface , gm:Hazard ;
+    rdfs:label "Unstable platform"@en ;
+    skos:definition "A walkable surface that falls or breaks after bearing weight."@en ;
+    ocat:declaredTier "domain" .
+
+gm:Entrance a owl:Class ;
+    rdfs:subClassOf gm:Prop ;
+    rdfs:label "Entrance"@en ;
+    skos:definition "Where a character comes into a scene or level."@en ;
+    ocat:declaredTier "domain" .
+
+gm:Exit a owl:Class ;
+    rdfs:subClassOf gm:Prop ;
+    rdfs:label "Exit"@en ;
+    skos:definition "Where a character leaves a scene or level (see gm:objective.extract)."@en ;
+    ocat:declaredTier "domain" .
+
+gm:Backdrop a owl:Class ;
+    rdfs:label "Backdrop"@en ;
+    skos:definition "The scenery presented behind and around play, built from layers: painted planes in 2D, skybox and distant geometry in 3D."@en ;
+    ocat:declaredParent obo:BFO_0000031 ;
+    ocat:declaredTier "domain" .
+
+gm:BackdropLayer a owl:Class ;
+    rdfs:label "Backdrop layer"@en ;
+    skos:definition "One depth layer of a backdrop, typed by gm:BackdropLayerType."@en ;
+    ocat:declaredParent obo:BFO_0000031 ;
+    ocat:declaredTier "domain" .
+
+gm:LightingVariant a owl:Class ;
+    rdfs:label "Lighting variant"@en ;
+    skos:definition "A time-of-day or lighting version of a backdrop (dawn, night, storm) that keeps its layout."@en ;
+    ocat:declaredParent obo:BFO_0000031 ;
+    ocat:declaredTier "domain" .
+
+gm:SetPiece a owl:Class ;
+    rdfs:label "Set piece"@en ;
+    skos:definition "An authored, one-off sequence inside a scene that departs from its usual danger pacing."@en ;
+    ocat:declaredParent obo:BFO_0000031 ;
+    ocat:declaredTier "domain" .
+
+gm:PlayabilityCheck a owl:Class ;
+    rdfs:label "Playability check"@en ;
+    skos:definition "A repeatable check that a scene or level can be completed with the abilities its player has."@en ;
+    ocat:declaredParent obo:BFO_0000015 ;
+    ocat:declaredTier "domain" .
+
+gm:FairnessRule a owl:Class ;
+    rdfs:subClassOf gm:Rule ;
+    rdfs:label "Fairness rule"@en ;
+    skos:definition "A rule a level must satisfy to treat the player fairly (every danger is signalled, every gap is crossable)."@en ;
+    ocat:declaredTier "domain" .
+
+gm:BotPlayer a owl:Class ;
+    rdfs:subClassOf flx:Machine ;
+    rdfs:label "Bot player"@en ;
+    skos:definition "An automated player that plays a scene or level to check or measure it."@en ;
+    ocat:declaredTier "domain" .
+
 gm:hasAbility a owl:ObjectProperty ;
     rdfs:label "has ability"@en ;
     skos:definition "Entity can perform this ability."@en ;
@@ -667,6 +860,90 @@ gm:implementedBy a owl:ObjectProperty ;
     ocat:declaredDomain gm:Ability ;
     ocat:declaredRange flx:Machine .
 
+gm:nextBeat a owl:ObjectProperty ;
+    rdfs:label "next beat"@en ;
+    skos:definition "gm:StoryBeat next beat (gm:StoryBeat) in the project design."@en ;
+    ocat:declaredDomain gm:StoryBeat ;
+    ocat:declaredRange gm:StoryBeat .
+
+gm:featuresCharacter a owl:ObjectProperty ;
+    rdfs:label "features character"@en ;
+    skos:definition "gm:StoryBeat features character (gm:Character) in the project design."@en ;
+    ocat:declaredDomain gm:StoryBeat ;
+    ocat:declaredRange gm:Character .
+
+gm:occursInLevel a owl:ObjectProperty ;
+    rdfs:label "occurs in level"@en ;
+    skos:definition "gm:StoryBeat occurs in level (gm:Level) in the project design."@en ;
+    ocat:declaredDomain gm:StoryBeat ;
+    ocat:declaredRange gm:Level .
+
+gm:usesAction a owl:ObjectProperty ;
+    rdfs:label "uses action"@en ;
+    skos:definition "gm:GameplayLoop uses action (gm:Action) in the project design."@en ;
+    ocat:declaredDomain gm:GameplayLoop ;
+    ocat:declaredRange gm:Action .
+
+gm:hasScene a owl:ObjectProperty ;
+    rdfs:label "has scene"@en ;
+    skos:definition "A level is made of scenes."@en ;
+    ocat:declaredDomain gm:Level ;
+    ocat:declaredRange gm:Scene .
+
+gm:inBiome a owl:ObjectProperty ;
+    rdfs:label "in biome"@en ;
+    skos:definition "Setting of the scene."@en ;
+    ocat:declaredDomain gm:Scene ;
+    ocat:declaredRange gm:Biome .
+
+gm:hasBackdrop a owl:ObjectProperty ;
+    rdfs:label "has backdrop"@en ;
+    skos:definition "Scenery used by the scene."@en ;
+    ocat:declaredDomain gm:Scene ;
+    ocat:declaredRange gm:Backdrop .
+
+gm:hasLayer a owl:ObjectProperty ;
+    rdfs:label "has layer"@en ;
+    skos:definition "Depth layer of the backdrop."@en ;
+    ocat:declaredDomain gm:Backdrop ;
+    ocat:declaredRange gm:BackdropLayer .
+
+gm:layerType a owl:ObjectProperty ;
+    rdfs:label "layer type"@en ;
+    skos:definition "Depth of the layer."@en ;
+    ocat:declaredDomain gm:BackdropLayer ;
+    ocat:declaredRange gm:BackdropLayerType .
+
+gm:hasLightingVariant a owl:ObjectProperty ;
+    rdfs:label "has lighting variant"@en ;
+    skos:definition "Alternative lighting of the backdrop."@en ;
+    ocat:declaredDomain gm:Backdrop ;
+    ocat:declaredRange gm:LightingVariant .
+
+gm:hasHazard a owl:ObjectProperty ;
+    rdfs:label "has hazard"@en ;
+    skos:definition "Danger present in the scene."@en ;
+    ocat:declaredDomain gm:Scene ;
+    ocat:declaredRange gm:Hazard .
+
+gm:hazardType a owl:ObjectProperty ;
+    rdfs:label "hazard type"@en ;
+    skos:definition "Kind of danger."@en ;
+    ocat:declaredDomain gm:Hazard ;
+    ocat:declaredRange gm:HazardType .
+
+gm:hasDangerPhase a owl:ObjectProperty ;
+    rdfs:label "has danger phase"@en ;
+    skos:definition "A pacing phase the scene contains."@en ;
+    ocat:declaredDomain gm:Scene ;
+    ocat:declaredRange gm:DangerPhase .
+
+gm:checksScene a owl:ObjectProperty ;
+    rdfs:label "checks scene"@en ;
+    skos:definition "The scene a playability check covers."@en ;
+    ocat:declaredDomain gm:PlayabilityCheck ;
+    ocat:declaredRange gm:Scene .
+
 gm:ActionType a skos:ConceptScheme ;
     skos:prefLabel "Action type"@en ;
     skos:definition "Tree of player and entity actions. Top-level branches: movement, offense, defense, stealth, interaction, traversal, narrative."@en .
@@ -693,6 +970,18 @@ gm:Genre a skos:ConceptScheme ;
 
 gm:ObjectiveKind a skos:ConceptScheme ;
     skos:prefLabel "Objective kind"@en .
+
+gm:BackdropLayerType a skos:ConceptScheme ;
+    skos:prefLabel "Backdrop layer type"@en ;
+    skos:definition "Depth order of backdrop layers, farthest first."@en .
+
+gm:HazardType a skos:ConceptScheme ;
+    skos:prefLabel "Hazard type"@en ;
+    skos:definition "How a gm:Hazard endangers or hinders."@en .
+
+gm:DangerPhase a skos:ConceptScheme ;
+    skos:prefLabel "Danger phase"@en ;
+    skos:definition "Pacing of danger through a scene or level."@en .
 
 # pack gp (game-pipeline 1.0.0)
 <https://bsommers.github.io/game-factory-lines/vocab/gp#> rdfs:label "game-pipeline vocabulary"@en ;
@@ -3055,6 +3344,116 @@ gm:objective.solve a skos:Concept ;
     skos:definition "Resolve a puzzle or case."@en ;
     skos:inScheme gm:ObjectiveKind ;
     skos:topConceptOf gm:ObjectiveKind .
+
+gm:layer.sky a skos:Concept ;
+    skos:prefLabel "Sky"@en ;
+    skos:definition "The farthest layer: sky or enclosing background."@en ;
+    skos:inScheme gm:BackdropLayerType ;
+    skos:topConceptOf gm:BackdropLayerType .
+
+gm:layer.far a skos:Concept ;
+    skos:prefLabel "Far"@en ;
+    skos:definition "Distant scenery."@en ;
+    skos:inScheme gm:BackdropLayerType ;
+    skos:topConceptOf gm:BackdropLayerType .
+
+gm:layer.middle a skos:Concept ;
+    skos:prefLabel "Middle"@en ;
+    skos:definition "Scenery between the distance and the play space."@en ;
+    skos:inScheme gm:BackdropLayerType ;
+    skos:topConceptOf gm:BackdropLayerType .
+
+gm:layer.front a skos:Concept ;
+    skos:prefLabel "Front"@en ;
+    skos:altLabel "walking"@en ;
+    skos:definition "The layer at play depth, where characters walk."@en ;
+    skos:inScheme gm:BackdropLayerType ;
+    skos:topConceptOf gm:BackdropLayerType .
+
+gm:hazard.slowing_terrain a skos:Concept ;
+    skos:prefLabel "Slowing terrain"@en ;
+    skos:definition "Ground that slows movement (mud, deep water, sand)."@en ;
+    skos:inScheme gm:HazardType ;
+    skos:topConceptOf gm:HazardType .
+
+gm:hazard.visibility a skos:Concept ;
+    skos:prefLabel "Visibility"@en ;
+    skos:definition "Limits what the player can see."@en ;
+    skos:inScheme gm:HazardType ;
+    skos:topConceptOf gm:HazardType .
+
+gm:hazard.fog a skos:Concept ;
+    skos:prefLabel "Fog"@en ;
+    skos:definition "Fog, mist or smoke that hides what is ahead."@en ;
+    skos:broader gm:hazard.visibility ;
+    skos:inScheme gm:HazardType .
+
+gm:hazard.darkness a skos:Concept ;
+    skos:prefLabel "Darkness"@en ;
+    skos:definition "Too little light to see by."@en ;
+    skos:broader gm:hazard.visibility ;
+    skos:inScheme gm:HazardType .
+
+gm:hazard.force a skos:Concept ;
+    skos:prefLabel "Wind or push"@en ;
+    skos:altLabel "wind"@en , "push"@en ;
+    skos:definition "An external force that moves characters."@en ;
+    skos:inScheme gm:HazardType ;
+    skos:topConceptOf gm:HazardType .
+
+gm:hazard.drop a skos:Concept ;
+    skos:prefLabel "Drop"@en ;
+    skos:definition "A fall from height or into a gm:Gap."@en ;
+    skos:inScheme gm:HazardType ;
+    skos:topConceptOf gm:HazardType .
+
+gm:hazard.crumbling a skos:Concept ;
+    skos:prefLabel "Crumbling"@en ;
+    skos:definition "Support that gives way, as in a gm:UnstablePlatform."@en ;
+    skos:inScheme gm:HazardType ;
+    skos:topConceptOf gm:HazardType .
+
+gm:hazard.hostile_creature a skos:Concept ;
+    skos:prefLabel "Hostile creature"@en ;
+    skos:definition "A creature that attacks, typically a gm:Enemy."@en ;
+    skos:inScheme gm:HazardType ;
+    skos:topConceptOf gm:HazardType .
+
+gm:hazard.contact a skos:Concept ;
+    skos:prefLabel "Contact"@en ;
+    skos:definition "Harms on touch (spikes, fire, thorns)."@en ;
+    skos:inScheme gm:HazardType ;
+    skos:topConceptOf gm:HazardType .
+
+gm:hazard.projectile a skos:Concept ;
+    skos:prefLabel "Projectile"@en ;
+    skos:definition "Harms by a flying or falling gm:Projectile."@en ;
+    skos:inScheme gm:HazardType ;
+    skos:topConceptOf gm:HazardType .
+
+gm:pacing.quiet a skos:Concept ;
+    skos:prefLabel "Quiet"@en ;
+    skos:definition "No danger; room to look and move."@en ;
+    skos:inScheme gm:DangerPhase ;
+    skos:topConceptOf gm:DangerPhase .
+
+gm:pacing.warning a skos:Concept ;
+    skos:prefLabel "Warning"@en ;
+    skos:definition "Danger is signalled but cannot yet harm."@en ;
+    skos:inScheme gm:DangerPhase ;
+    skos:topConceptOf gm:DangerPhase .
+
+gm:pacing.threat a skos:Concept ;
+    skos:prefLabel "Threat"@en ;
+    skos:definition "Danger can harm."@en ;
+    skos:inScheme gm:DangerPhase ;
+    skos:topConceptOf gm:DangerPhase .
+
+gm:pacing.rest a skos:Concept ;
+    skos:prefLabel "Rest"@en ;
+    skos:definition "Safe recovery after a threat."@en ;
+    skos:inScheme gm:DangerPhase ;
+    skos:topConceptOf gm:DangerPhase .
 
 gp:image_to_3d a skos:Concept ;
     skos:prefLabel "image_to_3d"@en ;
