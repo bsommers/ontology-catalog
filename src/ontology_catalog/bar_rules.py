@@ -1,6 +1,7 @@
 """Item 5 of the bar for a domain: the rules of a module and their examples."""
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -9,7 +10,7 @@ from rdflib.collection import Collection
 
 from .bar_base import BarFinding, finding, local, read_text, relative
 from .catalog import Catalog, Module
-from .checks import Finding, shacl_report
+from .checks import Finding, has_bom, shacl_report
 
 SH = Namespace("http://www.w3.org/ns/shacl#")
 CONSTRAINTS = tuple(SH[n] for n in (
@@ -19,8 +20,18 @@ CONSTRAINTS = tuple(SH[n] for n in (
     "hasValue", "in", "sparql"))
 TARGETS = (SH.targetClass, SH.targetNode, SH.targetSubjectsOf, SH.targetObjectsOf)
 
+def fixture_folder(mod: Module) -> str:
+    return f"examples/fixtures/{mod.id}"
+
+
 def fixture_files(cat: Catalog, mod: Module) -> list[Path]:
-    return sorted((cat.root / "examples/fixtures" / mod.id).glob("*.ttl"))
+    """The broken examples. Raises OSError if the folder is there and cannot be read."""
+    folder = cat.root / fixture_folder(mod)
+    try:
+        names = os.listdir(folder)  # glob would call an unreadable folder empty
+    except FileNotFoundError:
+        return []
+    return sorted(folder / n for n in names if n.endswith(".ttl"))
 
 
 def examples_of(cat: Catalog, mod: Module) -> list[Path]:
@@ -85,15 +96,18 @@ def rule_findings(cat: Catalog, mod: Module, example_findings: list[Finding]) ->
     where = mod.shapes[0] if mod.shapes else "catalog.json"
     rules = _named_rules(cat, mod)
     out = [] if rules else [finding(5, mod, where, "no named rule")]
-    out += _fixtures(cat, mod, rules)[1]
-    named = set()
-    for path in fixture_files(cat, mod):
-        try:
-            named.update(re.findall(r"\A# breaks: (\S+)", path.read_text(encoding="utf-8")))
-        except (OSError, UnicodeError):
-            pass  # reported above
-    out += [finding(5, mod, rules[r][0], f"{r} has no broken example in examples/fixtures/{mod.id}")
-            for r in sorted(set(rules) - named)]
+    try:
+        out += _fixtures(cat, mod, rules)[1]
+        named = set()
+        for path in fixture_files(cat, mod):
+            try:
+                named.update(re.findall(r"\A# breaks: (\S+)", path.read_text(encoding="utf-8-sig")))
+            except (OSError, UnicodeError):
+                pass  # reported above
+        out += [finding(5, mod, rules[r][0], f"{r} has no broken example in {fixture_folder(mod)}")
+                for r in sorted(set(rules) - named)]
+    except OSError as exc:  # one finding for the folder, not one for each rule
+        out.append(finding(5, mod, fixture_folder(mod), f"cannot be read ({type(exc).__name__})"))
     examples = [relative(cat, p) for p in examples_of(cat, mod)]
     if not examples:
         out.append(finding(5, mod, "examples/tier4", "no example uses the module"))
@@ -109,7 +123,11 @@ def deep_check(cat: Catalog, module_id: str, merged: Graph) -> list[BarFinding]:
     mod = cat.modules[module_id]
     rules = _named_rules(cat, mod)
     out = []
-    for rel, name, data in _fixtures(cat, mod, rules)[0]:
+    try:
+        usable = _fixtures(cat, mod, rules)[0]
+    except OSError:
+        return []  # rule_findings reports the folder
+    for rel, name, data in usable:
         try:
             _, results, _ = shacl_report(cat, data, merged)
         except Exception as exc:  # pyshacl raises several exception types

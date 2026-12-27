@@ -228,11 +228,15 @@ def _cmd_site(cat: Catalog, args: argparse.Namespace) -> int:
 
 
 def _cmd_logic(cat: Catalog, args: argparse.Namespace) -> int:
-    from .logic import check_problems, declarations
+    from .logic import LogicError, check_problems, declarations
     if not args.check:
         return _emit(declarations(cat, args.module), args.out)
     out = Path(args.out) if args.out else None
-    problems = check_problems(cat, args.module, declarations_file=out)
+    try:
+        problems = check_problems(cat, args.module, declarations_file=out)
+    except LogicError as exc:
+        print(f"malformed: {exc}")
+        return 1
     for f, name in problems:
         print(f"stale: {f}" if name is None else f"undeclared: {f.name}: {name}")
     return 1 if problems else 0
@@ -325,7 +329,11 @@ def main(argv: list[str] | None = None) -> int:
         cat = Catalog()
         return args.fn(cat, args)
     except (CatalogError, FileNotFoundError, ValueError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        where = ""
+        if "recursive rdf:rest" in str(exc):  # rdflib does not say which file
+            from .checks import parse_modules
+            where = "".join(f"{f.where}: " for f in parse_modules(cat)[1])
+        print(f"error: {where}{exc}", file=sys.stderr)
         return 2
 
 

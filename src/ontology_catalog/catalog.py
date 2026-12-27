@@ -41,15 +41,39 @@ def _flag(entry: dict, key: str) -> bool:
     raise CatalogError(f'catalog.json: {entry.get("id")}: "{key}" must be true or false')
 
 
+BOM = "\ufeff"
+BOM_MESSAGE = "starts with a byte order mark; remove it"
+
+
+def _expect(entry: dict, key: str, value: object, ok: bool, wanted: str) -> None:
+    if not ok:
+        raise CatalogError(f'catalog.json: {entry.get("id")}: "{key}" must be {wanted}')
+
+
+def _names(value: object) -> bool:
+    return isinstance(value, list) and all(isinstance(v, str) for v in value)
+
+
 def _module(m: dict) -> "Module":
+    for key in ("id", "iri", "file"):
+        _expect(m, key, m[key], isinstance(m[key], str), "a string")
+    _expect(m, "tier", m["tier"], type(m["tier"]) in (str, int), "a number or a string")
+    prefixes, imports, shapes = m.get("prefixes", {}), m.get("imports", []), m.get("shapes", [])
+    vendored, load, generated = m.get("vendored", False), m.get("load", True), m.get("generated")
+    _expect(m, "prefixes", prefixes, isinstance(prefixes, dict) and _names(list(prefixes.values())),
+            "an object of strings")
+    _expect(m, "imports", imports, _names(imports), "a list of module ids")
+    _expect(m, "shapes", shapes, _names(shapes), "a list of file names")
+    _expect(m, "vendored", vendored, type(vendored) is bool, "true or false")
+    _expect(m, "load", load, type(load) is bool, "true or false")
+    _expect(m, "generated", generated, generated is None or isinstance(generated, str), "a string")
     hosts = m.get("bar_hosts", [])
-    if not isinstance(hosts, list) or not all(isinstance(h, str) and HOST_NAME.fullmatch(h) for h in hosts):
-        raise CatalogError(f'catalog.json: {m.get("id")}: "bar_hosts" must be a list of host names')
+    _expect(m, "bar_hosts", hosts, _names(hosts) and all(HOST_NAME.fullmatch(h) for h in hosts),
+            "a list of host names")
     mod = Module(
         id=m["id"], tier=str(m["tier"]), iri=m["iri"], file=m["file"],
-        prefixes=m.get("prefixes", {}), imports=tuple(m.get("imports", [])),
-        vendored=m.get("vendored", False), load=m.get("load", True),
-        generated=m.get("generated"), shapes=tuple(m.get("shapes", [])),
+        prefixes=prefixes, imports=tuple(imports), vendored=vendored, load=load,
+        generated=generated, shapes=tuple(shapes),
         bar=_flag(m, "bar"), logic=_flag(m, "logic"), bar_hosts=tuple(hosts),
     )
     if mod.bar and mod.tier != "3":
@@ -97,12 +121,19 @@ class Catalog:
     def __init__(self, root: Path | None = None):
         self.root = root or find_root()
         try:
-            data = json.loads((self.root / "catalog.json").read_text(encoding="utf-8"))
+            text = (self.root / "catalog.json").read_text(encoding="utf-8")
+            if text.startswith(BOM):
+                raise CatalogError(f"catalog.json: {BOM_MESSAGE}")
+            data = json.loads(text)
         except (OSError, ValueError, RecursionError) as exc:
             raise CatalogError(f"catalog.json: cannot be read ({type(exc).__name__}: {exc})") from exc
         self.modules: dict[str, Module] = {}
         try:
             self.base: str = data["base"]
+            if not isinstance(self.base, str):
+                raise CatalogError('catalog.json: "base" must be a string')
+            if not isinstance(data["modules"], list):
+                raise CatalogError('catalog.json: "modules" must be a list')
             for m in data["modules"]:
                 mod = _module(m)
                 if mod.id in self.modules:

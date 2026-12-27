@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from .catalog import Catalog, Module
+from .catalog import BOM, BOM_MESSAGE, Catalog, Module
 from .checks import Finding
 
 
@@ -34,7 +34,11 @@ def relative(cat: Catalog, path: Path | str) -> str:
 def read_text(cat: Catalog, item: int, mod: Module, path: Path, out: list) -> str | None:
     """The text of a file, or None and a finding that names it."""
     try:
-        return path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as exc:
         out.append(finding(item, mod, relative(cat, path), f"cannot be read ({type(exc).__name__})"))
         return None
+    if text.startswith(BOM):
+        out.append(finding(item, mod, relative(cat, path), BOM_MESSAGE))
+        return None
+    return text

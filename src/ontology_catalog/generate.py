@@ -681,7 +681,7 @@ def write_outputs(cat: Catalog) -> list[str]:
         p = cat.root / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         if not p.is_file() or _text(cat, p) != text:
-            p.write_text(text)
+            p.write_text(text, encoding="utf-8", newline="\n")
             written.append(rel)
     return written
 

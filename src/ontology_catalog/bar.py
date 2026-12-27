@@ -8,7 +8,9 @@ example against the shapes.
 from __future__ import annotations
 
 import json
+import os
 import re
+from bisect import bisect_right
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -20,7 +22,7 @@ from .bar_data import line_problems, property_problems
 from .bar_rules import deep_check as deep_check
 from .bar_rules import examples_of, fixture_files, rule_findings
 from .catalog import STANDARD_PREFIXES, Catalog, CatalogError, Module
-from .checks import DECLARATION_TYPES, Finding
+from .checks import DECLARATION_TYPES, Finding, has_bom
 
 ITEMS = {
     1: "three to five competency questions, written before any class",
@@ -41,6 +43,7 @@ SIZE = (5, 20)
 VOCABULARIES = tuple(STANDARD_PREFIXES[p] for p in ("rdf", "rdfs", "owl", "xsd", "skos", "dcterms", "sh"))
 OTHER_IRIS = ("https://www.apache.org/licenses/LICENSE-2.0",)
 
+LABELS = (RDFS.label, SKOS.prefLabel)
 CLASSES_AND_PROPERTIES = (OWL.Class, OWL.ObjectProperty, OWL.DatatypeProperty, OWL.AnnotationProperty)
 
 
@@ -48,31 +51,122 @@ def held(cat: Catalog) -> list[Module]:
     return [m for m in cat.modules.values() if m.bar]
 
 
+# The parts of a docs page that the question list is read from.
+FENCE = re.compile(r" {0,3}(`{3,}+|~{3,}+)(.*)")
+NEW_BLOCK = re.compile(r" {0,3}(?:#|[-*+] |[0-9]{1,9}[.)] )")  # a code span cannot run past these
+COMMENT_OR_TICKS = re.compile(r"<!--|`++")
+HEADING = re.compile(r" {0,3}(#{1,6}+)(?![^ \t])(.*)")
+QUESTION = re.compile(r" {0,3}([0-9]{1,9}+)[.)](?![^ \t])(.*)")
+FORM = ('a "## Competency questions" heading with 3 to 5 lines under it, each like "1. Which ...?" '
+        'or "1) Which ...?"')
+
+
+def _without_comments(text: str, inside: bool) -> tuple[str, bool]:
+    """A paragraph without its HTML comments, and whether one is still open at its end. A comment
+    opener inside a code span is only text."""
+    runs: dict[int, list[int]] = {}
+    for m in re.finditer(r"`++", text):
+        runs.setdefault(len(m[0]), []).append(m.start())
+    kept, pos = [], 0
+    while pos < len(text):
+        if inside:
+            end = text.find("-->", pos)
+            stop = len(text) if end < 0 else end + 3
+            kept.append("\n" * text.count("\n", pos, stop))
+            pos, inside = stop, end < 0
+            continue
+        m = COMMENT_OR_TICKS.search(text, pos)
+        if not m:
+            kept.append(text[pos:])
+            break
+        if m[0] == "<!--":
+            kept.append(text[pos:m.start()])
+            pos, inside = m.start() + 2, True
+            continue
+        same = runs.get(len(m[0]), [])
+        i = bisect_right(same, m.start())
+        end = same[i] + len(m[0]) if i < len(same) else m.end()
+        kept.append(text[pos:end])
+        pos = end
+    return "".join(kept), inside
+
+
+def _visible(text: str) -> str:
+    """The page without its comments and code fences."""
+    out: list[str] = []
+    paragraph: list[str] = []
+    fence, comment = "", False
+
+    def flush() -> None:
+        nonlocal comment
+        if paragraph:
+            kept, comment = _without_comments("".join(paragraph), comment)
+            out.append(kept)
+            paragraph.clear()
+
+    for line in text.splitlines():
+        m = FENCE.fullmatch(line)
+        if fence:
+            if m and m[1][0] == fence[0] and len(m[1]) >= len(fence) and not m[2].strip():
+                fence = ""
+            continue
+        if not line.strip() or NEW_BLOCK.match(line) or m:
+            flush()
+        if m and not comment and not (m[1][0] == "`" and "`" in m[2]):
+            fence = m[1]
+            continue
+        paragraph.append(line + "\n")
+    flush()
+    return "".join(out)
+
+
+def question_list(text: str) -> list[tuple[int, str]] | None:
+    """(number, words) of each numbered question under the heading, or None without the heading."""
+    level = 0
+    found: list[tuple[int, list[str]]] = []
+    open_item = False
+    for line in _visible(text).splitlines():
+        heading = HEADING.fullmatch(line)
+        if heading and level and len(heading[1]) <= level:
+            break
+        if not level:
+            if (heading and 2 <= len(heading[1]) <= 4
+                    and " ".join(heading[2].split()).removesuffix(":").rstrip().casefold() == "competency questions"):
+                level = len(heading[1])
+            continue
+        if item := QUESTION.fullmatch(line):
+            found.append((int(item[1]), [item[2]]))
+            open_item = True
+        elif open_item and line.strip() and not line.startswith(("#", "*", "-")):
+            found[-1][1].append(line)
+        else:
+            open_item = False
+    return [(number, " ".join(parts)) for number, parts in found] if level else None
+
+
 def _questions(cat: Catalog, mod: Module) -> tuple[int, list[BarFinding]]:
     """Item 1. The number of questions, and what is wrong with them."""
     rel = f"docs/{mod.id}.md"
     out: list[BarFinding] = []
     if not (cat.root / rel).is_file():
-        return 0, [finding(1, mod, rel, "file missing")]
+        return 0, [finding(1, mod, rel, f"file missing; wanted is {FORM}")]
     text = read_text(cat, 1, mod, cat.root / rel, out)
     if text is None:
         return 0, out
-    # comments and code fences are not part of the page
-    text = re.sub(r"<!--.*?(?:-->|\Z)|^ {0,3}(```|~~~).*?(?:^ {0,3}\1[^\n]*$|\Z)", "", text, flags=re.M | re.S)
-    section = re.search(r"^## +competency questions[ \t]*:?[ \t]*$(.*?)(?=^##? |\Z)", text,
-                        re.M | re.S | re.I)
-    if not section:
-        return 0, [finding(1, mod, rel, 'no "Competency questions" section')]
-    found = re.findall(r"^(\d+)\.(?=[ \t]|$)(.*(?:\n(?!\d+\.|[#*-]|[ \t]*$).*)*)", section[1], re.M)
+    found = question_list(text)
+    if found is None:
+        return 0, [finding(1, mod, rel, f'no "Competency questions" section; wanted is {FORM}')]
     n = len(found)
     if not 3 <= n <= 5:
-        out.append(finding(1, mod, rel, f"{n} numbered questions; 3 to 5 are wanted"))
-    numbers = [int(number) for number, _ in found]
+        out.append(finding(1, mod, rel, f"{n} numbered questions; 3 to 5 are wanted"
+                                        + ("" if n else f": {FORM}")))
+    numbers = [number for number, _ in found]
     if numbers != list(range(1, n + 1)):
         out.append(finding(1, mod, rel, f"questions are numbered {', '.join(map(str, numbers))}; "
-                                         f"1 to {n} in order is wanted"))
+                                        f"1 to {n} in order is wanted"))
     out += [finding(1, mod, rel, f"question {i} has fewer than three words")
-            for i, (_, words) in enumerate(found, 1) if len(re.findall(r"\S*\w\S*", words)) < 3]
+            for i, (_, words) in enumerate(found, 1)
+            if sum(any(c.isalnum() for c in w) for w in words.split()) < 3]
     return n, out
 
 
@@ -134,22 +228,35 @@ def _foreign(cat: Catalog, mod: Module, rel: str, g: Graph, declared: set | None
 
 
 def _label(text: object) -> str:
-    return " ".join(str(text).casefold().split())
+    """A label in lower case, with every run of other characters than letters and digits as one space."""
+    return " ".join(re.split(r"[\W_]+", str(text).casefold())).strip()
+
+
+def _labelled(g: Graph):
+    """(term, label) for every rdfs:label and skos:prefLabel of an IRI."""
+    for p in LABELS:
+        for s, label in g.subject_objects(p):
+            if isinstance(s, URIRef) and _label(label):
+                yield s, label
 
 
 def _copies(cat: Catalog, mod: Module, graphs: dict[str, Graph]) -> list[tuple[URIRef, str, URIRef]]:
     """(own term, label, imported term) where a class or property of the module has the label of an
-    imported term. The kind of the own term decides between a finding and a notice."""
+    imported term. The kind of the own term decides between a finding and a notice. Individuals are
+    not compared: a kind of work and the like may properly share a common word."""
     g = graphs.get(mod.id, Graph())
     imported: dict[str, URIRef] = {}
     for mid in sorted(_imported(cat, mod) - {mod.id}):
-        for s, label in graphs.get(mid, Graph()).subject_objects(RDFS.label):
-            if isinstance(s, URIRef):
-                imported[_label(label)] = s
+        for s, label in _labelled(graphs.get(mid, Graph())):
+            key = _label(label)
+            imported[key] = min(s, imported.get(key, s))
     own = {s for kind in CLASSES_AND_PROPERTIES for s in g.subjects(RDF.type, kind)
            if isinstance(s, URIRef) and str(s).startswith(tuple(mod.prefixes.values()))}
-    return sorted((s, str(label), imported[_label(label)]) for s in own
-                  for label in g.objects(s, RDFS.label) if _label(label) in imported)
+    found: dict[tuple[URIRef, URIRef], str] = {}
+    for s, label in sorted((s, str(label)) for s, label in _labelled(g) if s in own):
+        if _label(label) in imported:
+            found.setdefault((s, imported[_label(label)]), label)
+    return sorted((s, label, other) for (s, other), label in found.items())
 
 
 def _terms(cat: Catalog, mod: Module, graphs: dict[str, Graph]) -> list[BarFinding]:
@@ -175,6 +282,24 @@ def _terms(cat: Catalog, mod: Module, graphs: dict[str, Graph]) -> list[BarFindi
     return out
 
 
+def query_form(text: str) -> str | None:
+    """"select" or "ask", or None for any other query and for text that does not parse."""
+    from rdflib.plugins.sparql import prepareQuery
+    try:
+        name = prepareQuery(text).algebra.name
+    except Exception:  # the parser raises several exception types, RecursionError among them
+        return None
+    return {"SelectQuery": "select", "AskQuery": "ask"}.get(name)
+
+
+def expected_answers(text: str) -> dict:
+    """The object in expected.json. Raises ValueError or RecursionError for anything else."""
+    expected = json.loads(text)
+    if not isinstance(expected, dict):
+        raise ValueError("not an object")
+    return expected
+
+
 def _queries(cat: Catalog, mod: Module, questions: int) -> list[BarFinding]:
     """Item 6. Query files are named cq<question number>-<words>.rq."""
     folder = f"queries/{mod.id}"
@@ -184,7 +309,7 @@ def _queries(cat: Catalog, mod: Module, questions: int) -> list[BarFinding]:
     forms: dict[str, str | None] = {}  # query name to "select" or "ask"
     for path in sorted((cat.root / folder).glob("*.rq")):
         forms[path.stem] = None
-        m = re.match(r"cq(\d+)-", path.name)
+        m = re.match(r"cq([0-9]+)-", path.name)
         if questions:
             if m and 1 <= int(m[1]) <= questions:
                 numbers[int(m[1])] = numbers.get(int(m[1]), 0) + 1
@@ -193,23 +318,20 @@ def _queries(cat: Catalog, mod: Module, questions: int) -> list[BarFinding]:
         text = read_text(cat, 6, mod, path, out)
         if text is None:
             continue
-        # strings, IRIs and comments may hold any word
-        code = re.sub(r"\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|<[^<>\s]*>|#[^\n]*", " ", text)
-        form = re.search(r"(?<![\w:?$-])(select|ask)(?![\w:-])", code, re.I)
-        if form:
-            forms[path.stem] = form[1].lower()
-        else:
-            out.append(finding(6, mod, f"{folder}/{path.name}", "has no SELECT or ASK query"))
+        forms[path.stem] = query_form(text)
+        if not forms[path.stem]:
+            out.append(finding(6, mod, f"{folder}/{path.name}", "has no SELECT or ASK query that parses as SPARQL"))
     if not questions:
         out.append(finding(6, mod, folder, "there are no questions to answer (see item 1)"))
     for i in range(1, questions + 1):
         if numbers.get(i, 0) != 1:
             out.append(finding(6, mod, folder, f"question {i} has {numbers.get(i, 0)} query files; one is wanted"))
+    text = read_text(cat, 6, mod, cat.root / answers, out)
+    if text is None:
+        return out
     try:
-        expected = json.loads((cat.root / answers).read_text(encoding="utf-8"))
-        if not isinstance(expected, dict):
-            raise ValueError("not an object")
-    except (OSError, ValueError, RecursionError) as exc:
+        expected = expected_answers(text)
+    except (ValueError, RecursionError) as exc:
         return out + [finding(6, mod, answers, f"cannot be read ({type(exc).__name__})")]
     out += [finding(6, mod, f"{folder}/{s}.rq", "has no expected answer in expected.json")
             for s in forms if s not in expected]
@@ -234,7 +356,13 @@ def _private_data(cat: Catalog, mod: Module) -> list[BarFinding]:
     """Item 7. Reads the text, so comments and literals count, and the properties of the data."""
     out: list[BarFinding] = []
     hosts = _allowed_hosts(cat, mod)
-    for path in examples_of(cat, mod) + fixture_files(cat, mod):
+    try:
+        fixtures = fixture_files(cat, mod)
+    except OSError:
+        fixtures = []  # item 5 reports the folder
+    for path in examples_of(cat, mod) + fixtures:
+        if has_bom(path):
+            continue  # reported once, by item 5 or by the examples check
         rel = relative(cat, path)
         text = read_text(cat, 7, mod, path, out)
         if text is None:
@@ -249,15 +377,39 @@ def _private_data(cat: Catalog, mod: Module) -> list[BarFinding]:
     return out
 
 
+def recorded_results(text: str) -> tuple[dict[tuple[str, str], int | None], list[int]]:
+    """(file, prover) to exit code from results.txt, and the numbers of the lines whose exit code is
+    not 1 to 3 digits."""
+    recorded: dict[tuple[str, str], int | None] = {}
+    bad = []
+    for number, line in enumerate(text.splitlines(), 1):
+        m = re.match(r"(\S++) \[(\w++)\] exit ([0-9]++)", line)
+        if not m:
+            continue
+        if len(m[3]) > 3:
+            bad.append(number)
+        recorded[(m[1], m[2])] = int(m[3]) if len(m[3]) <= 3 else None
+    return recorded, bad
+
+
+def _logic_files(folder: Path) -> list[Path]:
+    """The .logic files of a folder. Raises OSError if the folder is there and cannot be read."""
+    try:
+        names = os.listdir(folder)
+    except (FileNotFoundError, NotADirectoryError):
+        return []
+    return sorted(folder / n for n in names if n.endswith(".logic"))
+
+
 def _logic(cat: Catalog, mod: Module, graphs: dict[str, Graph]) -> list[BarFinding]:
-    """Items 8 and 9, for a module with a logic companion. No solver is run."""
+    """Items 8 and 9, for a module with a logic companion: one that says "logic": true or has a
+    .logic file. No solver is run."""
     from .logic import check_problems, undeclared_names
     rel = f"logic/{mod.id}"
     folder = cat.root / rel
-    files = sorted(folder.glob("*.logic"))
+    files = _logic_files(folder)
     if not files:
-        missing = mod.logic or folder.is_dir()
-        return [finding(8, mod, rel, "the logic folder is missing or empty")] if missing else []
+        return [finding(8, mod, rel, "the logic folder is missing or empty")] if mod.logic else []
     out: list[BarFinding] = []
     broken: dict[str, str] = {}  # message to file; a broken import is met once for each file
     for f in files:
@@ -265,7 +417,9 @@ def _logic(cat: Catalog, mod: Module, graphs: dict[str, Graph]) -> list[BarFindi
             undeclared_names(f)
         except CatalogError as exc:
             broken.setdefault(str(exc), f.name)
-    out += [finding(8, mod, f"{rel}/{name}", message) for message, name in broken.items()]
+    for message, met_in in broken.items():  # an imported file is named by the message, not by met_in
+        name = next((f.name for f in files if message.startswith(f"{f.name} ")), met_in)
+        out.append(finding(8, mod, f"{rel}/{name}", message))
     if not broken:
         try:
             for f, name in check_problems(cat, mod.id, graphs):
@@ -275,14 +429,16 @@ def _logic(cat: Catalog, mod: Module, graphs: dict[str, Graph]) -> list[BarFindi
         except CatalogError as exc:
             out.append(finding(8, mod, rel, str(exc)))
     policy = folder / "policy.logic"
-    text = read_text(cat, 8, mod, policy, out) if policy.is_file() else ""
-    if text is not None and '(import "declarations.logic")' not in text:
-        out.append(finding(8, mod, f"{rel}/policy.logic", "is missing or does not import declarations.logic"))
+    if not has_bom(policy):
+        text = read_text(cat, 8, mod, policy, out) if policy.is_file() else ""
+        if text is not None and '(import "declarations.logic")' not in text:
+            out.append(finding(8, mod, f"{rel}/policy.logic", "is missing or does not import declarations.logic"))
     results = folder / "results.txt"
     text = read_text(cat, 9, mod, results, out) if results.is_file() else ""
     if text is None:
         return out
-    recorded = {(f, p): int(code) for f, p, code in re.findall(r"^(\S+) \[(\w+)\] exit (\d+)", text, re.M)}
+    recorded, bad = recorded_results(text)
+    out += [finding(9, mod, f"{rel}/results.txt", f"line {n}: the exit code is not 1 to 3 digits") for n in bad]
     names = [f.name for f in files]
     if not any(f.startswith("conflict-") for f in names):
         out.append(finding(9, mod, rel, "no conflict file (conflict-*.logic)"))
@@ -380,8 +536,11 @@ def status(cat: Catalog, mod: Module, findings: list[Finding],
     what deep_check found. Item 4 counts the findings about the module's files and its imports."""
     out = []
     concerns = _concerns(cat, mod) if mod.bar else None
+    try:
+        logic = mod.logic or bool(_logic_files(cat.root / "logic" / mod.id))
+    except OSError:
+        logic = True  # the folder cannot be read, which is a finding of item 8
     for item in ITEMS:
-        logic = mod.logic or (cat.root / "logic" / mod.id).is_dir()
         if not mod.bar or (item in LOGIC_ITEMS and not logic):
             out.append((item, "not held to the bar", []))
             continue

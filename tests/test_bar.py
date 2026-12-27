@@ -7,8 +7,8 @@ import time
 
 import pytest
 
-from ontology_catalog import bar, bar_data, checks, cli
-from ontology_catalog.catalog import Catalog
+from ontology_catalog import bar, bar_data, checks, cli, generate, logic
+from ontology_catalog.catalog import Catalog, CatalogError
 from conftest import ROOT
 
 HELD = ["code-weakness", "control-assurance", "scholarly"]
@@ -127,7 +127,7 @@ def test_item6_a_query_without_an_expected_answer(catalog_copy):
 
 @pytest.mark.parametrize("line, words", [
     ("<https://build01.corp.internal/x> a sch:Work .", "build01.corp.internal"),
-    ("# see https://example.org@real-host.io/x", "real-host.io"),
+    ("# see https://example.org@real-host.io/x", "real-host.io/x is not an example"),
     ("# ask someone@corp.io", "email address"),
     ("# ran on 10.1.2.3", "IPv4 address 10.1.2.3"),
     ('# password = "hunter2"', "credential"),
@@ -291,7 +291,7 @@ def _private(root, line, rel=EXAMPLE):
     ("ssh://git@build01.corp.local/x", "build01.corp.local"),
     ("https://admin:hunter2@example.org/x", "password"),
     ("https://evil.io\\@example.org/", "backslash"),
-    ("http://a@b@real-host.io/", "real-host.io"),
+    ("http://a@b@real-host.io/", "real-host.io/ is not an example"),
     ("https://example.org.evil.test.real-host.io/", "real-host.io"),
     ("https://notexample.org/", "notexample.org"),
     ("https://doi.org/10.55555/x", "doi.org"),
@@ -320,7 +320,7 @@ def test_item7_a_module_can_list_more_hosts(catalog_copy):
 
 @pytest.mark.parametrize("line, words", [
     ("# mailto:someone@corp.io", "email address"),
-    ("# 10.1.2.3 in ip_10.1.2.3", "10.1.2.3"),
+    ("# 192.0.2.7 in ip_10.1.2.3", "10.1.2.3"),
     ("# ip_10.1.2.3", "10.1.2.3"),
     ("# v10.1.2.3", "10.1.2.3"),
     ("# version 1.2.3.4", "1.2.3.4"),
@@ -350,9 +350,9 @@ def _fake(*parts):
 
 
 @pytest.mark.parametrize("line", [
-    "# passwd=abc", "# pwd: abc", "# AWS_SECRET_ACCESS_KEY=abcd", "# access_key = abcd",
-    "# clientSecret: abcd", '# {"password": "abcd"}', '# password = "x"', "# token: abc",
-    'ex:n rdfs:comment "token: abc" .', "# password=abc; next",
+    "# passwd=abc123", "# pwd: abc123", "# AWS_SECRET_ACCESS_KEY=abcd12", "# access_key = abcd12",
+    "# clientSecret: abcd12", '# {"password": "abcd12"}', '# password = "x1y2z3"', "# token: abc123",
+    'ex:n rdfs:comment "token: abc123" .', "# password=abc123; next",
     "# Authorization: Bearer " + _fake("eyJ", "invented"),
     "# Authorization: " + _fake("invented", "value"),
     "# " + _fake("AKIA", "INVENTEDEXAMPLE0"),
@@ -368,8 +368,8 @@ def test_item7_a_credential(catalog_copy, line):
 
 
 @pytest.mark.parametrize("turtle", [
-    'ex:n ex:hasPassword """hunter2""" .', 'ex:n ex:apiToken "abc" .', 'ex:n ex:clientSecret "abc" .',
-    'ex:n ex:credential "abc" .',
+    'ex:n ex:hasPassword """hunter2""" .', 'ex:n ex:apiToken "abc123" .', 'ex:n ex:clientSecret "abc123" .',
+    'ex:n ex:credential "abc123" .',
 ])
 def test_item7_a_property_that_holds_a_credential(catalog_copy, turtle):
     found = _private(catalog_copy, "@prefix ex: <https://example.org/t/> .\n" + turtle)
@@ -625,7 +625,7 @@ SPOILED = [
 @pytest.mark.parametrize("how", ["bytes", "mode", "syntax"])
 @pytest.mark.parametrize("rel", SPOILED)
 def test_a_spoiled_file_is_named_and_not_a_traceback(catalog_copy, monkeypatch, capsys, rel, how):
-    if how == "syntax" and rel.endswith((".md", ".rq", ".txt")):
+    if how == "syntax" and rel.endswith((".md", ".txt")):
         pytest.skip("any text is well formed here")
     _spoil(catalog_copy / rel, how)
     monkeypatch.setenv("OCAT_ROOT", str(catalog_copy))
@@ -642,3 +642,274 @@ def test_item2_an_ungrounded_class(catalog_copy, monkeypatch, capsys):
     monkeypatch.setenv("OCAT_ROOT", str(catalog_copy))
     assert cli.main(["bar", "scholarly"]) == 1
     assert _items(capsys.readouterr().out)[2] == "not met"
+
+
+# Second review, finding 1 and 11: no malformed logic form raises, and each is a finding.
+
+DEEP_LIST = "(" * 5000 + ")" * 5000
+
+
+@pytest.mark.parametrize("form, head", [
+    ("(def-relation r (x) 3)", "def-relation"), ("(def-property p (a b))", "def-property"),
+    ("(def-individual i (Concept))", "def-individual"), ("(def-property p)", "def-property"),
+    ("(def-relation r)", "def-relation"), ("(())", "list"), ("atom", "atom"), ("(3 x)", "3"),
+    (DEEP_LIST, "list"), ('(def-axiom "a" ' + DEEP_LIST + ")", "def-axiom"),
+    ('(def-axiom "a" (forall ((x)) x))', "def-axiom"), (f'(import "{"x" * 5000}")', "import"),
+])
+def test_a_malformed_logic_form_is_a_finding_in_both_commands(catalog_copy, monkeypatch, capsys, form, head):
+    _append(catalog_copy, f"{LOGIC}/policy.logic", form)
+    found = _found(catalog_copy, "control-assurance")
+    assert any(f.item == 8 and "policy.logic" in f.where and head in f.message for f in found), \
+        [str(f) for f in found]
+    monkeypatch.setenv("OCAT_ROOT", str(catalog_copy))
+    assert cli.main(["logic", "control-assurance", "--check"]) == 1
+    out = capsys.readouterr().out
+    assert "policy.logic" in out and head in out, out
+
+
+@pytest.mark.parametrize("entry, key", [
+    ({"prefixes": []}, "prefixes"), ({"file": 5}, "file"), ({"iri": []}, "iri"), ({"tier": True}, "tier"),
+    ({"imports": "bfo"}, "imports"), ({"shapes": [1]}, "shapes"), ({"vendored": "no"}, "vendored"),
+    ({"load": 1}, "load"), ({"generated": 1}, "generated"), ({"prefixes": {"a": 1}}, "prefixes"),
+    ({"id": 5}, "id"),
+])
+def test_a_catalog_key_of_the_wrong_type_is_named(catalog_copy, monkeypatch, capsys, entry, key):
+    _set_module(catalog_copy, "scholarly", **entry)
+    monkeypatch.setenv("OCAT_ROOT", str(catalog_copy))
+    for command in (["check"], ["bar"]):
+        assert cli.main(command) == 2
+        assert f'"{key}"' in capsys.readouterr().err
+
+
+def test_a_long_exit_code_is_a_finding(catalog_copy):
+    rel = f"{LOGIC}/results.txt"
+    _append(catalog_copy, rel, "f.logic [z3] exit " + "1" * 5000)
+    line = len((catalog_copy / rel).read_text().splitlines()) - 1  # _append ends with a new line
+    found = _found(catalog_copy, "control-assurance")
+    _assert_finding(found, 9, rel, f"line {line + 1}: the exit code")
+
+
+@pytest.mark.parametrize("rel", [SHAPES, TURTLE])
+@pytest.mark.parametrize("command", [["check"], ["bar", "scholarly"], ["logic", "scholarly"]])
+def test_a_list_that_loops_is_a_finding_that_names_the_file(catalog_copy, monkeypatch, capsys, rel, command):
+    _append(catalog_copy, rel, "<https://example.org/l> <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> 1 ; "
+                               "<http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <https://example.org/l> .\n"
+                               "<https://example.org/n> <http://www.w3.org/ns/shacl#and> <https://example.org/l> ; "
+                               "<http://www.w3.org/2002/07/owl#members> <https://example.org/l> ; "
+                               "a <http://www.w3.org/2002/07/owl#AllDisjointClasses> .")
+    monkeypatch.setenv("OCAT_ROOT", str(catalog_copy))
+    code = cli.main(command)
+    out = capsys.readouterr()
+    if command[0] == "logic" and code == 0:
+        return  # that command does not read this file's lists
+    assert code in (1, 2) and rel in out.out + out.err, out
+
+
+def test_a_fixtures_folder_that_cannot_be_read_is_one_finding(catalog_copy):
+    folder = catalog_copy / FIXTURES
+    folder.chmod(0)
+    try:
+        if os.access(folder, os.R_OK):
+            pytest.skip("this user reads any folder")
+        found = _found(catalog_copy)
+        assert [(f.item, f.where) for f in found] == [(5, FIXTURES)], [str(f) for f in found]
+        assert "cannot be read" in found[0].message
+        assert bar.deep_check(Catalog(catalog_copy), "scholarly", None) == []
+    finally:
+        folder.chmod(0o755)
+
+
+# Finding 3: every text the bar reads is read in linear time.
+
+HOSTILE = {"dots": ".", "a:": "a:", "at": "@", "scheme": "://", "quote-backslash": '"\\', "one-dot": ".",
+           "paren": "(", "hash": "#", "space": " ", "backtick": "`", "heading": "## a ", "comment": "<!--`"}
+
+
+@pytest.mark.parametrize("unit", HOSTILE)
+@pytest.mark.parametrize("rel", ["docs/scholarly.md", f"{QUERIES}/cq1-works-on-a-topic.rq", EXAMPLE,
+                                 f"{LOGIC}/policy.logic", f"{QUERIES}/expected.json", f"{LOGIC}/results.txt"])
+def test_a_hostile_line_is_quick(cat, rel, unit):
+    line = (HOSTILE[unit] * 200_000)[:200_000]
+    if unit == "one-dot":
+        line = "1. " + line
+    start = time.monotonic()
+    _read_as_the_bar_does(cat, rel, line)
+    assert time.monotonic() - start < 2
+
+
+def _read_as_the_bar_does(cat, rel, line):
+    """Run the part of the bar that reads this kind of file on one line, without touching the catalog."""
+    if rel.endswith(".md"):
+        bar.question_list("## Competency questions\n\n" + line)
+        bar.question_list(line)
+    elif rel.endswith(".rq"):
+        bar.query_form(line)
+        bar.query_form("SELECT * WHERE { " + line)
+    elif rel.endswith(".ttl"):
+        bar_data.line_problems(line, frozenset())
+    elif rel.endswith(".logic"):
+        try:
+            logic.parse_forms(line, "x.logic")
+        except CatalogError:
+            pass
+    elif rel.endswith(".json"):
+        with pytest.raises(ValueError):
+            bar.expected_answers(line)
+    else:
+        bar.recorded_results(line)
+
+
+@pytest.mark.parametrize("unit", ["a-", "a-a:", '"\\', "a."])
+def test_the_shapes_query_text_is_read_in_linear_time(unit):
+    start = time.monotonic()
+    list(logic.curies((unit * 200_000)[:200_000]))
+    assert time.monotonic() - start < 2
+
+
+# Findings 4 and 5: the value is judged, not its place in the line.
+
+@pytest.mark.parametrize("line", [
+    'ex:n rdfs:comment """{"password": "hunter2", "user": "x"}""" .',
+    'ex:n rdfs:comment "mysql --password=hunter2 -h db" .', "# password = hunter2 for the db",
+    "# --db-password hunter2 -h db", '# password: \\"hunter2\\"', "# passphrase: correct-horse",
+    "# api key: abc12345", "# Secret_Key = abc12345", "# privateKey=abc12345", "# access-key: abc12345",
+    "# PWD=abcdefghijklmnopqrstu",
+])
+def test_item7_a_value_that_looks_secret(catalog_copy, line):
+    assert any("credential" in f.message for f in _private(catalog_copy, line))
+
+
+@pytest.mark.parametrize("name", ["apiKey", "pwd", "accessKey", "secretKey", "private_key", "passphrase"])
+def test_item7_a_property_named_for_a_key_word(catalog_copy, name):
+    found = _private(catalog_copy, f'@prefix zz: <https://example.org/t/> .\nzz:n zz:{name} "hunter2" .')
+    assert [f for f in found if "credential" in f.message and name in f.message], [str(f) for f in found]
+
+
+@pytest.mark.parametrize("line", [
+    'sch:x rdfs:label "Token: design" .', 'sch:x rdfs:label "Secret: Santa" .', 'sch:x rdfs:label "Secret: none" .',
+    'sch:x rdfs:label "password: required" .', 'sch:x rdfs:label "tokens: 4096" .',
+    'sch:x rdfs:label "max_token: 100" .', 'sch:x rdfs:label "credential: passport" .',
+    "# password: <your-password>", "# password=${DB_PASSWORD}", "# token: {{ token }}", "# password: ********",
+    "# password: xxxxxxxx", "# password: REDACTED", "# password: changeme", "# the --password flag",
+    "# password:", "# hunter2",
+    '@prefix zz: <https://example.org/t/> .\nzz:n zz:password "required" ; zz:tokenLimit "4096" .',
+    '@prefix zz: <https://example.org/t/> .\nzz:n zz:password "<your password>" .',
+])
+def test_item7_a_value_that_does_not_look_secret(catalog_copy, line):
+    assert [str(f) for f in _private(catalog_copy, line)] == []
+
+
+def test_item7_a_value_on_the_next_line_stays_missed(catalog_copy):
+    assert _private(catalog_copy, "# password:\n# hunter2") == []
+
+
+# Findings 6 and 7: percent-encoding and punctuation after an address.
+
+@pytest.mark.parametrize("line, words", [
+    ("<mailto:jane%40corp.io> a sch:Work .", "email address jane@corp.io"),
+    ("<mailto:?to=jane%40corp.io> a sch:Work .", "email address jane@corp.io"),
+    ("# https://example.org/u/jane%40corp.io", "email address jane@corp.io"),
+    ("# https://jane%40corp.io@example.org/", "email address jane@corp.io"),
+    ("# http://corp.local%00.example.org/x", "the host is percent-encoded"),
+    ("# http://corp.local%2f.example.org/x", "the host is percent-encoded"),
+    ("# https://example.org.évil.com/x", "not plain ASCII"),
+])
+def test_item7_an_encoded_address(catalog_copy, line, words):
+    found = _private(catalog_copy, line)
+    assert any(words in f.message for f in found), [str(f) for f in found]
+
+
+@pytest.mark.parametrize("after", ["\u201d", "\u2026", "\u2019s", "--", "\u201d."])
+def test_item7_punctuation_after_an_address(catalog_copy, after):
+    assert [str(f) for f in _private(catalog_copy, f"# see http://example.com{after}")] == []
+
+
+# Finding 8: a query that does not parse.
+
+@pytest.mark.parametrize("text", ["SELECT ?x WHERE {", "select", "SELECT ?x WHERE { ?x a no:Prefix }",
+                                  "SELECT ?x WHERE { " + "{" * 5000])
+def test_item6_a_query_that_does_not_parse(catalog_copy, text):
+    path = _cq1(catalog_copy)
+    path.write_text(text, encoding="utf-8")
+    _assert_finding(_found(catalog_copy), 6, f"{QUERIES}/{path.name}", "parses as SPARQL")
+
+
+# Finding 9: the question list.
+
+THREE = "Which works exist?"
+
+
+@pytest.mark.parametrize("block", [
+    "\n".join(f"{n}) {THREE}" for n in (1, 2, 3)),
+    "\n".join(f"   {n}. {THREE}" for n in (1, 2, 3)),
+    f"1. {THREE} `<!--`\n2. {THREE}\n3. {THREE}",
+    f"1. {THREE} `` a ` <!-- ``\n2. {THREE}\n3. {THREE}",
+    f"````\n```\n4. {THREE}\n```\n````\n\n1. {THREE}\n2. {THREE}\n3. {THREE}",
+    f"1. {THREE}\n2. {THREE}\n3. {THREE}\n\n~~~~\n~~~\n4. {THREE}\n~~~~~",
+])
+def test_item1_other_forms_of_the_list(catalog_copy, block):
+    found = [f for f in _questions(catalog_copy, block) if f.item == 1]
+    assert found == [], [str(f) for f in found]
+
+
+@pytest.mark.parametrize("heading", ["### Competency questions", "#### Competency questions"])
+def test_item1_a_lower_heading(catalog_copy, heading):
+    assert [str(f) for f in _questions(catalog_copy, _numbered(1, 2, 3), heading) if f.item == 1] == []
+
+
+@pytest.mark.parametrize("block, heading", [("- a b c", "## Competency questions"), ("", "## Other"),
+                                            (_numbered(1, 2, 3), "# Competency questions")])
+def test_item1_the_finding_says_the_expected_form(catalog_copy, block, heading):
+    found = [f for f in _questions(catalog_copy, block, heading) if f.item == 1]
+    assert any('"1. ' in f.message and '"1) ' in f.message for f in found), [str(f) for f in found]
+
+
+# Finding 10: copies under rdfs:label or skos:prefLabel.
+
+@pytest.mark.parametrize("labels", [
+    'rdfs:label "information-content  Entity"@en', 'rdfs:label "a new name"@en ; '
+    'skos:prefLabel "Information content entity"@en',
+])
+def test_item3_a_copy_under_another_form_of_the_label(catalog_copy, labels):
+    _append(catalog_copy, TURTLE, f'sch:Copy a owl:Class ; rdfs:subClassOf cco:ont00000958 ; {labels} ; '
+                                  'skos:definition "x"@en .')
+    _assert_finding(_found(catalog_copy), 3, TURTLE, "ont00000958")
+
+
+# Finding 12: a logic folder without a logic file.
+
+def test_a_folder_with_no_logic_file_is_not_a_companion(catalog_copy):
+    folder = catalog_copy / "logic/scholarly"
+    folder.mkdir()
+    (folder / "README.md").write_text("notes\n")
+    assert _found(catalog_copy) == []
+    cat = Catalog(catalog_copy)
+    states = {i: s for i, s, _ in bar.status(cat, cat.modules["scholarly"], [])}
+    assert states[8] == states[9] == "not held to the bar"
+
+
+# Finding 13: a byte order mark.
+
+@pytest.mark.parametrize("rel", ["docs/scholarly.md", f"{QUERIES}/expected.json", f"{QUERIES}/cq1-works-on-a-topic.rq",
+                                 f"{FIXTURES}/date-with-slashes.ttl", EXAMPLE, TURTLE, SHAPES,
+                                 f"{LOGIC}/policy.logic", f"{LOGIC}/declarations.logic", f"{LOGIC}/results.txt"])
+def test_a_byte_order_mark_is_one_finding(catalog_copy, monkeypatch, capsys, rel):
+    path = catalog_copy / rel
+    path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes())
+    monkeypatch.setenv("OCAT_ROOT", str(catalog_copy))
+    monkeypatch.setattr(checks, "shacl_validate", lambda *a: (True, ""))  # keeps the test quick
+    assert cli.main(["check", "--json"]) == 1
+    out = json.loads(capsys.readouterr().out)
+    mine = [f for f in out["findings"] if f["where"] == rel]
+    assert len(mine) == 1 and "byte order mark" in mine[0]["message"] and "remove" in mine[0]["message"], out
+
+
+# Finding 15: generate writes UTF-8 with \n.
+
+def test_generate_writes_utf8_whatever_the_locale(catalog_copy, monkeypatch):
+    calls = []
+    cat = Catalog(catalog_copy)
+    monkeypatch.setattr(generate, "outputs", lambda cat: {"out.txt": "é\n"})
+    monkeypatch.setattr(type(catalog_copy), "write_text", lambda self, text, **kw: calls.append(kw))
+    assert generate.write_outputs(cat) == ["out.txt"]
+    assert calls == [{"encoding": "utf-8", "newline": "\n"}]
