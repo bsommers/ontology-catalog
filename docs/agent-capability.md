@@ -11,8 +11,8 @@ Written before the classes. The module is done when data using it can answer eac
    estimates the cost?
 2. Under a given policy, which capabilities need approval, in which mode, and why?
 3. Which check refused this request, and which other checks failed?
-4. Which capabilities may the HTTP and MCP surfaces call under a policy, and which are marked
-   read-only or destructive?
+4. Which capabilities may the HTTP and MCP surfaces call under a policy, in which modes, and which
+   are marked read-only or destructive? Approval and cost are not part of this question.
 5. Which capabilities provide this logical name or concept tag?
 
 ## Scope
@@ -64,8 +64,7 @@ Object properties: `offers`, `risk`, `riskWhenFake`, `riskWhenOffline`, `riskWhe
 `underPolicy`, `presentsGrant`, `refusedBy`.
 
 Datatype properties: `serviceId`, `serviceKind`, `capabilityName`, `qualifiedName`,
-`logicalName`, `conceptTag`, `proposed`, `readOnlyHint`, `destructiveHint`,
-`requiresConfirmation`, `fixedUsd`, `restrictsServices`, `approvalPattern`, `grantPattern`,
+`logicalName`, `conceptTag`, `proposed`, `readOnlyHint`, `destructiveHint`, `fixedUsd`, `restrictsServices`, `approvalPattern`, `grantPattern`,
 `perCallUsd`, `perRunUsd`, `perFactoryUsd`, `perDayUsd`, `unknownCostRule`, `maxDepth`,
 `costCapUsd`, `estimatedUsd`, `allowed`, `refusalCode`, `checkRank`.
 
@@ -91,10 +90,59 @@ Points that are easy to get wrong:
 - **A capability without modes** takes no mode in a request, and no risk or billing by mode applies.
 - **State the billable modes.** A rule treats a mode as billable only when `cap:billableIn` names
   it. The gateway's code takes `real` when a descriptor names none, and the importer writes that.
-- **A project policy is stated whole.** It is compared with the policy it `cap:narrows`, so write
-  its modes, risks, surface limits and approval rules, not only what differs.
+- **A policy is the effective policy.** It is what the gateway holds, not what a file says. See
+  [Policies and project policies](#policies-and-project-policies).
 - **A grant is not a person's permission.** `gprod:Approval` is that, and nothing here maps to it.
 - **A concept tag is text**, so that this module does not import the vocabulary it comes from.
+- **The hints are claims.** `cap:readOnlyHint` and `cap:destructiveHint` follow the tool annotations
+  of the Model Context Protocol. No imported data carries them yet, and the gateway's descriptors
+  have no such fields.
+
+## Policies and project policies
+
+A policy in the data is the effective policy: what the gateway holds after it merges a policy file
+with its built-in defaults. A project policy file may leave fields out. The data does not: state
+what the gateway would inherit. Every policy states a default mode, a maximum depth, a surface limit
+for HTTP and for MCP, at least one allowed mode and at least one allowed risk. An empty approval
+list, deny list or budget is written as no value. The importer fills each field that a policy file
+leaves out with the code's default and counts it. It writes `cap:Policy` only, never a project policy.
+
+The gateway's code compares a project policy with its built-in default. The module compares it with
+the policy it names by `cap:narrows`, field by field, in the code's direction:
+
+| Field | A project policy |
+|---|---|
+| default mode | has the same one |
+| allowed modes, allowed risks | allows none that the base does not |
+| surface limits | allows through no surface a risk that the base's limit for it does not; where the base has no limit, it allows none |
+| approval modes, risks and name patterns | holds every one the base holds. Patterns are compared as text, so `*` in place of `svc.op` is refused |
+| maximum depth | is not deeper |
+| budget per call | has none where the base has none, and no higher one where it has one |
+
+The code does not compare, and so no rule compares, the unknown-cost rule, the list of allowed
+services, the deny lists, the routes, or the budgets per run, factory and day. The rules on a
+decision read only the policy it was made under, so state all of these as the gateway would hold
+them.
+
+## Decisions
+
+A verdict belongs to one decision, is about its request, and is met, not met or not applicable.
+An allowed decision needs no verdict. A refused one needs at least one that is not met. Verdicts for
+checks that passed are optional. This accepts both forms the gateway produces: the full list of
+checks from a plan, and the failed checks only in an event. The cost check is recorded and cannot
+fail. No real decision has been recorded yet, so every decision in the catalog is invented.
+
+## Terms of other modules
+
+| Game module or vocabulary term | Term here | How they differ |
+|---|---|---|
+| `gprod:ProductionPolicy` | `cap:Policy` | Both are Process Regulations. The first limits station executions. The second states which calls a gateway may make, by mode, risk, surface, name and budget. |
+| `gprod:GatewayService` | `cap:Service` | Both are software. The first is a factory subsystem that station calls are routed to. The second is any software under one identifier that offers capabilities. |
+| `gprod:FactoryCapability` | `cap:Capability` | The first is the invocable operation itself, which is software. The second is the specification of an operation: what a call of it is declared to risk, need and cost. |
+| `gw:Service` | `cap:Service` | The pack's word for a factory subsystem behind the gateway. The bridge makes it equivalent to `gprod:GatewayService`, and its own placement is under a machine. |
+| `gw:Policy` | `cap:Policy` | The pack's word for a risk, cost, budget and approval policy, with no structure. The bridge makes it equivalent to `gprod:ProductionPolicy`. |
+
+No mapping is asserted for these pairs until one data set uses both.
 
 ## Rules
 
@@ -108,15 +156,18 @@ broken file per rule, and its first line says which rule it breaks. The two warn
 | `ServiceIdUnique` | no two services share an identifier |
 | `CapabilityShape` | one name, qualified name and risk, offered by one service; the qualified name is identifier, dot, name |
 | `CapabilityNameUnique` | names are unique within a service |
-| `BillableDeclaresModes` | a cost model other than no cost has modes |
+| `BillableDeclaresModes` | a cost model other than no cost has supported and billable modes, and every billable mode is supported |
 | `FixedCostHasAmount` | a fixed cost states an amount of 0 or more |
 | `EstimatedCostHasEstimator` | an estimated cost names its estimator |
 | `EstimatorIsRead` | the estimator is a read capability of the same service |
-| `PolicyStatesItsLists` | a policy states a default mode and whether it restricts services; an allow list needs the restriction |
-| `ProjectPolicyNarrowsOnly` | a project policy names what it narrows and allows no further mode, risk or surface risk, drops no surface limit, keeps the default mode and raises no depth |
+| `PolicyStatesItsLists` | a policy states one default mode and whether it restricts services, one surface limit for a surface at most; an allow list needs the restriction |
+| `PolicyStatesWhatIsCompared` | a policy states a depth, limits for HTTP and MCP, an allowed mode and an allowed risk |
+| `ProjectPolicyNarrowsOnly` | a project policy names what it narrows and allows no further mode, risk or surface risk, drops no surface limit, keeps the default mode and states no greater or missing depth |
 | `ProjectPolicyKeepsApproval` | it keeps every approval mode, risk and pattern |
-| `ProjectPolicyNoPerCallBudget` | it sets no budget per call |
-| `DecisionShape` | one request for one capability, one policy, one answer and at least one verdict |
+| `ProjectPolicyPerCallBudget` | its budget per call is absent where the base has none, and no higher where the base has one |
+| `ServiceValues`, `CapabilityValues`, `PolicyValues`, `SurfaceLimitValues`, `CallRequestValues` | each property with a closed set takes only its values, one where one is meant; an amount is a decimal of 0 or more; a mark is a boolean |
+| `GrantHasOnePattern` | a grant has one pattern: `*`, `svc.*` or `svc.cap` |
+| `DecisionShape` | one request for one capability, one policy and one answer; each verdict is its own, about the request, against a check, met, not met or not applicable; the cost check is never not met |
 | `AllowedHasNoFailedCheck` | allowed means no not met verdict, refused means at least one |
 | `RefusedByFirstFailure` | a refusal names its not met verdict of lowest rank |
 | `AllowedModeSupported` | an allowed request is in a supported mode, or in none for a capability without modes |
@@ -126,10 +177,9 @@ broken file per rule, and its first line says which rule it breaks. The two warn
 | `AllowedNotProposed` | no proposed capability is allowed |
 | `ApprovalHasGrant` | a request that needs approval presents a grant that covers it |
 | `BillableNeedsCap` | an allowed billable request has a cost cap, its own or per call |
-| `EstimateWithinCap` | its estimate or fixed cost is not above that cap |
+| `EstimateWithinCap` | its known cost, the fixed amount or else the estimate, is not above that cap or any budget of the policy |
 | `UnknownCostRefused` | under the rule deny, a billable request of unknown cost is not allowed |
 | `DestructiveNotReadOnly` | not both read-only and destructive |
-| `DestructiveHasConfirmation` | a destructive capability requires confirmation |
 | `NetWithoutCost` | warning: a capability that reaches the network declares no cost model |
 | `ZeroBudgetUnknownCost` | warning: a call of unknown cost is allowed under a cap or budget of zero |
 
@@ -144,14 +194,16 @@ and so are its four decisions. Change the text in `VALUES` to ask about another 
 - **Approval (2):** one row for each capability, mode and reason: `declared always`, `declared real`,
   `policy mode`, `policy risk`, `policy names it`. Grants are not looked at.
 - **Refusals (3):** every failed check of every refused request, and which one refused it.
-- **Surfaces (4):** what HTTP and MCP may call under a policy, at the risk of its default mode.
-  Proposed capabilities are left out, and so is what the policy denies or whose risk it does not
-  allow.
+- **Surfaces (4):** surface, capability and mode. A row means the service is allowed, the
+  capability is not proposed and not denied, it supports the mode, the policy allows the mode, and
+  the risk in that mode is allowed by the policy and by the surface's limit. A capability without
+  modes has one row with no mode. Approval and cost are not looked at.
 - **Providers (5):** every capability with the logical name or concept tag asked for.
 
 On the gateway data below, with its default policy: question 1 gives 4 rows, question 2 gives 19
 (1 declared always, 4 declared real, 14 by the net risk), question 3 gives none, question 4 gives
-113 rows for each surface with no hint on any, and `audio.gen` in question 5 gives `audio-build.gen`.
+119 rows for each surface (108 without a mode, 5 fake, 3 offline, 3 real) with no hint on any, and
+`audio.gen` in question 5 gives `audio-build.gen`.
 
 ## Importing gateway descriptors
 
@@ -193,6 +245,9 @@ environment names and the rest. In a policy,
 that no input has. A field that a policy does not have is an error, because a misspelt one would
 change what is allowed.
 
+`--validate` checks the result against the shapes. A violation exits 1. Warnings are counted and
+listed by rule and node on standard error, and the exit is 0.
+
 `--reduce` writes one descriptor with only the mapped fields, as kept under `vendor/`. Because of
 that form, the importer requires `gw`, `id`, `version`, `kind`, `capabilities`, `name` and `risk`,
 and not the other fields the gateway's schema requires.
@@ -208,15 +263,16 @@ declare no cost.
 - **Declared, not observed.** `game-factory.meshy.generate` can spend a provider's credits and
   declares no cost, so question 1 does not list it.
 - **No recorded decision.** The gateway writes an event for a refusal, but no log is published, so
-  decisions, requests and grants exist only as invented examples. None is imported.
+  no real decision is recorded here. Decisions, requests and grants exist only as invented examples.
+  None is imported.
+- **A cost is what a descriptor declares**, or an estimate made before the call. It is not what was
+  spent.
 - **Unknown cost and zero budgets.** The gateway's budget checks run only when there is an estimate.
   A call of unknown cost therefore passes a cap or a budget of zero. The rules follow the code and
   warn.
-- **Budgets over a run, factory or day** need a record of what was spent, which the module does not
-  have. No rule checks them.
-- **Project policies are compared on modes, risks, surface limits, default mode, depth and approval.**
-  Deny lists, service lists, budgets and the unknown cost rule are not compared. The gateway checks a
-  project policy against its default policy, where those lists are empty.
+- **What a run, factory or day has already spent** is not modelled. The budget rule is a lower
+  bound: it refuses a known cost above the whole budget, and passes one that is only above what is
+  left of it.
 - **Path confinement and hop depth** are checks a decision can state, and no rule works them out.
 - **Routes**, which pick a provider for a logical name, are not modelled.
 - There is no logic companion yet.

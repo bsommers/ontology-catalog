@@ -280,5 +280,21 @@ See [agent-capability.md](agent-capability.md).
 - **An approval grant is an Action Permission with no agent.** It is a name pattern from a command
   line or an environment variable. `gprod:Approval`, which a person grants for one job, is left as
   it is and not mapped.
+- **A policy is the effective policy**, after the gateway has merged a file with its defaults, so it
+  states every field a project policy is compared on. Project rules compare a project policy with the
+  policy it names, and no rule inherits a value from it.
+- **A verdict belongs to one decision.** `cap:refusedBy` is a sub-property of CCO `has output`, so
+  naming another decision's verdict would otherwise make it this decision's own.
+- **Near duplicates in the game modules** are left as they are. This module does not import them.
+
+| Game module or vocabulary term | Term here | How they differ |
+|---|---|---|
+| `gprod:ProductionPolicy` | `cap:Policy` | Both are Process Regulations. The first limits station executions. The second states which calls a gateway may make, by mode, risk, surface, name and budget. |
+| `gprod:GatewayService` | `cap:Service` | Both are software. The first is a factory subsystem that station calls are routed to. The second is any software under one identifier that offers capabilities. |
+| `gprod:FactoryCapability` | `cap:Capability` | The first is the invocable operation itself, which is software. The second is the specification of an operation: what a call of it is declared to risk, need and cost. |
+| `gw:Service` | `cap:Service` | The pack's word for a factory subsystem behind the gateway. The bridge makes it equivalent to `gprod:GatewayService`, and its own placement is under a machine. |
+| `gw:Policy` | `cap:Policy` | The pack's word for a risk, cost, budget and approval policy, with no structure. The bridge makes it equivalent to `gprod:ProductionPolicy`. |
+
+No mapping is asserted for these pairs until one data set uses both.
 - **A cost cap is a number**, on a request or a policy. Nothing is said about a cap but its value.
 

@@ -73,7 +73,8 @@ ex:project-policy a cap:ProjectPolicy ; rdfs:label "project policy" ; cap:narrow
     cap:hasSurfaceLimit ex:project-http , ex:project-mcp ;
     cap:approvalForMode cap:realMode ; cap:approvalForRisk cap:netRisk ;
     cap:approvalPattern "labelmaker.wipe" ; cap:deniesCapability ex:printshop-render ;
-    cap:perDayUsd 5.0 ; cap:maxDepth "3"^^xsd:positiveInteger .
+    cap:perRunUsd 20.0 ; cap:perFactoryUsd 100.0 ; cap:perDayUsd 5.0 ; cap:unknownCostRule "reserve" ;
+    cap:maxDepth "3"^^xsd:positiveInteger .
 ex:project-http a cap:SurfaceLimit ; cap:limitsSurface cap:httpSurface ; cap:surfaceAllowsRisk cap:readRisk , cap:writeRisk .
 ex:project-mcp a cap:SurfaceLimit ; cap:limitsSurface cap:mcpSurface ; cap:surfaceAllowsRisk cap:readRisk , cap:writeRisk .
 
