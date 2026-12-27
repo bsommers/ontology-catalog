@@ -191,7 +191,7 @@ def _cmd_convert_controls(cat: Catalog, args: argparse.Namespace) -> int:
 
 def _cmd_convert_capabilities(cat: Catalog, args: argparse.Namespace) -> int:
     from .capabilities import convert_capabilities_files, reduce_descriptor_file
-    from .checks import shacl_validate
+    from .checks import shacl_report
     inputs = [*args.files, *([args.policy] if args.policy else [])]
     if args.out and any(_is_same_file(args.out, f) for f in inputs):
         print("error: --out is an input file, which would be overwritten", file=sys.stderr)
@@ -213,13 +213,25 @@ def _cmd_convert_capabilities(cat: Catalog, args: argparse.Namespace) -> int:
             print(f"error: {e}", file=sys.stderr)
         return 1
     if args.validate:
-        ok, report = shacl_validate(cat, Graph().parse(data=text, format="turtle"))
+        ok, results, report = shacl_report(cat, Graph().parse(data=text, format="turtle"))
         if not ok:
             print(report, file=sys.stderr)
             return 1
+        _print_warnings(results)
     for what, n in sorted(left_out.items()):
         print(f"left out: {n} x {what}", file=sys.stderr)
     return _emit(text, args.out)
+
+
+def _print_warnings(results: Graph) -> None:
+    """The warnings of a report that conforms: their number, then each rule and focus node."""
+    from rdflib import Namespace
+    sh = Namespace("http://www.w3.org/ns/shacl#")
+    found = sorted((str(results.value(r, sh.sourceShape)).rsplit("#", 1)[-1], str(results.value(r, sh.focusNode)))
+                   for r in results.objects(None, sh.result))
+    print(f"warnings: {len(found)}", file=sys.stderr)
+    for rule, focus in found:
+        print(f"warning: {rule} on {focus}", file=sys.stderr)
 
 
 def _cmd_convert_reading(cat: Catalog, args: argparse.Namespace) -> int:

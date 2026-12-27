@@ -330,7 +330,7 @@ def _policy(doc, source: str, errors: list[str], left_out: dict[str, int]) -> di
         out["maxDepth"] = depth
     else:
         errors.append(f"{source}.maxDepth: expected a whole number from 1 to 10")
-    allowed = doc.get("allowServices")
+    allowed = taken("allowServices", doc, None)
     out["allowServices"] = None if allowed is None else matched(allowed, f"{source}.allowServices", _ID)
     out["denyServices"] = matched(doc.get("denyServices", []), f"{source}.denyServices", _ID)
     out["denyCapabilities"] = matched(doc.get("denyCapabilities", []), f"{source}.denyCapabilities", _QUALIFIED)

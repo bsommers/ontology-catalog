@@ -293,8 +293,13 @@ def test_cli(tmp_path, capsys):
     out = tmp_path / "out.ttl"
     assert cli.main(["convert-capabilities", str(source), "--base", BASE, "--validate", "--out", str(out)]) == 0
     assert "cap:Service" in out.read_text()
+    assert "warnings: 0" in capsys.readouterr().err, "the shapes were run"
     assert cli.main(["convert-capabilities", str(source), "--out", str(source)]) == 1
-    assert cli.main(["convert-capabilities", str(source), "--policy", str(out), "--out", str(out)]) == 1
+    policy = tmp_path / "p.json"
+    policy.write_text('{"gw": 1}')
+    capsys.readouterr()
+    assert cli.main(["convert-capabilities", str(source), "--policy", str(policy), "--out", str(policy)]) == 1
+    assert "would be overwritten" in capsys.readouterr().err and policy.read_text() == '{"gw": 1}'
     assert cli.main(["convert-capabilities", str(tmp_path / "none.json")]) == 2
     assert cli.main(["convert-capabilities", str(source), str(source), "--reduce"]) == 1
     assert cli.main(["convert-capabilities", str(source), "--reduce", "--base", BASE]) == 1
@@ -302,8 +307,44 @@ def test_cli(tmp_path, capsys):
     capsys.readouterr()
     assert cli.main(["convert-capabilities", str(source), "--reduce"]) == 0
     captured = capsys.readouterr()
-    assert json.loads(captured.out)["id"] == "maker" and "left out: 2 x capability summary" not in captured.out
-    assert "left out:" in captured.err
+    assert json.loads(captured.out)["id"] == "maker"
+    assert "left out: 2 x capability summary" in captured.err and "left out:" not in captured.out
+
+
+def _net_service(tmp_path):
+    """Converts, and its one net capability declares no cost, which is a warning."""
+    source = tmp_path / "net.service.json"
+    source.write_text(json.dumps({"gw": 1, "id": "net", "version": "1.0.0", "kind": "cli",
+                                  "capabilities": [{"name": "get", "risk": "net"}]}))
+    return source
+
+
+def test_validate_prints_each_warning_and_exits_0(tmp_path, capsys):
+    source = _net_service(tmp_path)
+    args = ["convert-capabilities", str(source), "--base", BASE]
+    assert cli.main(args) == 0
+    assert "warning" not in capsys.readouterr().err
+    assert cli.main([*args, "--validate"]) == 0
+    err = capsys.readouterr().err
+    assert "warnings: 1" in err and f"warning: NetWithoutCost on {BASE}capability/net/get" in err
+
+
+def test_validate_refuses_a_violation(tmp_path, capsys, monkeypatch):
+    """The importer writes nothing that breaks a rule, so the conversion is replaced by one that does."""
+    bad = ("@prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .\n"
+           "<https://example.org/s> a cap:Service .\n")
+    monkeypatch.setattr("ontology_catalog.capabilities.convert_capabilities_files", lambda *a, **k: (bad, []))
+    out = tmp_path / "out.ttl"
+    assert cli.main(["convert-capabilities", str(_net_service(tmp_path)), "--validate", "--out", str(out)]) == 1
+    assert "cap:serviceId" in capsys.readouterr().err and not out.exists()
+
+
+def test_an_absent_allow_list_is_counted():
+    absent, _ = convert_capabilities([("a.json", SMALL)], policy=("p.json", {"gw": 1}), base=BASE)
+    stated, _ = convert_capabilities([("a.json", SMALL)], policy=("p.json", {"gw": 1, "allowServices": None}),
+                                     base=BASE)
+    line = "1 x policy allowServices taken from the code's default"
+    assert line in absent and line not in stated
 
 
 # The committed data.
