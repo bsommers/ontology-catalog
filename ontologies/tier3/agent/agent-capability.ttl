@@ -142,23 +142,23 @@ cap:Surface a owl:Class ;
 
 cap:cliSurface a owl:NamedIndividual , cap:Surface ;
     rdfs:label "command line"@en ;
-    skos:definition "A capability is called from a command line."@en .
+    skos:definition "A way in by typing a command at a shell."@en .
 
 cap:httpSurface a owl:NamedIndividual , cap:Surface ;
     rdfs:label "HTTP"@en ;
-    skos:definition "A capability is called through an HTTP server."@en .
+    skos:definition "A way in through requests to an HTTP server."@en .
 
 cap:mcpSurface a owl:NamedIndividual , cap:Surface ;
     rdfs:label "MCP"@en ;
-    skos:definition "A capability is called through a Model Context Protocol server."@en .
+    skos:definition "A way in through a server of the Model Context Protocol."@en .
 
 cap:wsSurface a owl:NamedIndividual , cap:Surface ;
     rdfs:label "WebSocket"@en ;
-    skos:definition "A capability is called over a WebSocket."@en .
+    skos:definition "A way in through a WebSocket connection."@en .
 
 cap:paletteSurface a owl:NamedIndividual , cap:Surface ;
     rdfs:label "command palette"@en ;
-    skos:definition "A capability is called from a command palette of a user interface."@en .
+    skos:definition "A way in through a command palette of a user interface."@en .
 
 [] a owl:AllDifferent ;
     owl:distinctMembers ( cap:cliSurface cap:httpSurface cap:mcpSurface cap:wsSurface cap:paletteSurface ) .
@@ -173,7 +173,8 @@ cap:Policy a owl:Class ;
 cap:ProjectPolicy a owl:Class ;
     rdfs:subClassOf cap:Policy ;
     rdfs:label "project policy"@en ;
-    skos:definition "A Call Policy found inside the project it applies to, which may only make another policy stricter."@en .
+    skos:definition "A Call Policy found inside the project it applies to, which may only make another policy stricter."@en ;
+    skos:scopeNote "Its authority is only what the gateway grants it, which is to narrow."@en .
 
 cap:SurfaceLimit a owl:Class ;
     rdfs:subClassOf cco:ont00001324 ;
@@ -248,6 +249,7 @@ cap:approvalCheck a owl:NamedIndividual , cap:Check ;
 cap:costCheck a owl:NamedIndividual , cap:Check ;
     rdfs:label "cost check"@en ;
     skos:definition "The cost rules apply to the request, which they do only when the call is billable."@en ;
+    skos:scopeNote "The gateway the module follows records this check when a call is not billable and has no way to fail it."@en ;
     cap:checkRank 9 .
 
 cap:costCapCheck a owl:NamedIndividual , cap:Check ;
@@ -526,18 +528,14 @@ cap:proposed a owl:DatatypeProperty , owl:FunctionalProperty ;
 cap:readOnlyHint a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:label "read-only hint"@en ;
     skos:definition "x read-only hint y iff y states whether the capability x says that it changes nothing."@en ;
+    skos:scopeNote "A statement by the capability, not a finding. It follows the tool annotations of the Model Context Protocol. No imported data carries it yet, and the descriptors of the gateway the module was modelled on have no such field."@en ;
     rdfs:domain cap:Capability ;
     rdfs:range xsd:boolean .
 
 cap:destructiveHint a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:label "destructive hint"@en ;
     skos:definition "x destructive hint y iff y states whether the capability x says that it can destroy data."@en ;
-    rdfs:domain cap:Capability ;
-    rdfs:range xsd:boolean .
-
-cap:requiresConfirmation a owl:DatatypeProperty , owl:FunctionalProperty ;
-    rdfs:label "requires confirmation"@en ;
-    skos:definition "x requires confirmation y iff y states whether a caller of the capability x must confirm before the call runs."@en ;
+    skos:scopeNote "A statement by the capability, not a finding. It follows the tool annotations of the Model Context Protocol. No imported data carries it yet, and the descriptors of the gateway the module was modelled on have no such field."@en ;
     rdfs:domain cap:Capability ;
     rdfs:range xsd:boolean .
 

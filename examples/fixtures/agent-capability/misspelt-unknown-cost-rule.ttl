@@ -1,0 +1,10 @@
+# breaks: PolicyValues
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:policy a cap:Policy ; cap:defaultMode cap:fakeMode ; cap:restrictsServices false ;
+    cap:allowsMode cap:fakeMode ; cap:allowsRisk cap:readRisk ; cap:unknownCostRule "Deny" ;
+    cap:maxDepth "3"^^xsd:positiveInteger ; cap:hasSurfaceLimit ex:http , ex:mcp .
+ex:http a cap:SurfaceLimit ; cap:limitsSurface cap:httpSurface ; cap:surfaceAllowsRisk cap:readRisk .
+ex:mcp a cap:SurfaceLimit ; cap:limitsSurface cap:mcpSurface ; cap:surfaceAllowsRisk cap:readRisk .

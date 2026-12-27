@@ -3,4 +3,4 @@
 @prefix ex: <https://example.org/fixture/> .
 
 ex:svc a cap:Service ; cap:serviceId "svc" ; cap:offers ex:op .
-ex:op a cap:Capability ; cap:capabilityName "op" ; cap:qualifiedName "svc.op" ; cap:risk cap:writeRisk ; cap:costModel cap:unknownCost .
+ex:op a cap:Capability ; cap:capabilityName "op" ; cap:qualifiedName "svc.op" ; cap:risk cap:writeRisk ; cap:costModel cap:unknownCost ; cap:supportsMode cap:realMode .

@@ -5,6 +5,7 @@
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
 @prefix caps: <https://bsommers.github.io/ontology-catalog/shapes/agent-capability#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 ### Services and capabilities
 
@@ -20,6 +21,13 @@ caps:ServiceShape a sh:NodeShape ;
                 UNION { $this cap:serviceId ?id . FILTER (!REGEX(STR(?id), "^[a-z][a-z0-9-]{0,63}$") || CONTAINS(STR(?id), "\\n") || CONTAINS(STR(?id), "\\r")) }
             }
         """ ] .
+
+caps:ServiceValues a sh:NodeShape ;
+    sh:targetClass cap:Service ;
+    sh:message "A service states at most one kind: cli, http, mcp or inproc." ;
+    sh:and (
+        [ sh:path cap:serviceKind ; sh:in ( "cli" "http" "mcp" "inproc" ) ; sh:maxCount 1 ]
+    ) .
 
 caps:ServiceIdUnique a sh:NodeShape ;
     sh:targetClass cap:Service ;
@@ -55,6 +63,24 @@ caps:CapabilityShape a sh:NodeShape ;
                         FILTER (STR(?qualified) != CONCAT(STR(?id), ".", STR(?name))) }
             }
         """ ] .
+
+caps:CapabilityValues a sh:NodeShape ;
+    sh:targetClass cap:Capability ;
+    sh:message "A capability takes its risks, modes, approval need and cost model from the closed sets, one of each where one is meant; a fixed amount is one decimal of 0 or more, and a mark is one boolean." ;
+    sh:and (
+        [ sh:path cap:risk ; sh:in ( cap:readRisk cap:writeRisk cap:execRisk cap:netRisk ) ; sh:maxCount 1 ]
+        [ sh:path cap:riskWhenFake ; sh:in ( cap:readRisk cap:writeRisk cap:execRisk cap:netRisk ) ; sh:maxCount 1 ]
+        [ sh:path cap:riskWhenOffline ; sh:in ( cap:readRisk cap:writeRisk cap:execRisk cap:netRisk ) ; sh:maxCount 1 ]
+        [ sh:path cap:riskWhenReal ; sh:in ( cap:readRisk cap:writeRisk cap:execRisk cap:netRisk ) ; sh:maxCount 1 ]
+        [ sh:path cap:supportsMode ; sh:in ( cap:fakeMode cap:offlineMode cap:realMode ) ]
+        [ sh:path cap:billableIn ; sh:in ( cap:fakeMode cap:offlineMode cap:realMode ) ]
+        [ sh:path cap:approvalNeed ; sh:in ( cap:approvalNever cap:approvalReal cap:approvalAlways ) ; sh:maxCount 1 ]
+        [ sh:path cap:costModel ; sh:in ( cap:noCost cap:fixedCost cap:estimatedCost cap:unknownCost ) ; sh:maxCount 1 ]
+        [ sh:path cap:fixedUsd ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxCount 1 ]
+        [ sh:path cap:proposed ; sh:datatype xsd:boolean ; sh:maxCount 1 ]
+        [ sh:path cap:readOnlyHint ; sh:datatype xsd:boolean ; sh:maxCount 1 ]
+        [ sh:path cap:destructiveHint ; sh:datatype xsd:boolean ; sh:maxCount 1 ]
+    ) .
 
 caps:CapabilityNameUnique a sh:NodeShape ;
     sh:targetClass cap:Capability ;
@@ -150,6 +176,45 @@ caps:PolicyStatesItsLists a sh:NodeShape ;
             }
         """ ] .
 
+caps:PolicyStatesWhatIsCompared a sh:NodeShape ;
+    sh:targetClass cap:Policy ;
+    sh:sparql [
+        sh:message "A policy is stated as the gateway holds it, so it states what a project policy is compared on: a maximum depth, a surface limit for HTTP and for MCP, at least one allowed mode and at least one allowed risk." ;
+        sh:select """
+            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
+            SELECT DISTINCT $this WHERE {
+                { FILTER NOT EXISTS { $this cap:maxDepth ?depth } }
+                UNION { FILTER NOT EXISTS { $this cap:hasSurfaceLimit/cap:limitsSurface cap:httpSurface } }
+                UNION { FILTER NOT EXISTS { $this cap:hasSurfaceLimit/cap:limitsSurface cap:mcpSurface } }
+                UNION { FILTER NOT EXISTS { $this cap:allowsMode ?mode } }
+                UNION { FILTER NOT EXISTS { $this cap:allowsRisk ?risk } }
+            }
+        """ ] .
+
+caps:PolicyValues a sh:NodeShape ;
+    sh:targetClass cap:Policy ;
+    sh:message "A policy takes its modes, risks and unknown-cost rule (reserve or deny) from the closed sets, one default mode and one rule; a budget is one decimal of 0 or more." ;
+    sh:and (
+        [ sh:path cap:defaultMode ; sh:in ( cap:fakeMode cap:offlineMode cap:realMode ) ; sh:maxCount 1 ]
+        [ sh:path cap:allowsMode ; sh:in ( cap:fakeMode cap:offlineMode cap:realMode ) ]
+        [ sh:path cap:allowsRisk ; sh:in ( cap:readRisk cap:writeRisk cap:execRisk cap:netRisk ) ]
+        [ sh:path cap:approvalForMode ; sh:in ( cap:fakeMode cap:offlineMode cap:realMode ) ]
+        [ sh:path cap:approvalForRisk ; sh:in ( cap:readRisk cap:writeRisk cap:execRisk cap:netRisk ) ]
+        [ sh:path cap:unknownCostRule ; sh:in ( "reserve" "deny" ) ; sh:maxCount 1 ]
+        [ sh:path cap:perCallUsd ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxCount 1 ]
+        [ sh:path cap:perRunUsd ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxCount 1 ]
+        [ sh:path cap:perFactoryUsd ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxCount 1 ]
+        [ sh:path cap:perDayUsd ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxCount 1 ]
+    ) .
+
+caps:SurfaceLimitValues a sh:NodeShape ;
+    sh:targetClass cap:SurfaceLimit ;
+    sh:message "A surface limit limits one of the listed surfaces, and the risks it allows are risk classes." ;
+    sh:and (
+        [ sh:path cap:limitsSurface ; sh:in ( cap:cliSurface cap:httpSurface cap:mcpSurface cap:wsSurface cap:paletteSurface ) ; sh:maxCount 1 ]
+        [ sh:path cap:surfaceAllowsRisk ; sh:in ( cap:readRisk cap:writeRisk cap:execRisk cap:netRisk ) ]
+    ) .
+
 caps:ProjectPolicyNarrowsOnly a sh:NodeShape ;
     sh:targetClass cap:ProjectPolicy ;
     sh:sparql [
@@ -165,8 +230,6 @@ caps:ProjectPolicyNarrowsOnly a sh:NodeShape ;
                         FILTER NOT EXISTS { $this cap:hasSurfaceLimit/cap:limitsSurface ?surface } }
                 UNION { $this cap:narrows ?base ; cap:hasSurfaceLimit ?own .
                         ?own cap:limitsSurface ?surface ; cap:surfaceAllowsRisk ?risk .
-                        ?base cap:hasSurfaceLimit ?theirs .
-                        ?theirs cap:limitsSurface ?surface .
                         FILTER NOT EXISTS { ?base cap:hasSurfaceLimit ?limit . ?limit cap:limitsSurface ?surface ; cap:surfaceAllowsRisk ?risk } }
                 UNION { $this cap:narrows ?base ; cap:defaultMode ?mine . ?base cap:defaultMode ?its . FILTER (?mine != ?its) }
                 UNION { $this cap:narrows ?base . ?base cap:maxDepth ?its . FILTER NOT EXISTS { $this cap:maxDepth ?mine } }
@@ -188,14 +251,17 @@ caps:ProjectPolicyKeepsApproval a sh:NodeShape ;
             }
         """ ] .
 
-caps:ProjectPolicyNoPerCallBudget a sh:NodeShape ;
+caps:ProjectPolicyPerCallBudget a sh:NodeShape ;
     sh:targetClass cap:ProjectPolicy ;
     sh:sparql [
-        sh:message "A project policy sets no budget per call, which would waive the cost cap a caller must give." ;
+        sh:message "A project policy keeps the budget per call of the policy it narrows: none where that has none, since setting one would waive the cost cap a caller must give, and no higher one where it has one." ;
         sh:select """
             PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
             SELECT DISTINCT $this WHERE {
-                $this cap:perCallUsd ?amount .
+                $this cap:narrows ?base .
+                { $this cap:perCallUsd ?mine . FILTER NOT EXISTS { ?base cap:perCallUsd ?any } }
+                UNION { ?base cap:perCallUsd ?its . FILTER NOT EXISTS { $this cap:perCallUsd ?any } }
+                UNION { $this cap:perCallUsd ?mine . ?base cap:perCallUsd ?its . FILTER (?mine > ?its) }
             }
         """ ] .
 
@@ -204,7 +270,7 @@ caps:ProjectPolicyNoPerCallBudget a sh:NodeShape ;
 caps:DecisionShape a sh:NodeShape ;
     sh:targetClass cap:PolicyDecision ;
     sh:sparql [
-        sh:message "A policy decision examines one call request that asks for one capability, under one policy, says once (as xsd:boolean) whether it is allowed, and outputs at least one well-formed verdict." ;
+        sh:message "A policy decision examines one call request that asks for one capability, under one policy, and says once (as xsd:boolean) whether it is allowed. Each verdict it outputs is its own, about that request, against a check, with the value met, not met or not applicable; the cost check is never not met." ;
         sh:select """
             PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
             PREFIX cco: <https://www.commoncoreontologies.org/>
@@ -220,11 +286,15 @@ caps:DecisionShape a sh:NodeShape ;
                 UNION { FILTER NOT EXISTS { $this cap:allowed ?a } }
                 UNION { $this cap:allowed ?a1 , ?a2 . FILTER (?a1 != ?a2) }
                 UNION { $this cap:allowed ?a . FILTER (!isLiteral(?a) || DATATYPE(?a) != xsd:boolean) }
-                UNION { FILTER NOT EXISTS { $this cco:ont00001986 ?v . ?v a assess:Verdict } }
                 UNION { $this cap:decidesRequest ?r ; cco:ont00001986 ?v . ?v a assess:Verdict . FILTER NOT EXISTS { ?v assess:hasSubject ?r } }
                 UNION { $this cap:decidesRequest ?r ; cco:ont00001986 ?v . ?v a assess:Verdict ; assess:hasSubject ?s . FILTER (?s != ?r) }
                 UNION { $this cco:ont00001986 ?v . ?v a assess:Verdict . FILTER NOT EXISTS { ?v assess:hasValue ?val } }
                 UNION { $this cco:ont00001986 ?v . ?v a assess:Verdict . FILTER NOT EXISTS { ?v assess:againstCriterion ?crit . ?crit a cap:Check } }
+                UNION { $this cco:ont00001986 ?v . ?v a assess:Verdict ; assess:hasValue ?val .
+                        FILTER (?val NOT IN (assess:met, assess:notMet, assess:notApplicable)) }
+                UNION { $this cco:ont00001986 ?v . ?v assess:againstCriterion cap:costCheck ; assess:hasValue assess:notMet }
+                UNION { $this cco:ont00001986 ?v . ?v a assess:Verdict .
+                        ?other a cap:PolicyDecision ; cco:ont00001986 ?v . FILTER (?other != $this) }
             }
         """ ] .
 
@@ -424,7 +494,7 @@ caps:BillableNeedsCap a sh:NodeShape ;
 caps:EstimateWithinCap a sh:NodeShape ;
     sh:targetClass cap:PolicyDecision ;
     sh:sparql [
-        sh:message "The estimate of an allowed billable request is not above its cost cap or the budget per call." ;
+        sh:message "The known cost of an allowed billable request, the fixed amount or else the estimate, is not above its cost cap or a budget of the policy: per call, run, factory or day." ;
         sh:select """
             PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
             SELECT DISTINCT $this WHERE {
@@ -438,7 +508,11 @@ caps:EstimateWithinCap a sh:NodeShape ;
                 OPTIONAL { ?cap cap:costModel cap:fixedCost ; cap:fixedUsd ?fixed }
                 OPTIONAL { ?request cap:estimatedUsd ?estimated }
                 BIND (COALESCE(?fixed, ?estimated) AS ?cost)
-                { ?request cap:costCapUsd ?limit } UNION { ?policy cap:perCallUsd ?limit }
+                { ?request cap:costCapUsd ?limit }
+                UNION { ?policy cap:perCallUsd ?limit }
+                UNION { ?policy cap:perRunUsd ?limit }
+                UNION { ?policy cap:perFactoryUsd ?limit }
+                UNION { ?policy cap:perDayUsd ?limit }
                 FILTER (?cost > ?limit)
             }
         """ ] .
@@ -473,18 +547,6 @@ caps:DestructiveNotReadOnly a sh:NodeShape ;
             PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
             SELECT DISTINCT $this WHERE {
                 $this cap:readOnlyHint true ; cap:destructiveHint true .
-            }
-        """ ] .
-
-caps:DestructiveHasConfirmation a sh:NodeShape ;
-    sh:targetClass cap:Capability ;
-    sh:sparql [
-        sh:message "A destructive capability requires confirmation (cap:requiresConfirmation true)." ;
-        sh:select """
-            PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
-            SELECT DISTINCT $this WHERE {
-                $this cap:destructiveHint true .
-                FILTER NOT EXISTS { $this cap:requiresConfirmation true }
             }
         """ ] .
 
@@ -529,3 +591,22 @@ caps:ZeroBudgetUnknownCost a sh:NodeShape ;
                 FILTER (?limit = 0)
             }
         """ ] .
+
+### Grants and requests
+
+caps:GrantHasOnePattern a sh:NodeShape ;
+    sh:targetClass cap:ApprovalGrant ;
+    sh:message "An approval grant has exactly one pattern (cap:grantPattern): *, a service identifier with .*, or a service identifier, a dot and a capability name." ;
+    sh:and (
+        [ sh:path cap:grantPattern ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^(\\*|[a-z][a-z0-9-]{0,63}\\.(\\*|[a-z][a-z0-9_.-]{0,63}))$" ]
+        [ sh:path cap:grantPattern ; sh:not [ sh:pattern "[\\r\\n]" ] ]
+    ) .
+
+caps:CallRequestValues a sh:NodeShape ;
+    sh:targetClass cap:CallRequest ;
+    sh:message "A call request names a mode from the closed set, and its cost cap and estimate are each one decimal of 0 or more." ;
+    sh:and (
+        [ sh:path cap:inMode ; sh:in ( cap:fakeMode cap:offlineMode cap:realMode ) ; sh:maxCount 1 ]
+        [ sh:path cap:costCapUsd ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxCount 1 ]
+        [ sh:path cap:estimatedUsd ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxCount 1 ]
+    ) .

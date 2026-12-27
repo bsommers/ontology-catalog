@@ -75,7 +75,7 @@ def test_checks_are_ranked_in_code_order(graphs):
 
 def _declared_rules() -> set[str]:
     g = Graph().parse(SHAPES, format="turtle")
-    return {str(r) for r in set(g.objects(None, SH.property)) | set(g.subjects(SH.sparql, None))}
+    return {str(r) for p in (SH.sparql, SH["and"]) for r in g.subjects(p, None)}
 
 
 def _rule_of(path) -> str:
@@ -86,7 +86,7 @@ def _rule_of(path) -> str:
 
 def test_every_rule_has_a_fixture():
     assert {_rule_of(p) for p in FIXTURES} == _declared_rules()
-    assert len(FIXTURES) == len(_declared_rules()) == 28
+    assert len(FIXTURES) == len(_declared_rules()) == 34
 
 
 def test_the_warnings_are_exactly_two():
@@ -216,10 +216,17 @@ def test_a_proposed_capability_is_not_callable_and_a_denied_one_is_left_out(merg
     assert [r[1] for r in rows] == ["b.go", "b.go"]
 
 
-def test_two_services_may_use_one_capability_name_and_tags_count(merged):
+def test_two_services_may_use_one_capability_name_and_tags_count(cat, merged):
     rows = _ask(merged, "cq5-providers", **{"labels.render": "do.it"})
     assert rows == [["do.it", "a", "a.go", "false"], ["do.it", "a", "a.later", "true"],
                     ["do.it", "b", "b.go", "false"]]
+    named = """
+        ex:a-go cap:capabilityName "go" .
+        ex:b-go cap:capabilityName "go" .
+    """
+    assert [r[2] for r in _ask(merged, "cq5-providers", named, **{"labels.render": "do.it"})] == [r[2] for r in rows]
+    broken = _broken_rules(cat, merged, HEAD + named)
+    assert "CapabilityNameUnique" not in broken, "a name is unique within its service only"
 
 
 # The decision rules on data unlike the fixtures: each case is a request that a decision allows.
@@ -233,7 +240,12 @@ ex:svc a cap:Service ; cap:serviceId "svc" ; cap:offers ex:op .
 ex:op a cap:Capability ; cap:capabilityName "op" ; cap:qualifiedName "svc.op" ; {capability} .
 ex:policy a cap:Policy ; cap:defaultMode cap:fakeMode ; cap:restrictsServices false ;
     cap:allowsMode cap:fakeMode , cap:offlineMode , cap:realMode ;
-    cap:allowsRisk cap:readRisk , cap:writeRisk , cap:netRisk ; {policy} .
+    cap:allowsRisk cap:readRisk , cap:writeRisk , cap:netRisk ;
+    cap:maxDepth "3"^^<http://www.w3.org/2001/XMLSchema#positiveInteger> ;
+    cap:hasSurfaceLimit ex:http , ex:mcp ; {policy} .
+ex:http a cap:SurfaceLimit ; cap:limitsSurface cap:httpSurface ;
+    cap:surfaceAllowsRisk cap:readRisk , cap:writeRisk , cap:netRisk .
+ex:mcp a cap:SurfaceLimit ; cap:limitsSurface cap:mcpSurface ; cap:surfaceAllowsRisk {mcp} .
 ex:request a cap:CallRequest ; cap:requests ex:op ; {request} .
 ex:decision a cap:PolicyDecision ; cap:decidesRequest ex:request ; cap:underPolicy ex:policy ; cap:allowed true ;
     cco:ont00001986 ex:v .
@@ -245,9 +257,8 @@ MODED = "cap:risk cap:writeRisk ; cap:riskWhenReal cap:execRisk ; cap:supportsMo
 PLAIN = "cap:risk cap:netRisk"
 NOTHING = "a cap:CallRequest"
 NO_RULE = "a cap:Policy"
-GRANTED = "cap:inMode cap:realMode ; cap:costCapUsd 1"
-LIMIT = ("cap:hasSurfaceLimit ex:l . ex:l a cap:SurfaceLimit ; cap:limitsSurface cap:mcpSurface ; "
-         "cap:surfaceAllowsRisk cap:writeRisk")
+GRANTED = "cap:inMode cap:realMode ; cap:costCapUsd 1.0"
+LIMIT = NO_RULE  # with mcp="cap:writeRisk", the MCP surface may call writes only
 FIXED = ("cap:risk cap:writeRisk ; cap:supportsMode cap:realMode ; cap:costModel cap:fixedCost ; "
          "cap:fixedUsd 2.0 ; cap:billableIn cap:realMode")
 
@@ -275,14 +286,16 @@ FIXED = ("cap:risk cap:writeRisk ; cap:supportsMode cap:realMode ; cap:costModel
      ["ApprovalHasGrant"]),
     (FIXED, "cap:perCallUsd 1.0", "cap:inMode cap:realMode", "x.y", ["EstimateWithinCap"]),
     (FIXED, "cap:perCallUsd 5.0", GRANTED, "x.y", ["EstimateWithinCap"]),
-    (FIXED, 'cap:unknownCostRule "deny"', "cap:inMode cap:realMode ; cap:costCapUsd 2", "x.y", []),
-    (FIXED, "cap:perRunUsd 0", "cap:inMode cap:realMode ; cap:costCapUsd 2", "x.y", []),
+    (FIXED, 'cap:unknownCostRule "deny"', "cap:inMode cap:realMode ; cap:costCapUsd 2.0", "x.y", []),
+    (FIXED, "cap:perRunUsd 0.0", "cap:inMode cap:realMode ; cap:costCapUsd 2.0", "x.y", ["EstimateWithinCap"]),
     (PLAIN, "cap:deniesService ex:svc", NOTHING, "x.y", ["AllowedNotDenied"]),
 ])
 def test_an_allowed_decision_is_checked_as_the_gateway_checks_it(cat, merged, capability, policy, request_,
                                                                  grant, broken):
     text = ALLOWED
-    for key, value in (("capability", capability), ("policy", policy), ("request", request_), ("grant", grant)):
+    mcp = "cap:writeRisk" if "cap:onSurface" in request_ else "cap:readRisk , cap:writeRisk , cap:netRisk"
+    for key, value in (("capability", capability), ("policy", policy), ("request", request_), ("grant", grant),
+                       ("mcp", mcp)):
         text = text.replace("{" + key + "}", value)
     if grant != "x.y":
         text += "ex:decision cap:presentsGrant ex:grant .\n"
@@ -398,3 +411,245 @@ def test_duplicate_surface_limit_rejected(cat, merged):
     ex:l2 a cap:SurfaceLimit ; cap:limitsSurface cap:mcpSurface ; cap:surfaceAllowsRisk cap:writeRisk .
     """
     assert "PolicyStatesItsLists" in _broken_rules(cat, merged, ttl)
+
+
+# Policies, projects and values.
+
+PREFIXES = """
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+@prefix ex: <https://example.org/t/> .
+"""
+
+
+def _limits(name: str, http: str = "cap:readRisk , cap:writeRisk", mcp: str = "cap:readRisk , cap:writeRisk") -> str:
+    return f"""
+ex:{name} cap:hasSurfaceLimit ex:{name}-http , ex:{name}-mcp .
+ex:{name}-http a cap:SurfaceLimit ; cap:limitsSurface cap:httpSurface ; cap:surfaceAllowsRisk {http} .
+ex:{name}-mcp a cap:SurfaceLimit ; cap:limitsSurface cap:mcpSurface ; cap:surfaceAllowsRisk {mcp} .
+"""
+
+
+BASE = """
+ex:base a cap:Policy ; cap:defaultMode cap:fakeMode ; cap:restrictsServices false ;
+    cap:allowsMode cap:fakeMode , cap:realMode ; cap:allowsRisk cap:readRisk , cap:writeRisk , cap:netRisk ;
+    cap:maxDepth "3"^^xsd:positiveInteger .
+""" + _limits("base")
+
+
+def _rules(cat, merged, body: str) -> set[str]:
+    return _broken_rules(cat, merged, PREFIXES + body) - {"NetWithoutCost"}
+
+
+def _decided(capability: str, request_: str, policy: str = BASE, name: str = "base", allowed: str = "true",
+             verdicts: str = "") -> str:
+    return policy + f"""
+ex:svc a cap:Service ; cap:serviceId "svc" ; cap:offers ex:op .
+ex:op a cap:Capability ; cap:capabilityName "op" ; cap:qualifiedName "svc.op" ; {capability} .
+ex:request a cap:CallRequest ; cap:requests ex:op ; {request_} .
+ex:decision a cap:PolicyDecision ; cap:decidesRequest ex:request ; cap:underPolicy ex:{name} ;
+    cap:allowed {allowed} .
+""" + verdicts
+
+
+def _verdict(name: str, check: str, value: str, subject: str = "request", decision: str = "decision") -> str:
+    return f"""
+ex:{decision} cco:ont00001986 ex:{name} .
+ex:{name} a assess:Verdict ; assess:hasSubject ex:{subject} ; assess:againstCriterion cap:{check} ;
+    assess:hasValue assess:{value} ; assess:hasEvidence ex:base .
+"""
+
+
+ESTIMATED = ("cap:risk cap:writeRisk ; cap:supportsMode cap:realMode ; cap:costModel cap:unknownCost ; "
+             "cap:billableIn cap:realMode")
+
+
+@pytest.mark.parametrize("budget", ["perCallUsd", "perRunUsd", "perFactoryUsd", "perDayUsd"])
+@pytest.mark.parametrize("capability, request_", [
+    (FIXED.replace("2.0", "50.0"), "cap:inMode cap:realMode ; cap:costCapUsd 100.0"),
+    (ESTIMATED, "cap:inMode cap:realMode ; cap:costCapUsd 100.0 ; cap:estimatedUsd 50.0"),
+])
+def test_a_known_cost_above_any_budget_is_refused(cat, merged, budget, capability, request_):
+    within = _decided(capability, request_, BASE + f"ex:base cap:{budget} 60.0 .")
+    above = _decided(capability, request_, BASE + f"ex:base cap:{budget} 20.0 .")
+    assert _rules(cat, merged, within) == set()
+    assert _rules(cat, merged, above) == {"EstimateWithinCap"}
+
+
+def test_a_cost_model_with_no_billable_mode_is_not_free(cat, merged):
+    capability = ("cap:risk cap:writeRisk ; cap:supportsMode cap:realMode ; cap:costModel cap:fixedCost ; "
+                  "cap:fixedUsd 50.0")
+    assert _rules(cat, merged, _decided(capability, "cap:inMode cap:realMode")) == {"BillableDeclaresModes"}
+
+
+PROJECT = BASE + BASE.replace("ex:base", "ex:project").replace("a cap:Policy ;", "a cap:ProjectPolicy ; cap:narrows ex:base ;")
+
+
+def _project(old: str, new: str) -> str:
+    """The base policy and a project policy that states the same, but for one text of its own."""
+    own = PROJECT[len(BASE):]
+    assert old in own
+    return BASE + own.replace(old, new, 1)
+
+
+def test_a_project_policy_may_state_what_its_base_states(cat, merged):
+    assert _rules(cat, merged, PROJECT) == set()
+
+
+@pytest.mark.parametrize("who", ["base", "project"])
+@pytest.mark.parametrize("stated", [
+    ' ;\n    cap:maxDepth "3"^^xsd:positiveInteger',
+    "cap:allowsMode cap:fakeMode , cap:realMode ; ",
+    "cap:allowsRisk cap:readRisk , cap:writeRisk , cap:netRisk ;",
+    "-http ,", ", ex:{who}-mcp",
+])
+def test_a_policy_states_every_compared_field(cat, merged, who, stated):
+    old = stated.replace("{who}", who)
+    if old == "-http ,":
+        old = f"ex:{who}-http , "
+    alone = BASE if who == "base" else PROJECT[len(BASE):]
+    assert old in alone
+    body = alone.replace(old, "", 1)
+    body = body if who == "base" else BASE + body
+    assert "PolicyStatesWhatIsCompared" in _rules(cat, merged, body)
+
+
+@pytest.mark.parametrize("old, new", [
+    ("cap:defaultMode cap:fakeMode", "cap:defaultMode cap:realMode"),
+    ("cap:allowsMode cap:fakeMode", "cap:allowsMode cap:offlineMode , cap:fakeMode"),
+    ("cap:allowsRisk cap:readRisk", "cap:allowsRisk cap:execRisk , cap:readRisk"),
+    ('"3"^^xsd:positiveInteger', '"4"^^xsd:positiveInteger'),
+    ("cap:surfaceAllowsRisk cap:readRisk", "cap:surfaceAllowsRisk cap:execRisk , cap:readRisk"),
+])
+def test_a_project_policy_states_no_more_than_its_base(cat, merged, old, new):
+    assert _rules(cat, merged, _project(old, new)) == {"ProjectPolicyNarrowsOnly"}
+
+
+def test_a_project_limit_on_a_surface_its_base_does_not_limit_allows_nothing(cat, merged):
+    own = "ex:own a cap:SurfaceLimit ; cap:limitsSurface cap:wsSurface"
+    body = PROJECT + f"ex:project cap:hasSurfaceLimit ex:own . {own}"
+    assert _rules(cat, merged, body + " .") == set()
+    assert _rules(cat, merged, body + " ; cap:surfaceAllowsRisk cap:readRisk .") == {"ProjectPolicyNarrowsOnly"}
+
+
+@pytest.mark.parametrize("base, own, broken", [
+    (None, None, False), (2.0, 2.0, False), (2.0, 1.0, False),
+    (2.0, 3.0, True), (2.0, None, True), (None, 1.0, True),
+])
+def test_a_project_budget_per_call_is_not_above_its_base(cat, merged, base, own, broken):
+    body = PROJECT + "".join(f"ex:{who} cap:perCallUsd {amount} . "
+                             for who, amount in (("base", base), ("project", own)) if amount is not None)
+    assert _rules(cat, merged, body) == ({"ProjectPolicyPerCallBudget"} if broken else set())
+
+
+def test_a_project_pattern_is_compared_as_text(cat, merged):
+    body = PROJECT + 'ex:base cap:approvalPattern "svc.op" . ex:project cap:approvalPattern "*" .'
+    assert _rules(cat, merged, body) == {"ProjectPolicyKeepsApproval"}
+
+
+def test_a_project_policy_narrower_than_its_base_holds(cat, merged):
+    body = _project("cap:allowsRisk cap:readRisk , cap:writeRisk , cap:netRisk", "cap:allowsRisk cap:readRisk")
+    decided = _decided("cap:risk cap:writeRisk", "a cap:CallRequest", body, "project")
+    assert _rules(cat, merged, decided) == {"AllowedByModeAndRisk"}
+
+
+def test_a_refusal_names_its_own_verdict(cat, merged):
+    body = _decided("cap:risk cap:writeRisk", "a cap:CallRequest", allowed="false",
+                    verdicts=_verdict("v", "riskCheck", "notMet")) + """
+ex:decision cap:refusedBy ex:w .
+ex:other a cap:PolicyDecision ; cap:decidesRequest ex:request ; cap:underPolicy ex:base ; cap:allowed false ;
+    cap:refusedBy ex:w .
+""" + _verdict("w", "serviceCheck", "notMet", decision="other")
+    assert _rules(cat, merged, body) == {"DecisionShape"}
+
+
+@pytest.mark.parametrize("allowed, verdicts, broken", [
+    ("true", "", set()),
+    ("true", _verdict("v", "serviceCheck", "met"), set()),
+    ("false", _verdict("v", "riskCheck", "notMet") + "ex:decision cap:refusedBy ex:v .", set()),
+    ("false", "", {"AllowedHasNoFailedCheck", "RefusedByFirstFailure"}),
+    ("true", _verdict("v", "riskCheck", "inconclusive"), {"DecisionShape"}),
+    ("true", _verdict("v", "riskCheck", "notAssessed") + 'ex:v assess:reason "none" .', {"DecisionShape"}),
+    ("true", _verdict("v", "riskCheck", "partlyMet"), {"DecisionShape"}),
+    ("false", _verdict("v", "costCheck", "notMet") + "ex:decision cap:refusedBy ex:v .", {"DecisionShape"}),
+    ("true", _verdict("v", "riskCheck", "met", subject="another"), {"DecisionShape"}),
+])
+def test_what_a_decision_holds(cat, merged, allowed, verdicts, broken):
+    body = _decided("cap:risk cap:writeRisk", "a cap:CallRequest", allowed=allowed, verdicts=verdicts)
+    assert _rules(cat, merged, body) == broken
+
+
+CAPABILITY = """
+ex:svc a cap:Service ; cap:serviceId "svc" ; cap:offers ex:op .
+ex:op a cap:Capability ; cap:capabilityName "op" ; cap:qualifiedName "svc.op" ; cap:risk cap:writeRisk .
+"""
+LIMITED = "ex:l a cap:SurfaceLimit ; cap:limitsSurface cap:mcpSurface ; cap:surfaceAllowsRisk cap:readRisk ."
+GRANT = 'ex:g a cap:ApprovalGrant ; cap:grantPattern "svc.*" .'
+REQUEST = CAPABILITY + "ex:r a cap:CallRequest ; cap:requests ex:op ."
+
+
+@pytest.mark.parametrize("body, rule", [
+    *[(CAPABILITY.replace("cap:risk cap:writeRisk", f"cap:risk {v}"), "CapabilityValues")
+      for v in ("cap:fakeMode", "ex:raed", '"read"')],
+    *[(CAPABILITY + f"ex:op cap:{p} ex:rael .", "CapabilityValues")
+      for p in ("riskWhenFake", "riskWhenOffline", "riskWhenReal", "supportsMode", "approvalNeed", "costModel")],
+    (CAPABILITY + "ex:op cap:supportsMode cap:realMode ; cap:billableIn ex:rael .", "CapabilityValues"),
+    (CAPABILITY + "ex:op cap:approvalNeed ex:allways .", "CapabilityValues"),
+    (CAPABILITY + "ex:op cap:approvalNeed cap:approvalReal , cap:approvalAlways .", "CapabilityValues"),
+    (CAPABILITY + "ex:op cap:costModel ex:fre .", "CapabilityValues"),
+    (CAPABILITY + "ex:op cap:costModel cap:noCost , cap:unknownCost ; cap:supportsMode cap:realMode ; "
+     "cap:billableIn cap:realMode .", "CapabilityValues"),
+    (CAPABILITY + "ex:op cap:fixedUsd -1.0 .", "CapabilityValues"),
+    (CAPABILITY + "ex:op cap:fixedUsd 1 .", "CapabilityValues"),
+    (CAPABILITY + 'ex:op cap:proposed "true" .', "CapabilityValues"),
+    (CAPABILITY + 'ex:svc cap:serviceKind "grpc" .', "ServiceValues"),
+    *[(BASE + f"ex:base cap:{p} ex:rael .", "PolicyValues")
+      for p in ("allowsMode", "allowsRisk", "approvalForMode", "approvalForRisk")],
+    (BASE.replace("cap:defaultMode cap:fakeMode", "cap:defaultMode ex:rael"), "PolicyValues"),
+    (BASE + 'ex:base cap:unknownCostRule "Deny" .', "PolicyValues"),
+    (BASE + 'ex:base cap:unknownCostRule "deny" , "reserve" .', "PolicyValues"),
+    *[(BASE + f"ex:base cap:{p} -5.0 .", "PolicyValues")
+      for p in ("perCallUsd", "perRunUsd", "perFactoryUsd", "perDayUsd")],
+    (LIMITED.replace("cap:mcpSurface", "ex:mpc"), "SurfaceLimitValues"),
+    (LIMITED.replace("cap:mcpSurface", "cap:mcpSurface , cap:httpSurface"), "SurfaceLimitValues"),
+    (LIMITED.replace("cap:readRisk", "ex:raed"), "SurfaceLimitValues"),
+    (GRANT.replace(' ; cap:grantPattern "svc.*"', ""), "GrantHasOnePattern"),
+    (GRANT.replace('"svc.*"', '"svc.*" , "*"'), "GrantHasOnePattern"),
+    *[(GRANT.replace('"svc.*"', f'"{v}"'), "GrantHasOnePattern") for v in ("svc", "*.op", "", "svc.op ", "s.*\\n")],
+    (REQUEST + "ex:r cap:inMode ex:rael .", "CallRequestValues"),
+    (REQUEST + "ex:r cap:costCapUsd -1.0 .", "CallRequestValues"),
+    (REQUEST + "ex:r cap:estimatedUsd -1.0 .", "CallRequestValues"),
+    (REQUEST + "ex:r cap:estimatedUsd 1.0 , 2.0 .", "CallRequestValues"),
+])
+def test_a_closed_set_is_enforced(cat, merged, body, rule):
+    assert rule in _rules(cat, merged, body)
+
+
+def test_no_capability_requires_confirmation(graphs):
+    """Nothing public that the catalog may cite defines such a mark."""
+    assert (CAP.requiresConfirmation, None, None) not in graphs["agent-capability"]
+
+
+# Question 4, mode by mode.
+
+SURFACED = BASE + """
+ex:base rdfs:label "p" .
+ex:s a cap:Service ; cap:offers ex:none , ex:real , ex:offline , ex:both .
+ex:none a cap:Capability ; cap:qualifiedName "s.none" ; cap:risk cap:readRisk .
+ex:real a cap:Capability ; cap:qualifiedName "s.real" ; cap:risk cap:readRisk ; cap:supportsMode cap:realMode .
+ex:offline a cap:Capability ; cap:qualifiedName "s.offline" ; cap:risk cap:readRisk ;
+    cap:supportsMode cap:offlineMode .
+ex:both a cap:Capability ; cap:qualifiedName "s.both" ; cap:risk cap:writeRisk ; cap:riskWhenReal cap:netRisk ;
+    cap:supportsMode cap:fakeMode , cap:realMode .
+"""
+
+
+def test_the_surface_query_answers_by_mode(merged):
+    text = PREFIXES + "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n" + SURFACED
+    data = rdfs_entail(Graph().parse(data=text, format="turtle"), merged)
+    query = (ROOT / "queries/agent-capability/cq4-surfaces.rq").read_text().replace('"base policy"', '"p"')
+    rows = [[None if v is None else str(v) for v in row][:3] for row in data.query(query)]
+    assert rows == [[way, cap, mode] for way in ("http", "mcp")
+                    for cap, mode in (("s.both", "fake"), ("s.none", None), ("s.real", "real"))]

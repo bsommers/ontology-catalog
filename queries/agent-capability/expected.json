@@ -14,16 +14,18 @@
   ["render real without cap", "cost cap check", "BUDGET_REQUIRED", "true"]
  ],
  "cq4-surfaces": [
-  ["http", "labelmaker.list", "true", null],
-  ["http", "labelmaker.plan", null, null],
-  ["http", "labelmaker.render", null, null],
-  ["http", "labelmaker.wipe", null, "true"],
-  ["http", "printshop.render", null, null],
-  ["mcp", "labelmaker.list", "true", null],
-  ["mcp", "labelmaker.plan", null, null],
-  ["mcp", "labelmaker.render", null, null],
-  ["mcp", "labelmaker.wipe", null, "true"],
-  ["mcp", "printshop.render", null, null]
+  ["http", "labelmaker.list", null, "true", null],
+  ["http", "labelmaker.plan", "fake", null, null],
+  ["http", "labelmaker.plan", "real", null, null],
+  ["http", "labelmaker.render", "fake", null, null],
+  ["http", "labelmaker.wipe", null, null, "true"],
+  ["http", "printshop.render", null, null, null],
+  ["mcp", "labelmaker.list", null, "true", null],
+  ["mcp", "labelmaker.plan", "fake", null, null],
+  ["mcp", "labelmaker.plan", "real", null, null],
+  ["mcp", "labelmaker.render", "fake", null, null],
+  ["mcp", "labelmaker.wipe", null, null, "true"],
+  ["mcp", "printshop.render", null, null, null]
  ],
  "cq5-providers": [
   ["labels.render", "labelmaker", "labelmaker.render", "false"],

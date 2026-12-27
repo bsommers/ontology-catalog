@@ -1,21 +1,24 @@
-# 4. Which capabilities may the HTTP and MCP surfaces call under a policy, and which are marked
-# read-only or destructive? Change the label in VALUES to ask about another policy. The risk is that of
-# the policy's default mode. Proposed capabilities, and those the policy denies or whose risk it does
-# not allow, are left out. Mode support and cap:allowsMode are not checked in this query.
+# 4. Which capabilities may the HTTP and MCP surfaces call under a policy, in which mode, and which are
+# marked read-only or destructive? Change the label in VALUES to ask about another policy. A row means
+# the service is allowed, the capability is not proposed and not denied, it supports the mode, the policy
+# allows the mode, and the risk in that mode is allowed by the policy and by the surface's limit. A
+# capability without modes has one row with an empty mode. Approval and cost are not looked at.
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
-SELECT ?surface ?name ?readOnly ?destructive WHERE {
+SELECT ?surface ?name ?mode ?readOnly ?destructive WHERE {
   VALUES ?policyName { "base policy" }
   VALUES ?way { cap:httpSurface cap:mcpSurface }
-  ?policy rdfs:label ?policyName ; cap:defaultMode ?default .
+  ?policy rdfs:label ?policyName .
   ?service cap:offers ?capability .
   ?capability cap:qualifiedName ?name ; cap:risk ?declared .
+  OPTIONAL { ?capability cap:supportsMode ?in }
   OPTIONAL { ?capability cap:riskWhenFake ?whenFake }
   OPTIONAL { ?capability cap:riskWhenOffline ?whenOffline }
   OPTIONAL { ?capability cap:riskWhenReal ?whenReal }
-  BIND (IF(?default = cap:fakeMode && BOUND(?whenFake), ?whenFake,
-        IF(?default = cap:offlineMode && BOUND(?whenOffline), ?whenOffline,
-        IF(?default = cap:realMode && BOUND(?whenReal), ?whenReal, ?declared))) AS ?risk)
+  BIND (IF(BOUND(?in) && ?in = cap:fakeMode && BOUND(?whenFake), ?whenFake,
+        IF(BOUND(?in) && ?in = cap:offlineMode && BOUND(?whenOffline), ?whenOffline,
+        IF(BOUND(?in) && ?in = cap:realMode && BOUND(?whenReal), ?whenReal, ?declared))) AS ?risk)
+  FILTER (!BOUND(?in) || EXISTS { ?policy cap:allowsMode ?in })
   FILTER EXISTS { ?policy cap:allowsRisk ?risk }
   FILTER (NOT EXISTS { ?policy cap:hasSurfaceLimit ?any . ?any cap:limitsSurface ?way }
       || EXISTS { ?policy cap:hasSurfaceLimit ?limit . ?limit cap:limitsSurface ?way ; cap:surfaceAllowsRisk ?risk })
@@ -26,4 +29,5 @@ SELECT ?surface ?name ?readOnly ?destructive WHERE {
   OPTIONAL { ?capability cap:readOnlyHint ?readOnly }
   OPTIONAL { ?capability cap:destructiveHint ?destructive }
   BIND (REPLACE(STRAFTER(STR(?way), "#"), "Surface$", "") AS ?surface)
-} ORDER BY ?surface ?name
+  BIND (REPLACE(STRAFTER(STR(?in), "#"), "Mode$", "") AS ?mode)
+} ORDER BY ?surface ?name ?mode

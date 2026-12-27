@@ -423,8 +423,10 @@ def test_which_real_capabilities_need_approval_under_the_default_policy(real):
 
 def test_which_real_capabilities_the_surfaces_may_call(real):
     rows = _ask(real, "cq4-surfaces", **{"base policy": "default-policy"})
-    assert collections.Counter(r[0] for r in rows) == {"http": 113, "mcp": 113}
-    assert not [r for r in rows if r[2] or r[3]], "the gateway declares no hint"
+    assert collections.Counter(r[0] for r in rows) == {"http": 119, "mcp": 119}
+    assert collections.Counter(r[2] for r in rows if r[0] == "http") == {None: 108, "fake": 5, "offline": 3,
+                                                                        "real": 3}
+    assert not [r for r in rows if r[3] or r[4]], "the gateway declares no hint"
 
 
 def test_which_real_capabilities_provide_a_name_or_tag(real):

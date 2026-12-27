@@ -43,7 +43,7 @@ ex:labelmaker-publish a cap:Capability ; rdfs:label "labelmaker.publish" ;
 
 ex:labelmaker-wipe a cap:Capability ; rdfs:label "labelmaker.wipe" ;
     cap:capabilityName "wipe" ; cap:qualifiedName "labelmaker.wipe" ;
-    cap:risk cap:writeRisk ; cap:destructiveHint true ; cap:requiresConfirmation true .
+    cap:risk cap:writeRisk ; cap:destructiveHint true .
 
 ex:printshop-render a cap:Capability ; rdfs:label "printshop.render" ;
     cap:capabilityName "render" ; cap:qualifiedName "printshop.render" ;
@@ -81,7 +81,10 @@ ex:batch-policy a cap:Policy ; rdfs:label "batch policy" ;
     cap:defaultMode cap:fakeMode ; cap:restrictsServices true ; cap:allowsOnlyService ex:labelmaker ;
     cap:deniesService ex:printshop ;
     cap:allowsMode cap:fakeMode ; cap:allowsRisk cap:readRisk , cap:writeRisk ;
-    cap:perCallUsd 2.0 ; cap:unknownCostRule "deny" .
+    cap:perCallUsd 2.0 ; cap:unknownCostRule "deny" ;
+    cap:hasSurfaceLimit ex:batch-http , ex:batch-mcp ; cap:maxDepth "3"^^xsd:positiveInteger .
+ex:batch-http a cap:SurfaceLimit ; cap:limitsSurface cap:httpSurface ; cap:surfaceAllowsRisk cap:readRisk , cap:writeRisk .
+ex:batch-mcp a cap:SurfaceLimit ; cap:limitsSurface cap:mcpSurface ; cap:surfaceAllowsRisk cap:readRisk , cap:writeRisk .
 
 ex:render-grant a cap:ApprovalGrant ; rdfs:label "grant for labelmaker.render" ; cap:grantPattern "labelmaker.render" .
 
