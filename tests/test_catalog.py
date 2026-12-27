@@ -43,7 +43,8 @@ def test_tiers_never_import_upward(cat):
 
 
 def test_declared_shapes_exist(cat):
-    assert cat.shape_files == ["shapes/assessment.shacl.ttl", "shapes/game.shacl.ttl",
+    assert cat.shape_files == ["shapes/assessment.shacl.ttl", "shapes/digital-production.shacl.ttl",
+                               "shapes/game.shacl.ttl", "shapes/music-production.shacl.ttl",
                                "shapes/repo.shacl.ttl", "shapes/code-mapping.shacl.ttl",
                                "shapes/code-weakness.shacl.ttl",
                                "shapes/control-assurance.shacl.ttl",

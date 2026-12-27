@@ -1,0 +1,171 @@
+# Tier 3: music production. How a music factory makes an album: the design it works from, the genre
+# it follows, the takes and masters it yields, what listeners report, and the personas involved.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix dprod: <https://bsommers.github.io/ontology-catalog/tier2/digital-production#> .
+@prefix mprod: <https://bsommers.github.io/ontology-catalog/tier3/music-production#> .
+
+<https://bsommers.github.io/ontology-catalog/tier3/music-production> a owl:Ontology ;
+    rdfs:label "music production ontology"@en ;
+    skos:definition "Music factories and album forges, the album designs and genre profiles they work from, the takes and masters they yield, reports of listening, and the personas that staff them."@en ;
+    owl:imports <https://bsommers.github.io/ontology-catalog/tier2/digital-production> ;
+    ocat:tier "3" ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
+    owl:versionInfo "0.1.0" .
+
+### Factory, sources and profiles
+
+mprod:MusicFactory a owl:Class ;
+    rdfs:subClassOf dprod:Factory ;
+    rdfs:label "music factory"@en ;
+    skos:definition "A Factory that prescribes how recorded music, with its artwork and notes, is produced in one or more genres."@en .
+
+mprod:AlbumForge a owl:Class ;
+    rdfs:subClassOf dprod:Forge ;
+    rdfs:label "album forge"@en ;
+    skos:definition "A Forge each run of which takes one album design and outputs one finished album."@en .
+
+mprod:AlbumDesign a owl:Class ;
+    rdfs:subClassOf dprod:ProductSource ;
+    rdfs:label "album design"@en ;
+    skos:definition "A Product Source that states the title, idea, tracks, artwork directions, notes and credits of one album."@en .
+
+mprod:TrackDesign a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "track design"@en ;
+    skos:definition "A Prescriptive Information Content Entity that is part of an album design and states what one track is to be: its tunes, instruments, mood and, when it is sung, its words."@en .
+
+mprod:TuneDesign a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "tune design"@en ;
+    skos:definition "A Prescriptive Information Content Entity that is part of a track design and states one stretch of music to be generated in one piece: its form, metre, key, tempo and length."@en ;
+    skos:scopeNote "A track longer than its generator can output is a set of tunes, joined when it is mastered."@en .
+
+mprod:GenreProfile a owl:Class ;
+    rdfs:subClassOf dprod:VariationProfile ;
+    rdfs:label "genre profile"@en ;
+    skos:definition "A Variation Profile that states the sound, forms, tempo ranges and instruments of one genre, and the habits to avoid."@en .
+
+### Results
+
+mprod:MusicTake a owl:Class ;
+    rdfs:subClassOf dprod:Take ;
+    rdfs:label "music take"@en ;
+    skos:definition "A Take that is the recorded sound generated for one tune design."@en .
+
+mprod:ArtworkTake a owl:Class ;
+    rdfs:subClassOf dprod:Take ;
+    rdfs:label "artwork take"@en ;
+    skos:definition "A Take that is one picture generated for an album design or one of its tracks."@en .
+
+mprod:TrackMaster a owl:Class ;
+    rdfs:subClassOf ia:InformationAsset ;
+    rdfs:label "track master"@en ;
+    skos:definition "An Information Asset that is the finished sound of one track, joined from its takes and brought to the loudness of the album."@en .
+
+mprod:ListeningReport a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "listening report"@en ;
+    skos:definition "A Descriptive Information Content Entity that states what a person or a model reports hearing in one listening to recorded sound."@en ;
+    skos:scopeNote "A report is evidence of what its listener heard and not of what is there. Two reports on one sound can disagree without making the data inconsistent."@en .
+
+### Personas
+
+mprod:labelOwner a owl:NamedIndividual , dprod:PersonaSpecification ;
+    rdfs:label "label owner"@en ;
+    skos:definition "A Persona Specification of the person who sets the brief, approves spending, listens to the finished album and decides whether it is released."@en ;
+    dprod:hasArchetype dprod:owner .
+
+mprod:producer a owl:NamedIndividual , dprod:PersonaSpecification ;
+    rdfs:label "producer"@en ;
+    skos:definition "A Persona Specification of the persona that finds the idea of the album, writes its design and judges whether the results serve it."@en ;
+    dprod:hasArchetype dprod:director .
+
+mprod:sessionManager a owl:NamedIndividual , dprod:PersonaSpecification ;
+    rdfs:label "session manager"@en ;
+    skos:definition "A Persona Specification of the persona that runs the stations in order, within the budget, and records takes and costs."@en ;
+    dprod:hasArchetype dprod:supervisor .
+
+mprod:tunesmith a owl:NamedIndividual , dprod:PersonaSpecification ;
+    rdfs:label "tunesmith"@en ;
+    skos:definition "A Persona Specification of the persona that writes tune designs and, for sung tracks, original words."@en ;
+    dprod:hasArchetype dprod:maker .
+
+mprod:artMaker a owl:NamedIndividual , dprod:PersonaSpecification ;
+    rdfs:label "art maker"@en ;
+    skos:definition "A Persona Specification of the persona that writes picture directions and prepares the covers."@en ;
+    dprod:hasArchetype dprod:maker .
+
+mprod:masteringEngineer a owl:NamedIndividual , dprod:PersonaSpecification ;
+    rdfs:label "mastering engineer"@en ;
+    skos:definition "A Persona Specification of the persona that joins takes into tracks and sets their loudness."@en ;
+    dprod:hasArchetype dprod:maker .
+
+mprod:blindListener a owl:NamedIndividual , dprod:PersonaSpecification ;
+    rdfs:label "blind listener"@en ;
+    skos:definition "A Persona Specification of the persona that reports what it hears in a track without being told what was asked for."@en ;
+    dprod:hasArchetype dprod:inspector .
+
+mprod:luthier a owl:NamedIndividual , dprod:PersonaSpecification ;
+    rdfs:label "luthier"@en ;
+    skos:definition "A Persona Specification of the persona that maintains the forge's tools and skills and adds new genres and providers."@en ;
+    dprod:hasArchetype dprod:toolmaker .
+
+### Properties
+
+mprod:hasTrack a owl:ObjectProperty ;
+    rdfs:subPropertyOf ia:hasPart ;
+    rdfs:label "has track"@en ;
+    skos:definition "x has track y iff the track design y is part of the album design x."@en ;
+    rdfs:domain mprod:AlbumDesign ;
+    rdfs:range mprod:TrackDesign .
+
+mprod:hasTune a owl:ObjectProperty ;
+    rdfs:subPropertyOf ia:hasPart ;
+    rdfs:label "has tune"@en ;
+    skos:definition "x has tune y iff the tune design y is part of the track design x."@en ;
+    rdfs:domain mprod:TrackDesign ;
+    rdfs:range mprod:TuneDesign .
+
+mprod:takeOf a owl:ObjectProperty ;
+    rdfs:label "take of"@en ;
+    skos:definition "x take of y iff the music take x was generated to carry out the tune design y."@en ;
+    rdfs:domain mprod:MusicTake ;
+    rdfs:range mprod:TuneDesign .
+
+mprod:masteredFrom a owl:ObjectProperty ;
+    rdfs:label "mastered from"@en ;
+    skos:definition "x mastered from y iff the music take y was joined into the track master x."@en ;
+    rdfs:domain mprod:TrackMaster ;
+    rdfs:range mprod:MusicTake .
+
+mprod:reportsOn a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001982 ;
+    rdfs:label "reports on"@en ;
+    skos:definition "x reports on y iff the listening that the report x describes was a listening to the information asset y."@en ;
+    rdfs:domain mprod:ListeningReport ;
+    rdfs:range ia:InformationAsset .
+
+mprod:asksFor a owl:DatatypeProperty ;
+    rdfs:label "asks for"@en ;
+    skos:definition "x asks for y iff the track design x states that the instrument named y is to be heard."@en ;
+    rdfs:domain mprod:TrackDesign ;
+    rdfs:range xsd:string .
+
+mprod:hears a owl:DatatypeProperty ;
+    rdfs:label "hears"@en ;
+    skos:definition "x hears y iff the listening report x states that the instrument named y was heard."@en ;
+    rdfs:domain mprod:ListeningReport ;
+    rdfs:range xsd:string .
+
+mprod:madeBlind a owl:DatatypeProperty ;
+    rdfs:label "made blind"@en ;
+    skos:definition "x made blind y iff y is true when the listener of the report x was not told what was asked for, and false when it was."@en ;
+    rdfs:domain mprod:ListeningReport ;
+    rdfs:range xsd:boolean .

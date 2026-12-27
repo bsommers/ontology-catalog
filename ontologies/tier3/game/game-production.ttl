@@ -15,6 +15,7 @@
 @prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
 @prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
 @prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix dprod: <https://bsommers.github.io/ontology-catalog/tier2/digital-production#> .
 @prefix game: <https://bsommers.github.io/ontology-catalog/tier3/game-core#> .
 @prefix gasset: <https://bsommers.github.io/ontology-catalog/tier3/game-asset#> .
 @prefix gprod: <https://bsommers.github.io/ontology-catalog/tier3/game-production#> .
@@ -22,7 +23,7 @@
 <https://bsommers.github.io/ontology-catalog/tier3/game-production> a owl:Ontology ;
     rdfs:label "game production ontology"@en ;
     skos:definition "Game factories as plans of lines and stations, the tools they bind, the runs that execute them, and the reports and register records they leave."@en ;
-    owl:imports <https://bsommers.github.io/ontology-catalog/tier3/game-asset> ;
+    owl:imports <https://bsommers.github.io/ontology-catalog/tier3/game-asset> , <https://bsommers.github.io/ontology-catalog/tier2/digital-production> ;
     ocat:tier "3" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
     owl:versionInfo "0.1.0" .
@@ -30,17 +31,17 @@
 ### The factory plan
 
 gprod:GameFactory a owl:Class ;
-    rdfs:subClassOf sd:PipelineDefinition ;
+    rdfs:subClassOf dprod:Factory ;
     rdfs:label "game factory"@en ;
     skos:definition "A Pipeline Definition that prescribes how one game is produced: its production lines, their stations, the tools the stations are bound to, and how artifacts flow between them."@en .
 
 gprod:ProductionLine a owl:Class ;
-    rdfs:subClassOf sd:PipelineDefinition ;
+    rdfs:subClassOf dprod:ProductionLine ;
     rdfs:label "production line"@en ;
     skos:definition "A Pipeline Definition that is part of a game factory and prescribes the stations that yield one family of artifacts: art, audio, levels, code, builds, QA or marketing."@en .
 
 gprod:Station a owl:Class ;
-    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:subClassOf dprod:Station ;
     rdfs:label "station"@en ;
     skos:definition "A Prescriptive Information Content Entity that is part of a production line and prescribes one step: the tool that performs it, the inputs it takes and the artifacts it outputs."@en .
 
@@ -57,7 +58,7 @@ gprod:Port a owl:Class ;
 ### Tools
 
 gprod:ProductionTool a owl:Class ;
-    rdfs:subClassOf sd:Software ;
+    rdfs:subClassOf dprod:ProductionTool ;
     rdfs:label "production tool"@en ;
     skos:definition "Software that stations are bound to so that it performs their step: a factory capability, a command-line tool, a generation service or a model."@en .
 
@@ -117,7 +118,7 @@ gprod:Machinery a owl:Class ;
     skos:scopeNote "A union, not a kind: repositories and releases are information assets, tools and games are software."@en .
 
 gprod:PersonaRole a owl:Class ;
-    rdfs:subClassOf obo:BFO_0000023 ;
+    rdfs:subClassOf dprod:PersonaRole ;
     rdfs:label "persona role"@en ;
     skos:definition "A Role borne by a person, or by a computer running agent software, in virtue of being assigned a named duty in a game factory, such as foreman, builder or reviewer."@en .
 
@@ -131,13 +132,13 @@ gprod:ProductionArtifact a owl:Class ;
 ### Runs
 
 gprod:ProductionRun a owl:Class ;
-    rdfs:subClassOf obo:BFO_0000015 ;
+    rdfs:subClassOf dprod:ProductionRun ;
     rdfs:label "production run"@en ;
     skos:definition "A Process that carries out part or all of a game factory's plan, from its start until it finishes or is abandoned."@en ;
     skos:scopeNote "Not a cco:Act or sd:SoftwareExecution as a whole: a run can contain both software executions and acts of review by people."@en .
 
 gprod:StationExecution a owl:Class ;
-    rdfs:subClassOf obo:BFO_0000015 ;
+    rdfs:subClassOf dprod:StationExecution ;
     rdfs:label "station execution"@en ;
     skos:definition "A Process that is part of a production run and carries out one station once."@en .
 
@@ -234,14 +235,14 @@ gprod:forGame a owl:ObjectProperty ;
     rdfs:range game:VideoGame .
 
 gprod:hasLine a owl:ObjectProperty ;
-    rdfs:subPropertyOf ia:hasPart ;
+    rdfs:subPropertyOf dprod:hasLine ;
     rdfs:label "has line"@en ;
     skos:definition "x has line y iff the production line y is part of the game factory x."@en ;
     rdfs:domain gprod:GameFactory ;
     rdfs:range gprod:ProductionLine .
 
 gprod:hasStation a owl:ObjectProperty ;
-    rdfs:subPropertyOf ia:hasPart ;
+    rdfs:subPropertyOf dprod:hasStation ;
     rdfs:label "has station"@en ;
     skos:definition "x has station y iff the station y is part of the production line x."@en ;
     rdfs:domain gprod:ProductionLine ;
@@ -255,6 +256,7 @@ gprod:hasPort a owl:ObjectProperty ;
     rdfs:range gprod:Port .
 
 gprod:boundTo a owl:ObjectProperty ;
+    rdfs:subPropertyOf dprod:boundTo ;
     rdfs:label "bound to"@en ;
     skos:definition "x bound to y iff the station x prescribes that the production tool y performs its step."@en ;
     rdfs:domain gprod:Station ;
@@ -289,21 +291,21 @@ gprod:governs a owl:ObjectProperty ;
 ### Object properties: execution
 
 gprod:executesStation a owl:ObjectProperty ;
-    rdfs:subPropertyOf cco:ont00001920 ;
+    rdfs:subPropertyOf dprod:executesStation ;
     rdfs:label "executes station"@en ;
     skos:definition "x executes station y iff the station execution x carries out the step that the station y prescribes."@en ;
     rdfs:domain gprod:StationExecution ;
     rdfs:range gprod:Station .
 
 gprod:runOf a owl:ObjectProperty ;
-    rdfs:subPropertyOf cco:ont00001920 ;
+    rdfs:subPropertyOf dprod:runOf ;
     rdfs:label "run of"@en ;
     skos:definition "x run of y iff the production run x carries out part or all of the game factory y."@en ;
     rdfs:domain gprod:ProductionRun ;
     rdfs:range gprod:GameFactory .
 
 gprod:partOfRun a owl:ObjectProperty ;
-    rdfs:subPropertyOf obo:BFO_0000132 ;
+    rdfs:subPropertyOf dprod:partOfRun ;
     rdfs:label "part of run"@en ;
     skos:definition "x part of run y iff the station execution x is a part of the production run y."@en ;
     rdfs:domain gprod:StationExecution ;
@@ -318,7 +320,7 @@ gprod:performedBy a owl:ObjectProperty ;
     rdfs:range gprod:ProductionActor .
 
 gprod:outputsArtifact a owl:ObjectProperty ;
-    rdfs:subPropertyOf cco:ont00001986 ;
+    rdfs:subPropertyOf dprod:outputsArtifact ;
     rdfs:label "outputs artifact"@en ;
     skos:definition "x outputs artifact y iff the information asset y is an output of the station execution x."@en ;
     rdfs:domain gprod:StationExecution ;

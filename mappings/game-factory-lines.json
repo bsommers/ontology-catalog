@@ -12,19 +12,19 @@
     {
       "term": "flx:Factory",
       "rel": "equivalentClass",
-      "target": "gprod:GameFactory",
+      "target": "dprod:Factory",
       "note": "Declared an independent continuant (close to cco:Facility). Everything a factory has (lines, stations, bindings, edges) is a plan its runs follow, so the catalog makes it a pipeline definition."
     },
     {
       "term": "flx:Line",
       "rel": "equivalentClass",
-      "target": "gprod:ProductionLine",
+      "target": "dprod:ProductionLine",
       "note": "Declared a BFO object aggregate, whose members must be material objects; stations are not. A line is part of the factory plan."
     },
     {
       "term": "flx:Station",
       "rel": "equivalentClass",
-      "target": "gprod:Station",
+      "target": "dprod:Station",
       "note": "Declared a BFO function, which needs a material bearer. A station prescribes a step and is bound to software, so it is prescriptive information."
     },
     {
@@ -47,7 +47,7 @@
     {
       "term": "flx:Run",
       "rel": "equivalentClass",
-      "target": "gprod:ProductionRun"
+      "target": "dprod:ProductionRun"
     },
     {
       "term": "flx:Actor",
@@ -308,7 +308,7 @@
     {
       "term": "fm:PersonaRole",
       "rel": "equivalentClass",
-      "target": "gprod:PersonaRole"
+      "target": "dprod:PersonaRole"
     },
     {
       "term": "fm:Repo",
@@ -341,17 +341,17 @@
     {
       "term": "flx:hasLine",
       "rel": "equivalentProperty",
-      "target": "gprod:hasLine"
+      "target": "dprod:hasLine"
     },
     {
       "term": "flx:hasStation",
       "rel": "equivalentProperty",
-      "target": "gprod:hasStation"
+      "target": "dprod:hasStation"
     },
     {
       "term": "flx:boundTo",
       "rel": "equivalentProperty",
-      "target": "gprod:boundTo"
+      "target": "dprod:boundTo"
     },
     {
       "term": "flx:hasPort",

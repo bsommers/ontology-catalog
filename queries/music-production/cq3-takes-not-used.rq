@@ -1,0 +1,9 @@
+# Which takes are kept but in no master?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX mprod: <https://bsommers.github.io/ontology-catalog/tier3/music-production#>
+SELECT ?take ?tune WHERE {
+    ?k mprod:takeOf ?u ; rdfs:label ?take .
+    ?u rdfs:label ?tune .
+    FILTER NOT EXISTS { ?m mprod:masteredFrom ?k }
+}
+ORDER BY ?take

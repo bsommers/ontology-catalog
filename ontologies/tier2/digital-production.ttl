@@ -1,0 +1,216 @@
+# Tier 2: digital production. What factories and forges for digital products share, whatever they
+# produce: the plan with its lines, stations and gates, the source and profiles it works from, the
+# takes it yields, and the personas that staff it.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ocat: <https://bsommers.github.io/ontology-catalog/meta#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix sd: <https://bsommers.github.io/ontology-catalog/tier2/software-development#> .
+@prefix dprod: <https://bsommers.github.io/ontology-catalog/tier2/digital-production#> .
+
+<https://bsommers.github.io/ontology-catalog/tier2/digital-production> a owl:Ontology ;
+    rdfs:label "digital production ontology"@en ;
+    skos:definition "Factories and forges for digital products as plans of lines, stations and gates, with the product sources they take, the takes they yield and the personas that staff them."@en ;
+    owl:imports <https://bsommers.github.io/ontology-catalog/tier2/software-development> ;
+    ocat:tier "2" ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
+    owl:versionInfo "0.1.0" .
+
+### The plan
+
+dprod:Factory a owl:Class ;
+    rdfs:subClassOf sd:PipelineDefinition ;
+    rdfs:label "factory"@en ;
+    skos:definition "A Pipeline Definition that prescribes how one kind of digital product is produced: its production lines, their stations, the tools the stations are bound to and the personas that staff them."@en ;
+    skos:scopeNote "A plan and not a building or a company, for the reason given in the modelling decisions: what exists is the plan that runs follow."@en .
+
+dprod:Forge a owl:Class ;
+    rdfs:subClassOf dprod:Factory ;
+    rdfs:label "forge"@en ;
+    skos:definition "A Factory each run of which takes one product source and outputs one finished product."@en ;
+    skos:scopeNote "Every forge is a factory. A factory with several forges has them as parts, for example a music factory with an album forge."@en .
+
+dprod:ProductionLine a owl:Class ;
+    rdfs:subClassOf sd:PipelineDefinition ;
+    rdfs:label "production line"@en ;
+    skos:definition "A Pipeline Definition that is part of a factory and prescribes the stations that yield one family of artifacts."@en .
+
+dprod:Station a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "station"@en ;
+    skos:definition "A Prescriptive Information Content Entity that is part of a production line and prescribes one step: who or what performs it, the inputs it takes and the artifacts it outputs."@en .
+
+dprod:Gate a owl:Class ;
+    rdfs:subClassOf dprod:Station ;
+    rdfs:label "gate"@en ;
+    skos:definition "A Station that prescribes a check whose failure stops the work that follows it."@en .
+
+dprod:ProductSource a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "product source"@en ;
+    skos:definition "A Prescriptive Information Content Entity that states everything decided about one product, from which every other file of the product is generated."@en .
+
+dprod:VariationProfile a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "variation profile"@en ;
+    skos:definition "A Prescriptive Information Content Entity that states what the products of one variety share, such as a genre, an era or a house style, so that a new variety needs data and no code."@en .
+
+### Tools and results
+
+dprod:ProductionTool a owl:Class ;
+    rdfs:subClassOf sd:Software ;
+    rdfs:label "production tool"@en ;
+    skos:definition "Software that stations are bound to so that it performs their step."@en .
+
+dprod:Take a owl:Class ;
+    rdfs:subClassOf ia:InformationAsset ;
+    rdfs:label "take"@en ;
+    skos:definition "An Information Asset that is one output of a generator for one part of a product, kept so that it is not generated again and can be replaced without touching the other parts."@en ;
+    skos:scopeNote "Two takes of one part can both be kept. A take is the content that was output and not the execution that output it."@en .
+
+### Execution
+
+dprod:ProductionRun a owl:Class ;
+    rdfs:subClassOf obo:BFO_0000015 ;
+    rdfs:label "production run"@en ;
+    skos:definition "A Process that carries out part or all of a factory's plan, from its start until it finishes or is abandoned."@en .
+
+dprod:StationExecution a owl:Class ;
+    rdfs:subClassOf obo:BFO_0000015 ;
+    rdfs:label "station execution"@en ;
+    skos:definition "A Process that is part of a production run and carries out one station once."@en .
+
+### Personas
+
+dprod:PersonaRole a owl:Class ;
+    rdfs:subClassOf obo:BFO_0000023 ;
+    rdfs:label "persona role"@en ;
+    skos:definition "A Role borne by a person, or by a computer running agent software, in virtue of being assigned the duties that a persona specification states."@en .
+
+dprod:PersonaSpecification a owl:Class ;
+    rdfs:subClassOf cco:ont00000965 ;
+    rdfs:label "persona specification"@en ;
+    skos:definition "A Prescriptive Information Content Entity that states the mandate, authority and limits of one persona of a factory."@en ;
+    skos:scopeNote "The specification is information that can be read as a prompt or a checklist. The role is what its bearer has while working under it."@en .
+
+dprod:PersonaArchetype a owl:Class ;
+    rdfs:subClassOf cco:ont00000853 ;
+    rdfs:label "persona archetype"@en ;
+    skos:definition "A Descriptive Information Content Entity that names a kind of duty that recurs across factories whatever they produce."@en .
+
+dprod:owner a owl:NamedIndividual , dprod:PersonaArchetype ;
+    rdfs:label "owner"@en ;
+    skos:definition "The duty to decide what is worth making and to give the approvals that commit money, reputation or anything that cannot be undone. A person holds it."@en .
+
+dprod:director a owl:NamedIndividual , dprod:PersonaArchetype ;
+    rdfs:label "director"@en ;
+    skos:definition "The duty to decide what the product is and whether what the lines yield is good enough to be it."@en .
+
+dprod:supervisor a owl:NamedIndividual , dprod:PersonaArchetype ;
+    rdfs:label "supervisor"@en ;
+    skos:definition "The duty to decide what runs next, to hold the gates and the budget, and to record what happened."@en .
+
+dprod:maker a owl:NamedIndividual , dprod:PersonaArchetype ;
+    rdfs:label "maker"@en ;
+    skos:definition "The duty to produce one part of the product at a station."@en .
+
+dprod:inspector a owl:NamedIndividual , dprod:PersonaArchetype ;
+    rdfs:label "inspector"@en ;
+    skos:definition "The duty to check work that someone else made, against what was asked for and not against the maker's account of it."@en .
+
+dprod:analyst a owl:NamedIndividual , dprod:PersonaArchetype ;
+    rdfs:label "analyst"@en ;
+    skos:definition "The duty to find what recurs in the records and to propose changes without deciding them."@en .
+
+dprod:toolmaker a owl:NamedIndividual , dprod:PersonaArchetype ;
+    rdfs:label "toolmaker"@en ;
+    skos:definition "The duty to keep the tools working and to turn repeated effort into tools."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( dprod:owner dprod:director dprod:supervisor dprod:maker dprod:inspector dprod:analyst dprod:toolmaker ) .
+
+### Properties
+
+dprod:hasLine a owl:ObjectProperty ;
+    rdfs:subPropertyOf ia:hasPart ;
+    rdfs:label "has line"@en ;
+    skos:definition "x has line y iff the production line y is part of the factory x."@en ;
+    rdfs:domain dprod:Factory ;
+    rdfs:range dprod:ProductionLine .
+
+dprod:hasStation a owl:ObjectProperty ;
+    rdfs:subPropertyOf ia:hasPart ;
+    rdfs:label "has station"@en ;
+    skos:definition "x has station y iff the station y is part of the production line x."@en ;
+    rdfs:domain dprod:ProductionLine ;
+    rdfs:range dprod:Station .
+
+dprod:boundTo a owl:ObjectProperty ;
+    rdfs:label "bound to"@en ;
+    skos:definition "x bound to y iff the station x prescribes that the production tool y performs its step."@en ;
+    rdfs:domain dprod:Station ;
+    rdfs:range dprod:ProductionTool .
+
+dprod:staffedBy a owl:ObjectProperty ;
+    rdfs:label "staffed by"@en ;
+    skos:definition "x staffed by y iff the station x prescribes that a bearer of the role specified by the persona specification y performs its step or answers for it."@en ;
+    rdfs:domain dprod:Station ;
+    rdfs:range dprod:PersonaSpecification .
+
+dprod:checksOutputOf a owl:ObjectProperty ;
+    rdfs:label "checks output of"@en ;
+    skos:definition "x checks output of y iff the station x prescribes a check of what executions of the station y output."@en ;
+    skos:scopeNote "Data states it for each check, so that a station nobody checks can be found."@en ;
+    rdfs:domain dprod:Station ;
+    rdfs:range dprod:Station .
+
+dprod:hasArchetype a owl:ObjectProperty ;
+    rdfs:label "has archetype"@en ;
+    skos:definition "x has archetype y iff the duties that the persona specification x states are mainly of the kind y."@en ;
+    rdfs:domain dprod:PersonaSpecification ;
+    rdfs:range dprod:PersonaArchetype .
+
+dprod:specifiesRole a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001942 ;
+    rdfs:label "specifies role"@en ;
+    skos:definition "x specifies role y iff the persona specification x states the duties in virtue of which the persona role y is borne."@en ;
+    rdfs:domain dprod:PersonaSpecification ;
+    rdfs:range dprod:PersonaRole .
+
+dprod:usesProfile a owl:ObjectProperty ;
+    rdfs:label "uses profile"@en ;
+    skos:definition "x uses profile y iff the product source x takes what it does not state itself from the variation profile y."@en ;
+    rdfs:domain dprod:ProductSource ;
+    rdfs:range dprod:VariationProfile .
+
+dprod:runOf a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001920 ;
+    rdfs:label "run of"@en ;
+    skos:definition "x run of y iff the production run x carries out part or all of the factory y."@en ;
+    rdfs:domain dprod:ProductionRun ;
+    rdfs:range dprod:Factory .
+
+dprod:partOfRun a owl:ObjectProperty ;
+    rdfs:subPropertyOf obo:BFO_0000132 ;
+    rdfs:label "part of run"@en ;
+    skos:definition "x part of run y iff the station execution x is a part of the production run y."@en ;
+    rdfs:domain dprod:StationExecution ;
+    rdfs:range dprod:ProductionRun .
+
+dprod:executesStation a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001920 ;
+    rdfs:label "executes station"@en ;
+    skos:definition "x executes station y iff the station execution x carries out the step that the station y prescribes."@en ;
+    rdfs:domain dprod:StationExecution ;
+    rdfs:range dprod:Station .
+
+dprod:outputsArtifact a owl:ObjectProperty ;
+    rdfs:subPropertyOf cco:ont00001986 ;
+    rdfs:label "outputs artifact"@en ;
+    skos:definition "x outputs artifact y iff the information asset y is an output of the station execution x."@en ;
+    rdfs:domain dprod:StationExecution ;
+    rdfs:range ia:InformationAsset .

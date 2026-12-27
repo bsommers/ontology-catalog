@@ -1,0 +1,9 @@
+# breaks: ReportSaysIfBlind
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dprod: <https://bsommers.github.io/ontology-catalog/tier2/digital-production#> .
+@prefix mprod: <https://bsommers.github.io/ontology-catalog/tier3/music-production#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:r a mprod:ListeningReport ; mprod:reportsOn ex:k .
+ex:k a mprod:MusicTake ; mprod:takeOf ex:u .
+ex:u a mprod:TuneDesign .

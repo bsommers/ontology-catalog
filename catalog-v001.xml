@@ -6,10 +6,12 @@
     <uri id="information-asset" name="https://bsommers.github.io/ontology-catalog/tier2/information-asset" uri="ontologies/tier2/information-asset.ttl"/>
     <uri id="software-development" name="https://bsommers.github.io/ontology-catalog/tier2/software-development" uri="ontologies/tier2/software-development.ttl"/>
     <uri id="assessment" name="https://bsommers.github.io/ontology-catalog/tier2/assessment" uri="ontologies/tier2/assessment.ttl"/>
+    <uri id="digital-production" name="https://bsommers.github.io/ontology-catalog/tier2/digital-production" uri="ontologies/tier2/digital-production.ttl"/>
     <uri id="game-action" name="https://bsommers.github.io/ontology-catalog/tier3/game-action" uri="ontologies/tier3/game/game-action.ttl"/>
     <uri id="game-core" name="https://bsommers.github.io/ontology-catalog/tier3/game-core" uri="ontologies/tier3/game/game-core.ttl"/>
     <uri id="game-asset" name="https://bsommers.github.io/ontology-catalog/tier3/game-asset" uri="ontologies/tier3/game/game-asset.ttl"/>
     <uri id="game-production" name="https://bsommers.github.io/ontology-catalog/tier3/game-production" uri="ontologies/tier3/game/game-production.ttl"/>
+    <uri id="music-production" name="https://bsommers.github.io/ontology-catalog/tier3/music-production" uri="ontologies/tier3/music/music-production.ttl"/>
     <uri id="repo-ecosystem" name="https://bsommers.github.io/ontology-catalog/tier3/repo-ecosystem" uri="ontologies/tier3/repo/repo-ecosystem.ttl"/>
     <uri id="code-mapping" name="https://bsommers.github.io/ontology-catalog/tier3/code-mapping" uri="ontologies/tier3/code-map/code-mapping.ttl"/>
     <uri id="code-weakness" name="https://bsommers.github.io/ontology-catalog/tier3/code-weakness" uri="ontologies/tier3/security/code-weakness.ttl"/>

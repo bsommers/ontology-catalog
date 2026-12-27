@@ -10,13 +10,13 @@ Counts: agrees 25, revised 33, unaligned 4.
 
 | Source | Relation | Catalog | Declared BFO | Alignment | Why |
 |---|---|---|---|---|---|
-| `flx:Factory` | equivalentClass | `gprod:GameFactory` | `obo:BFO_0000004` | revised | Declared an independent continuant (close to cco:Facility). Everything a factory has (lines, stations, bindings, edges) is a plan its runs follow, so the catalog makes it a pipeline definition. |
-| `flx:Line` | equivalentClass | `gprod:ProductionLine` | `obo:BFO_0000027` | revised | Declared a BFO object aggregate, whose members must be material objects; stations are not. A line is part of the factory plan. |
-| `flx:Station` | equivalentClass | `gprod:Station` | `obo:BFO_0000034` | revised | Declared a BFO function, which needs a material bearer. A station prescribes a step and is bound to software, so it is prescriptive information. |
+| `flx:Factory` | equivalentClass | `dprod:Factory` | `obo:BFO_0000004` | revised | Declared an independent continuant (close to cco:Facility). Everything a factory has (lines, stations, bindings, edges) is a plan its runs follow, so the catalog makes it a pipeline definition. |
+| `flx:Line` | equivalentClass | `dprod:ProductionLine` | `obo:BFO_0000027` | revised | Declared a BFO object aggregate, whose members must be material objects; stations are not. A line is part of the factory plan. |
+| `flx:Station` | equivalentClass | `dprod:Station` | `obo:BFO_0000034` | revised | Declared a BFO function, which needs a material bearer. A station prescribes a step and is bound to software, so it is prescriptive information. |
 | `flx:Machine` | equivalentClass | `gprod:Machinery` | `obo:BFO_0000004` | revised | Declared an independent continuant (close to cco:Artifact). Machines bound to stations are software, and the foreman pack widens the term to repositories and products, so the catalog makes it a union of production tools, repositories, games and releases. |
 | `flx:Port` | equivalentClass | `gprod:Port` | `obo:BFO_0000020` | revised | Declared a specifically dependent continuant of its station; a station is information, which cannot bear one. A port is part of the station's interface. |
 | `flx:Artifact` | equivalentClass | `gprod:ProductionArtifact` | `obo:BFO_0000031` | agrees |  |
-| `flx:Run` | equivalentClass | `gprod:ProductionRun` | `obo:BFO_0000015` | agrees |  |
+| `flx:Run` | equivalentClass | `dprod:ProductionRun` | `obo:BFO_0000015` | agrees |  |
 | `flx:Actor` | subClassOf | `gprod:ProductionActor` | `obo:BFO_0000004` | revised | Declared an independent continuant, but actor kinds include AI agents, IDEs, CI and services, which are software. The catalog's production actor is a union of persons, organizations, software and computers. |
 | `flx:Event` | equivalentClass | `gprod:ProductionEventReport` | `obo:BFO_0000031` | agrees |  |
 | `flx:Record` | equivalentClass | `gprod:RegisterRecord` | `obo:BFO_0000031` | agrees |  |
@@ -66,7 +66,7 @@ Counts: agrees 25, revised 33, unaligned 4.
 | `gm:Outcome` | unaligned | `game:GameplayRecord` | `obo:BFO_0000003` | unaligned | Declared a BFO occurrent. An outcome is stated by a gameplay record of the session (use gprod:hasStatus or game:eventType with a concept). |
 | `gm:GameplayEvent` | unaligned | `game:GameplayEventRecord` | `obo:BFO_0000015` | unaligned | Declared a BFO process. The catalog records the happening as a game:GameplayEventRecord with game:eventType from gm:GameplayEventType. |
 | `fm:OperationalRecord` | equivalentClass | `gprod:RegisterRecord` | `obo:BFO_0000031` | agrees | The abstract parent of the eight foreman record types; it adds nothing to flx:Record. |
-| `fm:PersonaRole` | equivalentClass | `gprod:PersonaRole` | `obo:BFO_0000023` | agrees |  |
+| `fm:PersonaRole` | equivalentClass | `dprod:PersonaRole` | `obo:BFO_0000023` | agrees |  |
 | `fm:Repo` | subClassOf | `sd:SoftwareRepository` | `obo:BFO_0000004` | revised | Follows its in-pack parent. |
 | `fm:Tool` | subClassOf | `gprod:ProductionTool` | `obo:BFO_0000004` | revised | Follows its in-pack parent. |
 | `fm:Service` | subClassOf | `gprod:ProductionTool` | `obo:BFO_0000004` | revised | Follows its in-pack parent. |
@@ -77,9 +77,9 @@ Counts: agrees 25, revised 33, unaligned 4.
 
 | Source | Relation | Catalog | Why |
 |---|---|---|---|
-| `flx:hasLine` | equivalentProperty | `gprod:hasLine` |  |
-| `flx:hasStation` | equivalentProperty | `gprod:hasStation` |  |
-| `flx:boundTo` | equivalentProperty | `gprod:boundTo` |  |
+| `flx:hasLine` | equivalentProperty | `dprod:hasLine` |  |
+| `flx:hasStation` | equivalentProperty | `dprod:hasStation` |  |
+| `flx:boundTo` | equivalentProperty | `dprod:boundTo` |  |
 | `flx:hasPort` | equivalentProperty | `gprod:hasPort` |  |
 | `flx:produces` | equivalentProperty | `gprod:stationOutputs` |  |
 | `flx:inRun` | equivalentProperty | `gprod:reportInRun` |  |

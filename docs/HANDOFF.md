@@ -13,6 +13,9 @@ Read `docs/CHECKPOINT.md` first and verify its claims (`uv run ocat check`, `uv 
   `examples/tier4/repo-fleet.ttl`, `examples/fixtures/repo/`, `queries/repo/`,
   `docs/repo-ecosystem.md`. The example is the output of an inventory tool for an invented
   fleet; if that tool's output changes, replace the example and rerun the queries.
+- Digital and music production: `ontologies/tier2/digital-production.ttl`,
+  `ontologies/tier3/music/music-production.ttl`, `examples/tier4/album-forge.ttl`,
+  `docs/digital-production.md`.
 - Generated (never edit): `game-action.ttl`, `game-factory-lines.ttl`, `ontologies/bridges/`,
   `examples/tier4/knights.ttl`, `catalog-v001.xml`, `docs/reports/game-factory-alignment.md`.
 - Docs: `README.md`, `docs/modeling-decisions.md`, `docs/architecture.md`, `vendor/README.md`.

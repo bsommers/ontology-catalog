@@ -50,7 +50,7 @@ def test_bridge_records_revised_placements(cat):
     station = URIRef(cat.prefixes["flx"] + "Station")
     alignment = URIRef(cat.prefixes["ocat"] + "alignment")
     assert str(bridge.value(station, alignment)) == "revised"
-    assert (station, OWL.equivalentClass, URIRef(cat.prefixes["gprod"] + "Station")) in bridge
+    assert (station, OWL.equivalentClass, URIRef(cat.prefixes["dprod"] + "Station")) in bridge
 
 
 def test_pack_cco_names_resolve_to_opaque_iris(cat):

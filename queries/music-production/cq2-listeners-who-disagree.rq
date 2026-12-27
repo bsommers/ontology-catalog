@@ -1,0 +1,10 @@
+# Which instruments did one listener name and another, on the same sound, not?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX mprod: <https://bsommers.github.io/ontology-catalog/tier3/music-production#>
+SELECT ?sound ?instrument ?namedIn ?notNamedIn WHERE {
+    ?a mprod:reportsOn ?s ; mprod:hears ?instrument ; rdfs:label ?namedIn .
+    ?b mprod:reportsOn ?s ; rdfs:label ?notNamedIn .
+    ?s rdfs:label ?sound .
+    FILTER NOT EXISTS { ?b mprod:hears ?instrument }
+}
+ORDER BY ?sound ?instrument

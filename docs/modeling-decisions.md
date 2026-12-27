@@ -48,6 +48,24 @@ whole stack keeps one upper ontology and one set of disjointness axioms.
 
 See [assessment.md](assessment.md).
 
+## Tier 2: digital production
+
+- **Factories are general; games were the first domain.** `gprod:` was written when every factory made
+  games. A second domain, music, showed which of its classes say nothing about games, and only those
+  moved up. Ports, reports and register records wait for a second domain with data.
+- **A forge is a factory, not a synonym.** Each run of a forge takes one source and yields one
+  finished product. A factory may have several forges as parts.
+- **An archetype is an individual, not a class of persona.** Personas are data that each factory
+  names for itself, and a query asks which duty nobody holds. Classes would hide that question.
+- **A persona specification is information and a persona role is a role.** Merging them would make a
+  prompt file something a person bears.
+- **A take is not a version of a master.** It is a kept output of a generator. Which take was used is
+  stated by the master.
+- **Listening is reported, not measured.** A listening report describes what one listener said. It is
+  not a quality of the sound and not a CCO Measurement, so reports can disagree.
+
+See [digital-production.md](digital-production.md).
+
 ## Tier 3: code weakness
 
 - A weakness is a feature of source code, and code is information, so a weakness is not a BFO
@@ -168,7 +186,7 @@ Main revisions, all in the [alignment report](reports/game-factory-alignment.md)
 
 | Source | Declared | Catalog | Why |
 |---|---|---|---|
-| `flx:Factory` | independent continuant | plan (`gprod:GameFactory`) | Everything it has is a plan its runs follow. |
+| `flx:Factory` | independent continuant | plan (`dprod:Factory`) | Everything it has is a plan its runs follow. |
 | `flx:Line` | object aggregate | plan | Aggregate members must be material objects. |
 | `flx:Station` | function | prescriptive ICE | A function needs a material bearer. |
 | `flx:Port` | dependent continuant of its station | interface specification | Information cannot bear a dependent continuant. |
