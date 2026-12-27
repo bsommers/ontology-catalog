@@ -1,0 +1,7 @@
+# breaks: RecordActionIsTheConfigurations
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:config a mroute:RoutingConfiguration ; mroute:unroutableAction mroute:nackUnroutable .
+ex:message a mroute:TopicMessage ; mroute:topicName "a/b" ; mroute:offeredTo ex:config .
+ex:record a mroute:DeliveryRecord ; mroute:records ex:message ; mroute:unroutableAction mroute:dropUnroutable .

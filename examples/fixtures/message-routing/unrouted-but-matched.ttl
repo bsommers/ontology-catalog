@@ -4,6 +4,6 @@
 
 ex:r a mroute:Route ; mroute:sourceFilter ex:r-filter .
 ex:r-filter a mroute:TopicFilter ; mroute:filterText "a/b" .
-ex:message a mroute:TopicMessage ; mroute:topicName "a/b" .
+ex:config a mroute:RoutingConfiguration ; mroute:unroutableAction mroute:dropUnroutable ; mroute:hasRoute ex:r .
+ex:message a mroute:TopicMessage ; mroute:topicName "a/b" ; mroute:offeredTo ex:config ; mroute:recordedMatch ex:r .
 ex:record a mroute:DeliveryRecord ; mroute:records ex:message ; mroute:unroutableAction mroute:dropUnroutable .
-ex:message mroute:recordedMatch ex:r .

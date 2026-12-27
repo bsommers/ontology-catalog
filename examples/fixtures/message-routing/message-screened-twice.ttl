@@ -1,0 +1,7 @@
+# breaks: MessageShape
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:message a mroute:TopicMessage ; mroute:topicName "a/b" .
+ex:screening a mroute:MessageScreening ; mroute:screens ex:message ; mroute:action mroute:allowAction .
+ex:again a mroute:MessageScreening ; mroute:screens ex:message ; mroute:action mroute:allowAction .

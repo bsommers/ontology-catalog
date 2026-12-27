@@ -1,8 +1,9 @@
 # Rules for message routing data. Each rule is a named shape, so a result says which rule was broken.
-# The warnings, DuplicateRoute aside, are things the bridge the module follows does not check.
+# The warnings, DuplicateRoute aside, are states the bridge the module follows allows or does not check.
 # A topic matches a filter when the filter, rewritten as a regular expression, matches the topic with a
 # slash on both ends: each + level becomes one level and a # level becomes any number of levels.
 @prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
 @prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
 @prefix mroutes: <https://bsommers.github.io/ontology-catalog/shapes/message-routing#> .
 
@@ -39,28 +40,32 @@ mroutes:DenyPatternWellFormed a sh:NodeShape ;
 
 mroutes:RouteShape a sh:NodeShape ;
     sh:targetClass mroute:Route ;
+    sh:message "A route has exactly one source filter, at most one source broker, target broker, target topic and content filter mark, and a target topic comes with a source broker and a target broker." ;
+    sh:and (
+        [ sh:path mroute:sourceFilter ; sh:minCount 1 ; sh:maxCount 1 ]
+        [ sh:path mroute:sourceBroker ; sh:maxCount 1 ]
+        [ sh:path mroute:targetBroker ; sh:maxCount 1 ]
+        [ sh:path mroute:targetTopic ; sh:maxCount 1 ]
+        [ sh:path mroute:hasContentFilter ; sh:maxCount 1 ]
+    ) ;
     sh:sparql [
-        sh:message "A route has exactly one source filter, at most one source broker, target broker and target topic, and a target topic comes with a source broker and a target broker." ;
+        sh:message "A target topic comes with a source broker and a target broker." ;
         sh:select """
             PREFIX cco: <https://www.commoncoreontologies.org/>
             PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
             PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
             PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
             SELECT DISTINCT $this WHERE {
-            { FILTER NOT EXISTS { $this mroute:sourceFilter ?f } }
-            UNION { $this mroute:sourceFilter ?f1 , ?f2 . FILTER (?f1 != ?f2) }
-            UNION { $this mroute:sourceBroker ?s1 , ?s2 . FILTER (?s1 != ?s2) }
-            UNION { $this mroute:targetBroker ?t1 , ?t2 . FILTER (?t1 != ?t2) }
-            UNION { $this mroute:targetTopic ?u1 , ?u2 . FILTER (?u1 != ?u2) }
-            UNION { $this mroute:targetTopic ?u . FILTER NOT EXISTS { $this mroute:sourceBroker ?s } }
+            { $this mroute:targetTopic ?u . FILTER NOT EXISTS { $this mroute:sourceBroker ?s } }
             UNION { $this mroute:targetTopic ?u . FILTER NOT EXISTS { $this mroute:targetBroker ?t } }
             }
         """ ] .
 
 mroutes:RouteBrokersRegistered a sh:NodeShape ;
     sh:targetClass mroute:Route ;
+    sh:severity sh:Warning ;
     sh:sparql [
-        sh:message "The source and target brokers of a route are brokers of its configuration." ;
+        sh:message "The source and target brokers of a route should be brokers of its configuration. The bridge allows this state: removing a broker keeps the routes that name it." ;
         sh:select """
             PREFIX cco: <https://www.commoncoreontologies.org/>
             PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
@@ -101,38 +106,19 @@ mroutes:DuplicateRoute a sh:NodeShape ;
 
 mroutes:ConfigurationShape a sh:NodeShape ;
     sh:targetClass mroute:RoutingConfiguration ;
-    sh:sparql [
-        sh:message "A routing configuration states exactly one unroutable action, one of the three, and screens with at most one rule chain." ;
-        sh:select """
-            PREFIX cco: <https://www.commoncoreontologies.org/>
-            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
-            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
-            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
-            SELECT DISTINCT $this WHERE {
-            { FILTER NOT EXISTS { $this mroute:unroutableAction ?a } }
-            UNION { $this mroute:unroutableAction ?a1 , ?a2 . FILTER (?a1 != ?a2) }
-            UNION { $this mroute:unroutableAction ?a . FILTER (?a NOT IN (mroute:nackUnroutable, mroute:deadLetterUnroutable, mroute:dropUnroutable)) }
-            UNION { $this mroute:screensWith ?c1 , ?c2 . FILTER (?c1 != ?c2) }
-            }
-        """ ] .
+    sh:message "A routing configuration states exactly one unroutable action, one of the three, and screens with at most one rule chain." ;
+    sh:and (
+        [ sh:path mroute:unroutableAction ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( mroute:nackUnroutable mroute:deadLetterUnroutable mroute:dropUnroutable ) ]
+        [ sh:path mroute:screensWith ; sh:maxCount 1 ]
+    ) .
 
 mroutes:ScreeningShape a sh:NodeShape ;
     sh:targetClass mroute:MessageScreening ;
-    sh:sparql [
-        sh:message "A message screening examines exactly one message and has exactly one action: allow, drop or reject." ;
-        sh:select """
-            PREFIX cco: <https://www.commoncoreontologies.org/>
-            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
-            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
-            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
-            SELECT DISTINCT $this WHERE {
-            { FILTER NOT EXISTS { $this mroute:screens ?m } }
-            UNION { $this mroute:screens ?m1 , ?m2 . FILTER (?m1 != ?m2) }
-            UNION { FILTER NOT EXISTS { $this mroute:action ?a } }
-            UNION { $this mroute:action ?a1 , ?a2 . FILTER (?a1 != ?a2) }
-            UNION { $this mroute:action ?a . FILTER (?a NOT IN (mroute:allowAction, mroute:dropAction, mroute:rejectAction)) }
-            }
-        """ ] .
+    sh:message "A message screening examines exactly one message and has exactly one action: allow, drop or reject." ;
+    sh:and (
+        [ sh:path mroute:screens ; sh:minCount 1 ; sh:maxCount 1 ]
+        [ sh:path mroute:action ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( mroute:allowAction mroute:dropAction mroute:rejectAction ) ]
+    ) .
 
 mroutes:VerdictOnlyWhenRefused a sh:NodeShape ;
     sh:targetClass mroute:MessageScreening ;
@@ -154,6 +140,10 @@ mroutes:VerdictOnlyWhenRefused a sh:NodeShape ;
 
 mroutes:RefusalNamesCategory a sh:NodeShape ;
     sh:targetClass mroute:MessageScreening ;
+    sh:message "A refusal category is one of the seven." ;
+    sh:and (
+        [ sh:path ( cco:ont00001986 mroute:category ) ; sh:in ( mroute:oversizeCategory mroute:malformedCategory mroute:rateExceededCategory mroute:forbiddenTopicCategory mroute:schemaMismatchCategory mroute:cooledCategory mroute:ruleErrorCategory ) ]
+    ) ;
     sh:sparql [
         sh:message "The verdict of a screening has exactly one refusal category. Its value is not met, or inconclusive exactly when the category is rule error." ;
         sh:select """
@@ -164,7 +154,6 @@ mroutes:RefusalNamesCategory a sh:NodeShape ;
             SELECT DISTINCT $this WHERE {
             { $this cco:ont00001986 ?v . ?v a assess:Verdict . FILTER NOT EXISTS { ?v mroute:category ?c } }
             UNION { $this cco:ont00001986 ?v . ?v a assess:Verdict . ?v mroute:category ?c1 , ?c2 . FILTER (?c1 != ?c2) }
-            UNION { $this cco:ont00001986 ?v . ?v a assess:Verdict . ?v mroute:category ?c . FILTER (?c NOT IN (mroute:oversizeCategory, mroute:malformedCategory, mroute:rateExceededCategory, mroute:forbiddenTopicCategory, mroute:schemaMismatchCategory, mroute:cooledCategory, mroute:ruleErrorCategory)) }
             UNION { $this cco:ont00001986 ?v . ?v a assess:Verdict . ?v assess:hasValue ?value . FILTER (?value NOT IN (assess:notMet, assess:inconclusive)) }
             UNION { $this cco:ont00001986 ?v . ?v a assess:Verdict . ?v assess:hasValue assess:inconclusive ; mroute:category ?c . FILTER (?c != mroute:ruleErrorCategory) }
             UNION { $this cco:ont00001986 ?v . ?v a assess:Verdict . ?v assess:hasValue assess:notMet ; mroute:category mroute:ruleErrorCategory }
@@ -254,10 +243,150 @@ mroutes:AllowedNotDenied a sh:NodeShape ;
             }
         """ ] .
 
+mroutes:RuleShape a sh:NodeShape ;
+    sh:targetClass mroute:IngressRule ;
+    sh:message "An ingress rule has exactly one rule type and one rule action, each from its closed set, and at most one payload size limit." ;
+    sh:and (
+        [ sh:path mroute:ruleType ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "max_payload_bytes" "topic_shape" "rate_limit" "content_guard" "cooldown" ) ]
+        [ sh:path mroute:ruleAction ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( mroute:allowAction mroute:dropAction mroute:rejectAction ) ]
+        [ sh:path mroute:maxPayloadBytes ; sh:maxCount 1 ]
+    ) .
+
+mroutes:FilterShape a sh:NodeShape ;
+    sh:targetClass mroute:TopicFilter ;
+    sh:message "A topic filter has exactly one filter text." ;
+    sh:and (
+        [ sh:path mroute:filterText ; sh:minCount 1 ; sh:maxCount 1 ]
+    ) .
+
+mroutes:MessageShape a sh:NodeShape ;
+    sh:targetClass mroute:TopicMessage ;
+    sh:message "A message has exactly one topic name, is offered to at most one configuration, is received from at most one broker and has at most one screening." ;
+    sh:and (
+        [ sh:path mroute:topicName ; sh:minCount 1 ; sh:maxCount 1 ]
+        [ sh:path mroute:offeredTo ; sh:maxCount 1 ]
+        [ sh:path mroute:receivedFrom ; sh:maxCount 1 ]
+        [ sh:path [ sh:inversePath mroute:screens ] ; sh:maxCount 1 ]
+    ) .
+
+mroutes:RecordShape a sh:NodeShape ;
+    sh:targetClass mroute:DeliveryRecord ;
+    sh:message "A delivery record is about exactly one message and states each of its values at most once, the unroutable action from the closed set." ;
+    sh:and (
+        [ sh:path mroute:records ; sh:minCount 1 ; sh:maxCount 1 ]
+        [ sh:path mroute:unroutableAction ; sh:maxCount 1 ; sh:in ( mroute:nackUnroutable mroute:deadLetterUnroutable mroute:dropUnroutable ) ]
+        [ sh:path mroute:acknowledged ; sh:maxCount 1 ]
+        [ sh:path mroute:negativelyAcknowledged ; sh:maxCount 1 ]
+        [ sh:path mroute:deadLetterCount ; sh:maxCount 1 ]
+    ) .
+
+mroutes:BrokerShape a sh:NodeShape ;
+    sh:targetClass mroute:BrokerConnection ;
+    sh:message "A broker connection has at most one broker name." ;
+    sh:and (
+        [ sh:path mroute:brokerName ; sh:maxCount 1 ]
+    ) .
+
+mroutes:RefusalIsByAnApplyingRule a sh:NodeShape ;
+    sh:targetClass mroute:MessageScreening ;
+    sh:sparql [
+        sh:message "A refusing rule is in the chain of the configuration the message was offered to and, when it names brokers, applies to the one the message came from." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            $this mroute:screens ?m ; cco:ont00001986 ?v .
+            ?v a assess:Verdict ; assess:againstCriterion ?rule .
+            FILTER (NOT EXISTS { ?m mroute:offeredTo/mroute:screensWith/ia:hasPart ?rule }
+                || (EXISTS { ?rule mroute:appliesTo ?x } && NOT EXISTS { ?m mroute:receivedFrom ?b . ?rule mroute:appliesTo ?b }))
+            }
+        """ ] .
+
+mroutes:VerdictBelongsToItsScreening a sh:NodeShape ;
+    sh:targetClass mroute:MessageScreening ;
+    sh:sparql [
+        sh:message "The subject of a verdict is the screened message, and a verdict is the output of one screening only." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            $this mroute:screens ?m ; cco:ont00001986 ?v .
+            ?v a assess:Verdict .
+            FILTER (NOT EXISTS { ?v assess:hasSubject ?m }
+                || EXISTS { ?other a mroute:MessageScreening ; cco:ont00001986 ?v . FILTER (?other != $this) })
+            }
+        """ ] .
+
+mroutes:RefusedIsNotRouted a sh:NodeShape ;
+    sh:targetClass mroute:MessageScreening ;
+    sh:sparql [
+        sh:message "A refused message is not routed: it has no recorded match, unroutable action or dead letter, a dropped one is not negatively acknowledged and a rejected one is not acknowledged." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            $this mroute:screens ?m ; mroute:action ?a .
+            FILTER (?a IN (mroute:dropAction, mroute:rejectAction))
+            FILTER (EXISTS { ?m mroute:recordedMatch ?route }
+                || EXISTS { ?r1 mroute:records ?m ; mroute:unroutableAction ?u }
+                || EXISTS { ?r2 mroute:records ?m ; mroute:deadLetterCount ?n . FILTER (?n > 0) }
+                || (?a = mroute:rejectAction && EXISTS { ?r3 mroute:records ?m ; mroute:acknowledged true })
+                || (?a = mroute:dropAction && EXISTS { ?r4 mroute:records ?m ; mroute:negativelyAcknowledged true }))
+            }
+        """ ] .
+
+mroutes:RecordedMatchFits a sh:NodeShape ;
+    sh:targetClass mroute:TopicMessage ;
+    sh:sparql [
+        sh:message "A recorded match names a route of the message's own configuration whose filter matches the topic and whose source broker, if any, is the one the message came from." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            $this mroute:recordedMatch ?route .
+            FILTER NOT EXISTS {
+              $this mroute:offeredTo ?configuration ; mroute:topicName ?topic .
+              ?configuration mroute:hasRoute ?route .
+              ?route mroute:sourceFilter/mroute:filterText ?filter .
+              FILTER NOT EXISTS {
+                ?route mroute:sourceBroker ?wanted .
+                FILTER NOT EXISTS { $this mroute:receivedFrom ?wanted }
+              }
+              FILTER (!(REGEX(?filter, "#[\\\\s\\\\S]") || REGEX(?filter, "[^/]#") || REGEX(?filter, "[^/]\\\\+") || REGEX(?filter, "\\\\+[^/]")))
+            FILTER (REGEX(CONCAT("/", STR(?topic), "/"), CONCAT("^", REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(CONCAT("/", STR(?filter), "/"), "([\\\\\\\\.^$*+?()\\\\[\\\\]{}|])", "\\\\\\\\$1"), "/", "//"), "/\\\\\\\\\\\\+/", "/[^/]*/"), "//", "/"), "/#/.*$", "(/.*)?/", "s"), "$"), "s")
+                && !(STRSTARTS(STR(?topic), "$") && (STRSTARTS(CONCAT(STR(?filter), "/"), "+/") || STRSTARTS(CONCAT(STR(?filter), "/"), "#/"))))
+            }
+            }
+        """ ] .
+
+mroutes:RecordActionIsTheConfigurations a sh:NodeShape ;
+    sh:targetClass mroute:DeliveryRecord ;
+    sh:sparql [
+        sh:message "The unroutable action of a record is the one its message's configuration states." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            $this mroute:records ?m ; mroute:unroutableAction ?a .
+            ?m mroute:offeredTo/mroute:unroutableAction ?b .
+            FILTER NOT EXISTS { ?m mroute:offeredTo/mroute:unroutableAction ?a }
+            }
+        """ ] .
+
 mroutes:UnroutedOutcomeFits a sh:NodeShape ;
     sh:targetClass mroute:DeliveryRecord ;
     sh:sparql [
-        sh:message "No message is both acknowledged and negatively acknowledged. Negatively acknowledging gives no acknowledgement and no dead letter, discarding gives no negative acknowledgement and no dead letter, and dead-lettering writes at most one dead letter and none with a negative acknowledgement." ;
+        sh:message "No message is both acknowledged and negatively acknowledged. Negatively acknowledging gives no acknowledgement and no dead letter, discarding gives no negative acknowledgement and no dead letter, and dead-lettering writes at most one dead letter." ;
         sh:select """
             PREFIX cco: <https://www.commoncoreontologies.org/>
             PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
@@ -270,7 +399,6 @@ mroutes:UnroutedOutcomeFits a sh:NodeShape ;
             UNION { $this mroute:unroutableAction mroute:dropUnroutable ; mroute:negativelyAcknowledged true }
             UNION { $this mroute:unroutableAction mroute:dropUnroutable ; mroute:deadLetterCount ?n . FILTER (?n > 0) }
             UNION { $this mroute:unroutableAction mroute:deadLetterUnroutable ; mroute:deadLetterCount ?n . FILTER (?n > 1) }
-            UNION { $this mroute:unroutableAction mroute:deadLetterUnroutable ; mroute:negativelyAcknowledged true ; mroute:deadLetterCount ?n . FILTER (?n > 0) }
             }
         """ ] .
 
@@ -303,9 +431,10 @@ mroutes:RouteUnderDeny a sh:NodeShape ;
             ?config mroute:hasRoute $this ; mroute:screensWith/ia:hasPart ?rule .
             $this mroute:sourceFilter/mroute:filterText ?s .
             ?rule mroute:ruleAction ?a ; mroute:denies/mroute:filterText ?f .
+            FILTER (!(REGEX(?s, "#[\\\\s\\\\S]") || REGEX(?s, "[^/]#") || REGEX(?s, "[^/]\\\\+") || REGEX(?s, "\\\\+[^/]")))
             FILTER (?a != mroute:allowAction)
             FILTER (NOT EXISTS { ?rule mroute:appliesTo ?x } || EXISTS { $this mroute:sourceBroker ?b . ?rule mroute:appliesTo ?b })
-            FILTER (REGEX(CONCAT("/", STR(?s), "/"), CONCAT("^", REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(CONCAT("/", STR(?f), "/"), "([\\\\\\\\.^$*+?()\\\\[\\\\]{}|])", "\\\\\\\\$1"), "/", "//"), "/\\\\\\\\\\\\+/", "/[^/#]*/"), "//", "/"), "/#/.*$", "(/.*)?/", "s"), "$"), "s")
+            FILTER (REGEX(CONCAT("/", STR(?s), "/"), CONCAT("^", REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(CONCAT("/", REPLACE(STR(?f), "^[+]/#$", "#"), "/"), "([\\\\\\\\.^$*+?()\\\\[\\\\]{}|])", "\\\\\\\\$1"), "/", "//"), "/\\\\\\\\\\\\+/", "/[^/#]*/"), "//", "/"), "/#/.*$", "(/.*)?/", "s"), "$"), "s")
                 && !(STRSTARTS(STR(?s), "$") && (STRSTARTS(CONCAT(STR(?f), "/"), "+/") || STRSTARTS(CONCAT(STR(?f), "/"), "#/"))))
             }
         """ ] .

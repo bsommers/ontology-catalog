@@ -1,0 +1,5 @@
+# breaks: FilterShape
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:filter a mroute:TopicFilter ; mroute:filterText "a" , "b" .

@@ -1,0 +1,5 @@
+# breaks: BrokerShape
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:broker a mroute:BrokerConnection ; mroute:brokerName "a" , "b" .

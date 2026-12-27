@@ -1,0 +1,8 @@
+# breaks: RecordedMatchFits
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:r a mroute:Route ; mroute:sourceFilter ex:r-filter .
+ex:r-filter a mroute:TopicFilter ; mroute:filterText "c" .
+ex:config a mroute:RoutingConfiguration ; mroute:unroutableAction mroute:nackUnroutable ; mroute:hasRoute ex:r .
+ex:message a mroute:TopicMessage ; mroute:topicName "a/b" ; mroute:offeredTo ex:config ; mroute:recordedMatch ex:r .

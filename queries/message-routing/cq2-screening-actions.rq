@@ -1,5 +1,5 @@
 # 2. Which action did each screened message get, and from which rule and category? An allowed message
-# has no rule and no category.
+# has no rule and no category. In data that passes the rules a refused one has both.
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX cco: <https://www.commoncoreontologies.org/>
 PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>

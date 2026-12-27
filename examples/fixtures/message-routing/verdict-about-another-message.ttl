@@ -1,0 +1,16 @@
+# breaks: VerdictBelongsToItsScreening
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:rule a mroute:IngressRule ; mroute:ruleType "max_payload_bytes" ; mroute:ruleAction mroute:rejectAction .
+ex:config a mroute:RoutingConfiguration ; mroute:unroutableAction mroute:nackUnroutable ; mroute:screensWith ex:chain .
+ex:chain a mroute:RuleChain ; ia:hasPart ex:rule .
+ex:message a mroute:TopicMessage ; mroute:topicName "a/b" ; mroute:offeredTo ex:config .
+ex:screening a mroute:MessageScreening ; mroute:screens ex:message ; mroute:action mroute:rejectAction ;
+    cco:ont00001986 ex:verdict .
+ex:verdict a assess:Verdict ; assess:hasSubject ex:second ; assess:againstCriterion ex:rule ;
+    assess:hasValue assess:notMet ; assess:hasEvidence ex:second ; mroute:category mroute:oversizeCategory .
+ex:second a mroute:TopicMessage ; mroute:topicName "c" .

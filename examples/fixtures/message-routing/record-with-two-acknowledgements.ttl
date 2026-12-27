@@ -1,0 +1,6 @@
+# breaks: RecordShape
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:message a mroute:TopicMessage ; mroute:topicName "a/b" .
+ex:record a mroute:DeliveryRecord ; mroute:records ex:message ; mroute:acknowledged true , false .
