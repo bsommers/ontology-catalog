@@ -1,10 +1,8 @@
 # 4. Which capabilities may the HTTP and MCP surfaces call under a policy, and which are marked
 # read-only or destructive? Change the label in VALUES to ask about another policy. The risk is that of
 # the policy's default mode. Proposed capabilities, and those the policy denies or whose risk it does
-# not allow, are left out.
+# not allow, are left out. Mode support and cap:allowsMode are not checked in this query.
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-PREFIX cco: <https://www.commoncoreontologies.org/>
-PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
 PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
 SELECT ?surface ?name ?readOnly ?destructive WHERE {
   VALUES ?policyName { "base policy" }

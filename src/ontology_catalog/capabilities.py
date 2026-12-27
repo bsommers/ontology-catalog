@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import stat
 from decimal import Decimal
 from pathlib import Path
 
@@ -30,8 +31,10 @@ _MAX_USD = 10 ** 12  # far above any price, and keeps every amount short to writ
 _ID = re.compile(r"[a-z][a-z0-9-]{0,63}")
 _NAME = re.compile(r"[a-z][a-z0-9_.-]{0,63}")
 _VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.\-]+)?")
-_LOGICAL = re.compile(r"[a-z][a-z0-9_]*\.[a-z][a-z0-9_.\-]{0,62}")
-_TAG = re.compile(r"[a-z][a-z0-9_]*:[a-z][a-z0-9_.]{0,95}")
+_LOGICAL = re.compile(r"[a-z][a-z0-9_]{0,63}\.[a-z][a-z0-9_.\-]{0,62}")
+_TAG = re.compile(r"[a-z][a-z0-9_]{0,63}:[a-z][a-z0-9_.]{0,95}")
+_QUALIFIED = re.compile(r"[a-z][a-z0-9-]{0,63}\.[a-z][a-z0-9_.-]{0,63}")
+_APPROVAL_PATTERN = re.compile(r"\*|[a-z][a-z0-9-]{0,63}\.\*|[a-z][a-z0-9-]{0,63}\.[a-z][a-z0-9_.-]{0,63}")
 _STEM = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}")
 
 _KINDS = ("cli", "http", "mcp", "inproc")
@@ -87,7 +90,13 @@ def _amount(value, where: str, errors: list[str]) -> str | None:
             or not 0 <= value <= _MAX_USD:
         errors.append(f"{where}: expected an amount in US dollars, from 0")
         return None
-    return format(Decimal(repr(value)), "f")
+    if value == 0:
+        return "0" if type(value) is int else "0.0"
+    dec = Decimal(repr(value))
+    if dec.adjusted() < -18:
+        errors.append(f"{where}: amount has too many decimal places")
+        return None
+    return format(dec, "f")
 
 
 def _listed(value, where: str, good, errors: list[str]) -> list[str]:
@@ -109,28 +118,42 @@ def _cost(cost, where: str, errors: list[str], left_out: dict[str, int], modes: 
         return {}
     out: dict = {"model": model}
     if "fixedUsd" in cost:
-        out["fixedUsd"] = _amount(cost["fixedUsd"], f"{where}.fixedUsd", errors)
+        if model != "fixed":
+            errors.append(f"{where}: fixedUsd is only allowed when model is fixed")
+        else:
+            out["fixedUsd"] = _amount(cost["fixedUsd"], f"{where}.fixedUsd", errors)
     elif model == "fixed":
         errors.append(f"{where}: a fixed cost needs fixedUsd")
     billable = None
     if "billableModes" in cost:
         billable = _listed(cost["billableModes"], f"{where}.billableModes", lambda m: _is(m, _MODES), errors)
     if "estimator" in cost:
-        estimator = cost["estimator"]
-        if not (isinstance(estimator, dict) and _matches(estimator.get("capability"), _NAME)):
-            errors.append(f"{where}.estimator: expected an object that names a capability")
+        if model != "estimated":
+            errors.append(f"{where}: estimator is only allowed when model is estimated")
         else:
-            _others(estimator, ("capability",), "estimator ", left_out)
-            out["estimator"] = estimator["capability"]
+            estimator = cost["estimator"]
+            if not (isinstance(estimator, dict) and _matches(estimator.get("capability"), _NAME)):
+                errors.append(f"{where}.estimator: expected an object that names a capability")
+            else:
+                _others(estimator, ("capability",), "estimator ", left_out)
+                out["estimator"] = estimator["capability"]
     elif model == "estimated":
         errors.append(f"{where}: an estimated cost needs an estimator")
     if model != "none":
         if not modes:
             errors.append(f"{where}: a cost needs the capability to declare modes")
         if billable is None:
-            billable = ["real"]  # the gateway's default
-            _tally(left_out, "billableModes left out, real written")
-        out["billableModes"] = billable
+            if modes and "real" not in modes:
+                errors.append(f"{where}: billableModes omitted, but 'real' is not in modes")
+            else:
+                billable = ["real"]  # the gateway's default
+                _tally(left_out, "billableModes left out, real written")
+        elif billable == []:
+            errors.append(f"{where}.billableModes: expected at least one mode")
+        elif modes and not set(billable) <= set(modes):
+            errors.append(f"{where}.billableModes: must be a subset of the capability's modes")
+        if billable is not None:
+            out["billableModes"] = billable
     elif billable is not None:
         _tally(left_out, "billableModes of no cost")
     return out
@@ -151,18 +174,20 @@ def _capability(cap, where: str, errors: list[str], left_out: dict[str, int]) ->
         out["risk"] = cap["risk"]
     else:
         errors.append(f"{where}.risk: expected one of {', '.join(_RISKS)}")
-    if "riskByMode" in cap:
-        by_mode = cap["riskByMode"]
-        if not (isinstance(by_mode, dict) and all(k in _MODES and _is(v, _RISKS) for k, v in by_mode.items())):
-            errors.append(f"{where}.riskByMode: expected modes, each with a risk")
-        else:
-            out["riskByMode"] = {m: by_mode[m] for m in _MODES if m in by_mode}
     modes: list[str] = []
     if "modes" in cap:
         modes = _listed(cap["modes"], f"{where}.modes", lambda m: _is(m, _MODES), errors)
         if cap["modes"] == []:
             errors.append(f"{where}.modes: expected at least one mode")
         out["modes"] = [m for m in _MODES if m in modes]
+    if "riskByMode" in cap:
+        by_mode = cap["riskByMode"]
+        if not (isinstance(by_mode, dict) and all(k in _MODES and _is(v, _RISKS) for k, v in by_mode.items())):
+            errors.append(f"{where}.riskByMode: expected modes, each with a risk")
+        elif not set(by_mode) <= set(modes):
+            errors.append(f"{where}.riskByMode: must be a subset of the capability's modes")
+        else:
+            out["riskByMode"] = {m: by_mode[m] for m in _MODES if m in by_mode}
     for key, choices in (("approval", _APPROVALS), ("availability", _AVAILABILITY)):
         if key in cap:
             if _is(cap[key], choices):
@@ -207,9 +232,15 @@ def _service(doc, source: str, errors: list[str], left_out: dict[str, int]) -> d
         capabilities[cap["name"]] = cap
     for cap in capabilities.values():
         estimator = cap.get("cost", {}).get("estimator")
-        if estimator is not None and capabilities.get(estimator, {}).get("risk") != "read":
-            errors.append(f"{source}: {cap['name']}: the estimator {estimator} is not a read capability "
-                          "of this service")
+        if estimator is not None:
+            if estimator == cap["name"]:
+                errors.append(f"{source}: {cap['name']}: a capability cannot estimate its own cost")
+            else:
+                target = capabilities.get(estimator)
+                if target is None or target.get("risk") != "read" \
+                        or any(r != "read" for r in target.get("riskByMode", {}).values()):
+                    errors.append(f"{source}: {cap['name']}: the estimator {estimator} is not a read capability "
+                                  "of this service")
     out["capabilities"] = [capabilities[n] for n in sorted(capabilities)]
     return out if len(errors) == before else None
 
@@ -228,6 +259,8 @@ def reduce_descriptor(doc, left_out: dict[str, int] | None = None) -> tuple[str,
         kept = {k: cap[k] for k in _CAPABILITY_FIELDS if k in cap}
         if "cost" in kept:
             cost = {k: kept["cost"][k] for k in _COST_FIELDS if k in kept["cost"]}
+            if cost.get("model") == "none":
+                cost.pop("billableModes", None)
             if "estimator" in cost:
                 cost["estimator"] = {"capability": cost["estimator"]["capability"]}
             kept["cost"] = cost
@@ -265,9 +298,8 @@ def _policy(doc, source: str, errors: list[str], left_out: dict[str, int]) -> di
             return {}
         return value
 
-    def names(value, where: str) -> list[str]:
-        return sorted(_listed(value, where,
-                              lambda v: isinstance(v, str) and 0 < len(v) <= 200 and v.isprintable(), errors))
+    def matched(value, where: str, pattern: re.Pattern) -> list[str]:
+        return sorted(_listed(value, where, lambda v, p=pattern: _matches(v, p), errors))
 
     def of(value, where: str, choices: tuple) -> list[str]:
         found = _listed(value, where, lambda v: _is(v, choices), errors)
@@ -290,7 +322,7 @@ def _policy(doc, source: str, errors: list[str], left_out: dict[str, int]) -> di
              for k in ("modes", "risks", "capabilities")}
     out["approvalModes"] = of(given["modes"], f"{source}.approval.modes", _MODES)
     out["approvalRisks"] = of(given["risks"], f"{source}.approval.risks", _RISKS)
-    out["patterns"] = names(given["capabilities"], f"{source}.approval.capabilities")
+    out["patterns"] = matched(given["capabilities"], f"{source}.approval.capabilities", _APPROVAL_PATTERN)
     out["budgets"] = {k: _amount(v, f"{source}.budgets.{k}", errors)
                       for k, v in section("budgets", _BUDGETS).items() if v is not None}
     depth = taken("maxDepth", doc, _DEFAULTS["maxDepth"])
@@ -299,9 +331,9 @@ def _policy(doc, source: str, errors: list[str], left_out: dict[str, int]) -> di
     else:
         errors.append(f"{source}.maxDepth: expected a whole number from 1 to 10")
     allowed = doc.get("allowServices")
-    out["allowServices"] = None if allowed is None else names(allowed, f"{source}.allowServices")
-    for key in ("denyServices", "denyCapabilities"):
-        out[key] = names(doc.get(key, []), f"{source}.{key}")
+    out["allowServices"] = None if allowed is None else matched(allowed, f"{source}.allowServices", _ID)
+    out["denyServices"] = matched(doc.get("denyServices", []), f"{source}.denyServices", _ID)
+    out["denyCapabilities"] = matched(doc.get("denyCapabilities", []), f"{source}.denyCapabilities", _QUALIFIED)
     return out if len(errors) == before else None
 
 
@@ -332,7 +364,7 @@ def convert_capabilities(inputs: list[tuple[str, object]], policy: tuple[str, ob
     base = base or f"{cat.base}data/gateway/"
     if not _IRI.fullmatch(base) or not base.endswith("/") or "#" in base:
         errors.append(f"base: {_shown(base)} must be an IRI that ends with / and holds no #")
-    if attribution is not None and not attribution.isprintable():
+    if attribution is not None and (not attribution or not attribution.isprintable()):
         errors.append("attribution: expected one line of printable text")
     if not inputs:
         errors.append("no descriptor was given")
@@ -403,7 +435,7 @@ def convert_capabilities(inputs: list[tuple[str, object]], policy: tuple[str, ob
     if left_out:
         out.header += "\nLeft out or filled in, because only what the module has terms for is written:"
         out.header += "".join(f"\n  {n} x {what}" for what, n in sorted(left_out.items()))
-    return _writable(out.render())
+    return _writable(out.render(), label="the output")
 
 
 def _add_policy(out: TurtleDoc, iri: str, label: str, rules: dict, services: dict, left_out: dict[str, int],
@@ -451,7 +483,10 @@ def _read_file(cat: Catalog, path: Path) -> tuple[str, object, list[str]]:
     except (ValueError, OSError, RuntimeError):
         name = path.name
     try:
-        if path.stat().st_size > _MAX_BYTES:
+        st = path.stat()
+        if not stat.S_ISREG(st.st_mode):
+            return name, None, [f"{path.name}: not a regular file"]
+        if st.st_size > _MAX_BYTES:
             return name, None, [f"{path.name}: larger than {_MAX_BYTES} bytes"]
     except FileNotFoundError:
         raise

@@ -3,8 +3,6 @@
 # the mode is empty for a capability without modes. A need the capability declares switches off the
 # policy's mode and risk rules, so only a named pattern adds to it.
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-PREFIX cco: <https://www.commoncoreontologies.org/>
-PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
 PREFIX cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#>
 SELECT ?name ?mode ?reason WHERE {
   VALUES ?policyName { "project policy" }

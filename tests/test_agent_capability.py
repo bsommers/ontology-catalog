@@ -290,3 +290,111 @@ def test_an_allowed_decision_is_checked_as_the_gateway_checks_it(cat, merged, ca
     _, results, report = shacl_report(cat, data, merged)
     got = {str(o).removeprefix(RULES) for o in results.objects(None, SH.sourceShape)} - {"NetWithoutCost"}
     assert got == set(broken), report
+
+
+# Targeted regression tests for tightened SHACL rules.
+
+def _broken_rules(cat, merged, ttl: str) -> set[str]:
+    _, results, _ = shacl_report(cat, Graph().parse(data=ttl, format="turtle"), merged)
+    return {str(o).removeprefix(RULES) for o in results.objects(None, SH.sourceShape)}
+
+
+def test_allowed_string_literal_rejected(cat, merged):
+    ttl = """
+    @prefix cco: <https://www.commoncoreontologies.org/> .
+    @prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+    @prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+    @prefix ex: <https://example.org/t/> .
+    ex:svc a cap:Service ; cap:serviceId "svc" ; cap:offers ex:op .
+    ex:op a cap:Capability ; cap:capabilityName "op" ; cap:qualifiedName "svc.op" ; cap:risk cap:readRisk .
+    ex:p a cap:Policy ; cap:defaultMode cap:fakeMode ; cap:restrictsServices false .
+    ex:r a cap:CallRequest ; cap:requests ex:op .
+    ex:d a cap:PolicyDecision ; cap:decidesRequest ex:r ; cap:underPolicy ex:p ; cap:allowed "true" ;
+        cco:ont00001986 ex:v .
+    ex:v a assess:Verdict ; assess:hasSubject ex:r ; assess:againstCriterion cap:riskCheck ;
+        assess:hasValue assess:met .
+    """
+    assert "DecisionShape" in _broken_rules(cat, merged, ttl)
+
+
+def test_refused_by_lacking_check_rank_rejected(cat, merged):
+    ttl = """
+    @prefix cco: <https://www.commoncoreontologies.org/> .
+    @prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+    @prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+    @prefix ex: <https://example.org/t/> .
+    ex:svc a cap:Service ; cap:serviceId "svc" ; cap:offers ex:op .
+    ex:op a cap:Capability ; cap:capabilityName "op" ; cap:qualifiedName "svc.op" ; cap:risk cap:readRisk .
+    ex:p a cap:Policy ; cap:defaultMode cap:fakeMode ; cap:restrictsServices false .
+    ex:r a cap:CallRequest ; cap:requests ex:op .
+    ex:custom a cap:Check .
+    ex:d a cap:PolicyDecision ; cap:decidesRequest ex:r ; cap:underPolicy ex:p ; cap:allowed false ;
+        cap:refusedBy ex:v ; cco:ont00001986 ex:v .
+    ex:v a assess:Verdict ; assess:hasSubject ex:r ; assess:againstCriterion ex:custom ;
+        assess:hasValue assess:notMet .
+    """
+    assert "RefusedByFirstFailure" in _broken_rules(cat, merged, ttl)
+
+
+def test_project_policy_omitted_max_depth_rejected(cat, merged):
+    ttl = """
+    @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+    @prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+    @prefix ex: <https://example.org/t/> .
+    ex:base a cap:Policy ; cap:defaultMode cap:fakeMode ; cap:restrictsServices false ;
+        cap:maxDepth "3"^^xsd:positiveInteger .
+    ex:proj a cap:ProjectPolicy ; cap:narrows ex:base ; cap:defaultMode cap:fakeMode ;
+        cap:restrictsServices false .
+    """
+    assert "ProjectPolicyNarrowsOnly" in _broken_rules(cat, merged, ttl)
+
+
+def test_service_id_trailing_newline_rejected(cat, merged):
+    ttl = """
+    @prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+    @prefix ex: <https://example.org/t/> .
+    ex:svc a cap:Service ; cap:serviceId "svc\\n" .
+    """
+    assert "ServiceShape" in _broken_rules(cat, merged, ttl)
+
+
+def test_project_policy_self_narrowing_rejected(cat, merged):
+    ttl = """
+    @prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+    @prefix ex: <https://example.org/t/> .
+    ex:proj a cap:ProjectPolicy ; cap:narrows ex:proj ; cap:defaultMode cap:fakeMode ;
+        cap:restrictsServices false .
+    """
+    assert "ProjectPolicyNarrowsOnly" in _broken_rules(cat, merged, ttl)
+
+
+def test_billable_in_missing_or_outside_supports_mode_rejected(cat, merged):
+    missing_ttl = """
+    @prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+    @prefix ex: <https://example.org/t/> .
+    ex:svc a cap:Service ; cap:serviceId "svc" ; cap:offers ex:op .
+    ex:op a cap:Capability ; cap:capabilityName "op" ; cap:qualifiedName "svc.op" ;
+        cap:risk cap:writeRisk ; cap:costModel cap:unknownCost ; cap:supportsMode cap:realMode .
+    """
+    outside_ttl = """
+    @prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+    @prefix ex: <https://example.org/t/> .
+    ex:svc a cap:Service ; cap:serviceId "svc" ; cap:offers ex:op .
+    ex:op a cap:Capability ; cap:capabilityName "op" ; cap:qualifiedName "svc.op" ;
+        cap:risk cap:writeRisk ; cap:costModel cap:unknownCost ;
+        cap:supportsMode cap:fakeMode ; cap:billableIn cap:realMode .
+    """
+    assert "BillableDeclaresModes" in _broken_rules(cat, merged, missing_ttl)
+    assert "BillableDeclaresModes" in _broken_rules(cat, merged, outside_ttl)
+
+
+def test_duplicate_surface_limit_rejected(cat, merged):
+    ttl = """
+    @prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+    @prefix ex: <https://example.org/t/> .
+    ex:p a cap:Policy ; cap:defaultMode cap:fakeMode ; cap:restrictsServices false ;
+        cap:hasSurfaceLimit ex:l1 , ex:l2 .
+    ex:l1 a cap:SurfaceLimit ; cap:limitsSurface cap:mcpSurface ; cap:surfaceAllowsRisk cap:readRisk .
+    ex:l2 a cap:SurfaceLimit ; cap:limitsSurface cap:mcpSurface ; cap:surfaceAllowsRisk cap:writeRisk .
+    """
+    assert "PolicyStatesItsLists" in _broken_rules(cat, merged, ttl)

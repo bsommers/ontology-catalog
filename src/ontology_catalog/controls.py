@@ -157,11 +157,11 @@ def _read(doc) -> tuple[dict, list[str], dict[str, int]]:
     return facts, errors, left_out
 
 
-def _writable(text: str) -> tuple[str, list[str]]:
+def _writable(text: str, label: str = "the index") -> tuple[str, list[str]]:
     try:
         text.encode("utf-8")
     except UnicodeEncodeError:
-        return "", ["the index holds text that cannot be written as UTF-8 (half of a surrogate pair)"]
+        return "", [f"{label} holds text that cannot be written as UTF-8 (half of a surrogate pair)"]
     return text, []
 
 

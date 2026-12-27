@@ -185,9 +185,10 @@ What is read and what is written:
 `https://bsommers.github.io/ontology-catalog/data/gateway/`.
 
 Where a descriptor gives a cost and no billable modes, `real` is written, as the gateway's code
-does. Where a policy leaves a field out, the code's default is written. Both are counted in a
-comment at the top of the output, as is every field that is left out: titles, descriptions,
-summaries, input schemas, commands, endpoints, environment names and the rest. In a policy,
+does. Where a policy leaves a field out, the code's default is written. Those defaults (except empty
+list defaults such as `approval.capabilities`) are counted in a comment at the top of the output, as
+is every field that is left out: titles, descriptions, summaries, input schemas, commands, endpoints,
+environment names and the rest. In a policy,
 `routes`, `roots` and `allowRemoteHttp` are counted and dropped, and so is a denied or allowed name
 that no input has. A field that a policy does not have is an error, because a misspelt one would
 change what is allowed.

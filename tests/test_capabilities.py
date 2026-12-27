@@ -156,14 +156,21 @@ def test_the_default_base_and_a_policy(cat, merged):
     (["capabilities", 0, "approval"], "sometimes"), (["capabilities", 0, "approval"], None),
     (["capabilities", 0, "availability"], "soon"),
     (["capabilities", 1, "riskByMode"], {"live": "net"}), (["capabilities", 1, "riskByMode"], {"real": "x"}),
+    (["capabilities", 1, "riskByMode"], {"offline": "net"}),
     (["capabilities", 1, "riskByMode"], []), (["capabilities", 1, "modes"], DELETE),
     (["capabilities", 1, "cost"], []), (["capabilities", 1, "cost", "model"], "free"),
-    (["capabilities", 1, "cost", "billableModes"], [1]), (["capabilities", 1, "cost", "estimator"], DELETE),
+    (["capabilities", 1, "cost", "billableModes"], [1]), (["capabilities", 1, "cost", "billableModes"], []),
+    (["capabilities", 1, "cost", "billableModes"], ["offline"]),
+    (["capabilities", 1, "cost", "fixedUsd"], 1.0),
+    (["capabilities", 1, "cost", "estimator"], DELETE),
     (["capabilities", 1, "cost", "estimator"], "plan"), (["capabilities", 1, "cost", "estimator", "capability"], "gone"),
     (["capabilities", 1, "cost", "estimator", "capability"], "stamp"),
+    (["capabilities", 1, "cost", "estimator", "capability"], "build"),
     (["capabilities", 2, "cost", "fixedUsd"], DELETE), (["capabilities", 2, "cost", "fixedUsd"], -1),
     (["capabilities", 2, "cost", "fixedUsd"], True), (["capabilities", 2, "cost", "fixedUsd"], float("nan")),
     (["capabilities", 2, "cost", "fixedUsd"], float("inf")), (["capabilities", 2, "cost", "fixedUsd"], 10 ** 30),
+    (["capabilities", 2, "cost", "fixedUsd"], 1e-300),
+    (["capabilities", 2, "cost", "estimator"], {"capability": "plan"}),
     (["capabilities", 1, "logical"], ["nodot"]), (["capabilities", 1, "logical"], "a.b"),
     (["capabilities", 1, "implements"], ["no-colon"]), (["capabilities", 1, "implements"], [None]),
 ])
@@ -176,9 +183,13 @@ def test_each_rejection_gives_errors_and_no_output(path, value):
     [], None, "x", {}, {"gw": 2}, {"gw": 1, "defaultMode": "live"}, {"gw": 1, "allowModes": "fake"},
     {"gw": 1, "allowRisks": [{}]}, {"gw": 1, "surfaceRisks": []}, {"gw": 1, "surfaceRisks": {"cli": []}},
     {"gw": 1, "approval": []}, {"gw": 1, "approval": {"who": []}}, {"gw": 1, "approval": {"capabilities": [""]}},
-    {"gw": 1, "budgets": {"perDayUsd": True}}, {"gw": 1, "budgets": {"perDayUsd": -1}}, {"gw": 1, "budgets": 1},
+    {"gw": 1, "budgets": {"perDayUsd": True}}, {"gw": 1, "budgets": {"perDayUsd": -1}},
+    {"gw": 1, "budgets": {"perDayUsd": float("nan")}}, {"gw": 1, "budgets": {"perDayUsd": float("inf")}},
+    {"gw": 1, "budgets": 1},
     {"gw": 1, "unknownCost": "allow"}, {"gw": 1, "maxDepth": 0}, {"gw": 1, "maxDepth": True},
-    {"gw": 1, "maxDepth": 2.5}, {"gw": 1, "allowServices": "maker"}, {"gw": 1, "denyCapabilities": [3]},
+    {"gw": 1, "maxDepth": 2.5}, {"gw": 1, "allowServices": "maker"}, {"gw": 1, "allowServices": ["Bad Name"]},
+    {"gw": 1, "denyServices": ["Bad Name"]}, {"gw": 1, "denyCapabilities": [3]},
+    {"gw": 1, "denyCapabilities": ["nodot"]}, {"gw": 1, "approval": {"capabilities": ["bad pattern"]}},
     {"gw": 1, "denyService": ["maker"]},
 ])
 def test_a_bad_policy_gives_errors_and_no_output(policy):
@@ -193,6 +204,30 @@ def test_other_rejections():
         assert _convert(base=base)[0] == "", base
     assert convert_capabilities([("a.json", SMALL)], policy=("a b.json", {"gw": 1}))[1]
     assert _convert(attribution="two\nlines")[1]
+    assert _convert(attribution="")[1]
+    assert _convert(attribution="\ud800")[1]
+    # estimator with non-read riskByMode
+    bad_est = _changed(["capabilities", 0, "riskByMode"], {"real": "write"})
+    assert _convert(bad_est)[1]
+    # billableModes omitted when "real" is not in modes
+    no_real = _changed(["capabilities", 1, "modes"], ["fake"])
+    no_real["capabilities"][1]["riskByMode"] = {"fake": "net"}
+    assert _convert(no_real)[1]
+    # -0.0 normalized to 0.0
+    neg_zero = _changed(["capabilities", 2, "cost", "fixedUsd"], -0.0)
+    text, errors = _convert(neg_zero)
+    assert errors == [] and '"-0.0"' not in text and '"0.0"^^xsd:decimal' in text
+    # surrogate in JSON value rejected
+    surr = _changed(["capabilities", 0, "name"], "plan")
+    surr["capabilities"][0]["logical"] = ["a.b\ud800"]
+    assert _convert(surr)[1]
+    # surrogate in attribution rejected
+    surr_attr = _convert(attribution="ok\ud800")
+    assert surr_attr[0] == "" and "attribution" in surr_attr[1][0]
+    # _writable uses the "the output" label when invoked from capabilities
+    from ontology_catalog.controls import _writable
+    assert _writable("\ud800", label="the output") == (
+        "", ["the output holds text that cannot be written as UTF-8 (half of a surrogate pair)"])
 
 
 @pytest.mark.parametrize("junk", [None, 1, True, "x", [], [1], {}, {"gw": []}, {"capabilities": 5},
@@ -213,6 +248,31 @@ def test_unreadable_files_give_errors(cat, tmp_path, content):
     path.write_bytes(content)
     text, errors = convert_capabilities_files(cat, [path], None, BASE)
     assert text == "" and errors
+
+
+def test_bom_json_is_accepted(cat, tmp_path):
+    path = tmp_path / "bom.service.json"
+    path.write_bytes(b"\xef\xbb\xbf" + json.dumps(SMALL).encode("utf-8"))
+    text, errors = convert_capabilities_files(cat, [path], None, BASE)
+    assert errors == [] and "cap:Service" in text
+
+
+def test_surrogate_json_file_rejected(cat, tmp_path):
+    path = tmp_path / "surr.service.json"
+    bad = copy.deepcopy(SMALL)
+    bad["capabilities"][0]["logical"] = ["a.b"]
+    raw = json.dumps(bad).replace('"a.b"', '"a.b\\ud800"')
+    path.write_text(raw, encoding="utf-8")
+    text, errors = convert_capabilities_files(cat, [path], None, BASE)
+    assert text == "" and errors
+
+
+def test_reduce_drops_billable_modes_when_model_is_none():
+    doc = _changed(["capabilities", 2, "cost"], {"model": "none", "billableModes": ["real"]})
+    text, errors = reduce_descriptor(doc)
+    assert errors == []
+    reduced = json.loads(text)
+    assert reduced["capabilities"][2]["cost"] == {"model": "none"}
 
 
 def test_reduce_keeps_only_the_mapped_fields():
@@ -238,10 +298,12 @@ def test_cli(tmp_path, capsys):
     assert cli.main(["convert-capabilities", str(tmp_path / "none.json")]) == 2
     assert cli.main(["convert-capabilities", str(source), str(source), "--reduce"]) == 1
     assert cli.main(["convert-capabilities", str(source), "--reduce", "--base", BASE]) == 1
+    assert cli.main(["convert-capabilities", str(source), "--reduce", "--attribution", ""]) == 1
     capsys.readouterr()
     assert cli.main(["convert-capabilities", str(source), "--reduce"]) == 0
     captured = capsys.readouterr()
     assert json.loads(captured.out)["id"] == "maker" and "left out: 2 x capability summary" not in captured.out
+    assert "left out:" in captured.err
 
 
 # The committed data.

@@ -198,7 +198,8 @@ def _cmd_convert_capabilities(cat: Catalog, args: argparse.Namespace) -> int:
         return 1
     left_out: dict[str, int] = {}
     if args.reduce:
-        if len(args.files) != 1 or args.policy or args.base or args.attribution or args.validate:
+        if len(args.files) != 1 or any(x is not None for x in (args.policy, args.base, args.attribution)) \
+                or args.validate:
             print("error: --reduce takes one descriptor and no --policy, --base, --attribution or --validate",
                   file=sys.stderr)
             return 1

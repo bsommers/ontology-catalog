@@ -40,8 +40,8 @@ module has no property for those links.
 
 | File | What it is | Source | Licence |
 |---|---|---|---|
-| `game-factory-gateway/*.service.json` | the four service descriptors, reduced to identifiers, versions, names, risks, modes, approval needs, cost models and amounts, estimators, logical names, concept tags and availability | `game-factory-gateway`, commit `5499c52` | Apache-2.0 |
-| `game-factory-gateway/default-policy.json` | the default policy, written by hand from `DEFAULT_POLICY` in `src/policy.mjs`, without the fields that are not mapped | the same | Apache-2.0 |
+| `game-factory-gateway/*.service.json` | the four service descriptors, reduced to identifiers, versions, names, risks, modes, approval needs, cost models and amounts, estimators, logical names, concept tags and availability | `game-factory-gateway`, short commit `5499c52` | Apache-2.0 (`game-factory-gateway/LICENSE`) |
+| `game-factory-gateway/default-policy.json` | the default policy, written by hand from `DEFAULT_POLICY` in `src/policy.mjs`, without the fields that are not mapped | the same | Apache-2.0 (`game-factory-gateway/LICENSE`) |
 
 The files were changed: descriptions, summaries, commands, arguments, endpoints, environment names,
 input schemas, paths and every other field were left out. Each descriptor is written from the

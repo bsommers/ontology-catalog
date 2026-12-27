@@ -629,4 +629,4 @@ cap:checkRank a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:label "check rank"@en ;
     skos:definition "x check rank y iff the check x is made in place y in the order of checks, counted from 1."@en ;
     rdfs:domain cap:Check ;
-    rdfs:range xsd:nonNegativeInteger .
+    rdfs:range xsd:positiveInteger .
