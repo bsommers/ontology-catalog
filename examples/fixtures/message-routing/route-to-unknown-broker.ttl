@@ -1,0 +1,9 @@
+# breaks: RouteBrokersRegistered
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:in a mroute:BrokerConnection . ex:out a mroute:BrokerConnection .
+ex:config a mroute:RoutingConfiguration ; mroute:unroutableAction mroute:nackUnroutable ; mroute:hasBroker ex:in ; mroute:hasRoute ex:r .
+ex:r a mroute:Route ; mroute:sourceFilter ex:r-filter ;
+    mroute:sourceBroker ex:in ; mroute:targetBroker ex:out ; mroute:targetTopic "b" .
+ex:r-filter a mroute:TopicFilter ; mroute:filterText "a" .

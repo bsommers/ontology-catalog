@@ -1,0 +1,6 @@
+# breaks: DenyPatternWellFormed
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:rule a mroute:IngressRule ; mroute:ruleType "topic_shape" ; mroute:ruleAction mroute:rejectAction ; mroute:denies ex:deny .
+ex:deny a mroute:TopicFilter ; mroute:filterText "a/#/b" .

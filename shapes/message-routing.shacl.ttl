@@ -1,0 +1,356 @@
+# Rules for message routing data. Each rule is a named shape, so a result says which rule was broken.
+# The warnings, DuplicateRoute aside, are things the bridge the module follows does not check.
+# A topic matches a filter when the filter, rewritten as a regular expression, matches the topic with a
+# slash on both ends: each + level becomes one level and a # level becomes any number of levels.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix mroutes: <https://bsommers.github.io/ontology-catalog/shapes/message-routing#> .
+
+mroutes:SourceFilterWellFormed a sh:NodeShape ;
+    sh:targetClass mroute:Route ;
+    sh:sparql [
+        sh:message "In a route's source filter, # is a whole last level and + is a whole level." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            $this mroute:sourceFilter/mroute:filterText ?f .
+            FILTER (REGEX(?f, "#[\\\\s\\\\S]") || REGEX(?f, "[^/]#") || REGEX(?f, "[^/]\\\\+") || REGEX(?f, "\\\\+[^/]"))
+            }
+        """ ] .
+
+mroutes:DenyPatternWellFormed a sh:NodeShape ;
+    sh:targetClass mroute:IngressRule ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "In a deny pattern, # should be a whole last level and + a whole level. The bridge does not check a deny pattern, and a # in the middle matches everything after it." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            $this mroute:denies/mroute:filterText ?f .
+            FILTER (REGEX(?f, "#[\\\\s\\\\S]") || REGEX(?f, "[^/]#") || REGEX(?f, "[^/]\\\\+") || REGEX(?f, "\\\\+[^/]"))
+            }
+        """ ] .
+
+mroutes:RouteShape a sh:NodeShape ;
+    sh:targetClass mroute:Route ;
+    sh:sparql [
+        sh:message "A route has exactly one source filter, at most one source broker, target broker and target topic, and a target topic comes with a source broker and a target broker." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            { FILTER NOT EXISTS { $this mroute:sourceFilter ?f } }
+            UNION { $this mroute:sourceFilter ?f1 , ?f2 . FILTER (?f1 != ?f2) }
+            UNION { $this mroute:sourceBroker ?s1 , ?s2 . FILTER (?s1 != ?s2) }
+            UNION { $this mroute:targetBroker ?t1 , ?t2 . FILTER (?t1 != ?t2) }
+            UNION { $this mroute:targetTopic ?u1 , ?u2 . FILTER (?u1 != ?u2) }
+            UNION { $this mroute:targetTopic ?u . FILTER NOT EXISTS { $this mroute:sourceBroker ?s } }
+            UNION { $this mroute:targetTopic ?u . FILTER NOT EXISTS { $this mroute:targetBroker ?t } }
+            }
+        """ ] .
+
+mroutes:RouteBrokersRegistered a sh:NodeShape ;
+    sh:targetClass mroute:Route ;
+    sh:sparql [
+        sh:message "The source and target brokers of a route are brokers of its configuration." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            ?config mroute:hasRoute $this .
+            $this mroute:sourceBroker|mroute:targetBroker ?broker .
+            FILTER NOT EXISTS { ?config mroute:hasBroker ?broker }
+            }
+        """ ] .
+
+mroutes:DuplicateRoute a sh:NodeShape ;
+    sh:targetClass mroute:Route ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "Two routes of one configuration have the same brokers, filter, target topic and content filter mark. The bridge ignores the second when all its options are the same too, and options are not recorded here." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            ?config mroute:hasRoute $this , ?other .
+            FILTER (?other != $this)
+            $this mroute:sourceFilter/mroute:filterText ?f .
+            ?other mroute:sourceFilter/mroute:filterText ?f .
+            FILTER NOT EXISTS { $this mroute:sourceBroker ?x0 . FILTER NOT EXISTS { ?other mroute:sourceBroker ?x0 } }
+            FILTER NOT EXISTS { ?other mroute:sourceBroker ?y0 . FILTER NOT EXISTS { $this mroute:sourceBroker ?y0 } }
+            FILTER NOT EXISTS { $this mroute:targetBroker ?x1 . FILTER NOT EXISTS { ?other mroute:targetBroker ?x1 } }
+            FILTER NOT EXISTS { ?other mroute:targetBroker ?y1 . FILTER NOT EXISTS { $this mroute:targetBroker ?y1 } }
+            FILTER NOT EXISTS { $this mroute:targetTopic ?x2 . FILTER NOT EXISTS { ?other mroute:targetTopic ?x2 } }
+            FILTER NOT EXISTS { ?other mroute:targetTopic ?y2 . FILTER NOT EXISTS { $this mroute:targetTopic ?y2 } }
+            FILTER NOT EXISTS { $this mroute:hasContentFilter ?x3 . FILTER NOT EXISTS { ?other mroute:hasContentFilter ?x3 } }
+            FILTER NOT EXISTS { ?other mroute:hasContentFilter ?y3 . FILTER NOT EXISTS { $this mroute:hasContentFilter ?y3 } }
+            }
+        """ ] .
+
+mroutes:ConfigurationShape a sh:NodeShape ;
+    sh:targetClass mroute:RoutingConfiguration ;
+    sh:sparql [
+        sh:message "A routing configuration states exactly one unroutable action, one of the three, and screens with at most one rule chain." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            { FILTER NOT EXISTS { $this mroute:unroutableAction ?a } }
+            UNION { $this mroute:unroutableAction ?a1 , ?a2 . FILTER (?a1 != ?a2) }
+            UNION { $this mroute:unroutableAction ?a . FILTER (?a NOT IN (mroute:nackUnroutable, mroute:deadLetterUnroutable, mroute:dropUnroutable)) }
+            UNION { $this mroute:screensWith ?c1 , ?c2 . FILTER (?c1 != ?c2) }
+            }
+        """ ] .
+
+mroutes:ScreeningShape a sh:NodeShape ;
+    sh:targetClass mroute:MessageScreening ;
+    sh:sparql [
+        sh:message "A message screening examines exactly one message and has exactly one action: allow, drop or reject." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            { FILTER NOT EXISTS { $this mroute:screens ?m } }
+            UNION { $this mroute:screens ?m1 , ?m2 . FILTER (?m1 != ?m2) }
+            UNION { FILTER NOT EXISTS { $this mroute:action ?a } }
+            UNION { $this mroute:action ?a1 , ?a2 . FILTER (?a1 != ?a2) }
+            UNION { $this mroute:action ?a . FILTER (?a NOT IN (mroute:allowAction, mroute:dropAction, mroute:rejectAction)) }
+            }
+        """ ] .
+
+mroutes:VerdictOnlyWhenRefused a sh:NodeShape ;
+    sh:targetClass mroute:MessageScreening ;
+    sh:sparql [
+        sh:message "An allowed message gets no verdict, and a dropped or rejected one gets exactly one." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            { $this mroute:action mroute:allowAction ; cco:ont00001986 ?v . ?v a assess:Verdict }
+            UNION { $this mroute:action ?a . FILTER (?a IN (mroute:dropAction, mroute:rejectAction))
+                    FILTER NOT EXISTS { $this cco:ont00001986 ?v . ?v a assess:Verdict } }
+            UNION { $this mroute:action ?a . FILTER (?a IN (mroute:dropAction, mroute:rejectAction))
+                    $this cco:ont00001986 ?v1 , ?v2 . ?v1 a assess:Verdict . ?v2 a assess:Verdict . FILTER (?v1 != ?v2) }
+            }
+        """ ] .
+
+mroutes:RefusalNamesCategory a sh:NodeShape ;
+    sh:targetClass mroute:MessageScreening ;
+    sh:sparql [
+        sh:message "The verdict of a screening has exactly one refusal category. Its value is not met, or inconclusive exactly when the category is rule error." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            { $this cco:ont00001986 ?v . ?v a assess:Verdict . FILTER NOT EXISTS { ?v mroute:category ?c } }
+            UNION { $this cco:ont00001986 ?v . ?v a assess:Verdict . ?v mroute:category ?c1 , ?c2 . FILTER (?c1 != ?c2) }
+            UNION { $this cco:ont00001986 ?v . ?v a assess:Verdict . ?v mroute:category ?c . FILTER (?c NOT IN (mroute:oversizeCategory, mroute:malformedCategory, mroute:rateExceededCategory, mroute:forbiddenTopicCategory, mroute:schemaMismatchCategory, mroute:cooledCategory, mroute:ruleErrorCategory)) }
+            UNION { $this cco:ont00001986 ?v . ?v a assess:Verdict . ?v assess:hasValue ?value . FILTER (?value NOT IN (assess:notMet, assess:inconclusive)) }
+            UNION { $this cco:ont00001986 ?v . ?v a assess:Verdict . ?v assess:hasValue assess:inconclusive ; mroute:category ?c . FILTER (?c != mroute:ruleErrorCategory) }
+            UNION { $this cco:ont00001986 ?v . ?v a assess:Verdict . ?v assess:hasValue assess:notMet ; mroute:category mroute:ruleErrorCategory }
+            }
+        """ ] .
+
+mroutes:ActionIsTheRules a sh:NodeShape ;
+    sh:targetClass mroute:MessageScreening ;
+    sh:sparql [
+        sh:message "A refused message gets the action of the rule it did not meet. A rule that failed takes the firewall's action for errors instead." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            $this mroute:action ?a ; cco:ont00001986 ?v .
+            ?v assess:hasValue assess:notMet ; assess:againstCriterion ?rule .
+            ?rule mroute:ruleAction ?stated .
+            FILTER (?a != ?stated && ?a != mroute:allowAction)
+            }
+        """ ] .
+
+mroutes:CategoryFitsRuleType a sh:NodeShape ;
+    sh:targetClass mroute:MessageScreening ;
+    sh:sparql [
+        sh:message "The refusal category is one the type of the refusing rule gives. Any rule may give rule error." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            $this cco:ont00001986 ?v .
+            ?v mroute:category ?c ; assess:againstCriterion ?rule .
+            ?rule mroute:ruleType ?type .
+            FILTER (?c != mroute:ruleErrorCategory && !(
+                (STR(?type) = "max_payload_bytes" && ?c = mroute:oversizeCategory)
+                || (STR(?type) = "topic_shape" && ?c = mroute:malformedCategory)
+                || (STR(?type) = "topic_shape" && ?c = mroute:forbiddenTopicCategory)
+                || (STR(?type) = "rate_limit" && ?c = mroute:rateExceededCategory)
+                || (STR(?type) = "content_guard" && ?c = mroute:oversizeCategory)
+                || (STR(?type) = "content_guard" && ?c = mroute:malformedCategory)
+                || (STR(?type) = "content_guard" && ?c = mroute:schemaMismatchCategory)
+                || (STR(?type) = "cooldown" && ?c = mroute:cooledCategory)))
+            }
+        """ ] .
+
+mroutes:ForbiddenTopicHasADenyMatch a sh:NodeShape ;
+    sh:targetClass mroute:MessageScreening ;
+    sh:sparql [
+        sh:message "A forbidden topic refusal comes from a rule with a deny pattern that matches the topic of the message." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            $this mroute:screens ?m ; cco:ont00001986 ?v .
+            ?v mroute:category mroute:forbiddenTopicCategory ; assess:againstCriterion ?rule .
+            ?m mroute:topicName ?t .
+            FILTER NOT EXISTS {
+              ?rule mroute:denies/mroute:filterText ?f .
+              FILTER (REGEX(CONCAT("/", STR(?t), "/"), CONCAT("^", REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(CONCAT("/", STR(?f), "/"), "([\\\\\\\\.^$*+?()\\\\[\\\\]{}|])", "\\\\\\\\$1"), "/", "//"), "/\\\\\\\\\\\\+/", "/[^/]*/"), "//", "/"), "/#/.*$", "(/.*)?/", "s"), "$"), "s")
+                && !(STRSTARTS(STR(?t), "$") && (STRSTARTS(CONCAT(STR(?f), "/"), "+/") || STRSTARTS(CONCAT(STR(?f), "/"), "#/"))))
+            }
+            }
+        """ ] .
+
+mroutes:AllowedNotDenied a sh:NodeShape ;
+    sh:targetClass mroute:MessageScreening ;
+    sh:sparql [
+        sh:message "An allowed message matches no deny pattern of a refusing rule that applies to it." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            $this mroute:action mroute:allowAction ; mroute:screens ?m .
+            ?m mroute:topicName ?t ; mroute:offeredTo/mroute:screensWith/ia:hasPart ?rule .
+            ?rule mroute:ruleAction ?a ; mroute:denies/mroute:filterText ?f .
+            FILTER (?a != mroute:allowAction)
+            FILTER (NOT EXISTS { ?rule mroute:appliesTo ?x } || EXISTS { ?m mroute:receivedFrom ?b . ?rule mroute:appliesTo ?b })
+            FILTER (REGEX(CONCAT("/", STR(?t), "/"), CONCAT("^", REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(CONCAT("/", STR(?f), "/"), "([\\\\\\\\.^$*+?()\\\\[\\\\]{}|])", "\\\\\\\\$1"), "/", "//"), "/\\\\\\\\\\\\+/", "/[^/]*/"), "//", "/"), "/#/.*$", "(/.*)?/", "s"), "$"), "s")
+                && !(STRSTARTS(STR(?t), "$") && (STRSTARTS(CONCAT(STR(?f), "/"), "+/") || STRSTARTS(CONCAT(STR(?f), "/"), "#/"))))
+            }
+        """ ] .
+
+mroutes:UnroutedOutcomeFits a sh:NodeShape ;
+    sh:targetClass mroute:DeliveryRecord ;
+    sh:sparql [
+        sh:message "No message is both acknowledged and negatively acknowledged. Negatively acknowledging gives no acknowledgement and no dead letter, discarding gives no negative acknowledgement and no dead letter, and dead-lettering writes at most one dead letter and none with a negative acknowledgement." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            { $this mroute:acknowledged true ; mroute:negativelyAcknowledged true }
+            UNION { $this mroute:unroutableAction mroute:nackUnroutable ; mroute:acknowledged true }
+            UNION { $this mroute:unroutableAction mroute:nackUnroutable ; mroute:deadLetterCount ?n . FILTER (?n > 0) }
+            UNION { $this mroute:unroutableAction mroute:dropUnroutable ; mroute:negativelyAcknowledged true }
+            UNION { $this mroute:unroutableAction mroute:dropUnroutable ; mroute:deadLetterCount ?n . FILTER (?n > 0) }
+            UNION { $this mroute:unroutableAction mroute:deadLetterUnroutable ; mroute:deadLetterCount ?n . FILTER (?n > 1) }
+            UNION { $this mroute:unroutableAction mroute:deadLetterUnroutable ; mroute:negativelyAcknowledged true ; mroute:deadLetterCount ?n . FILTER (?n > 0) }
+            }
+        """ ] .
+
+mroutes:UnroutedHasNoMatch a sh:NodeShape ;
+    sh:targetClass mroute:DeliveryRecord ;
+    sh:sparql [
+        sh:message "A record that states an unroutable action is about a message with no recorded match." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            $this mroute:unroutableAction ?a ; mroute:records ?m .
+            ?m mroute:recordedMatch ?route .
+            }
+        """ ] .
+
+mroutes:RouteUnderDeny a sh:NodeShape ;
+    sh:targetClass mroute:Route ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "A deny pattern of a refusing rule that applies to the source broker covers the whole source filter, so screening refuses every message the route would take. The bridge does not check this." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            ?config mroute:hasRoute $this ; mroute:screensWith/ia:hasPart ?rule .
+            $this mroute:sourceFilter/mroute:filterText ?s .
+            ?rule mroute:ruleAction ?a ; mroute:denies/mroute:filterText ?f .
+            FILTER (?a != mroute:allowAction)
+            FILTER (NOT EXISTS { ?rule mroute:appliesTo ?x } || EXISTS { $this mroute:sourceBroker ?b . ?rule mroute:appliesTo ?b })
+            FILTER (REGEX(CONCAT("/", STR(?s), "/"), CONCAT("^", REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(CONCAT("/", STR(?f), "/"), "([\\\\\\\\.^$*+?()\\\\[\\\\]{}|])", "\\\\\\\\$1"), "/", "//"), "/\\\\\\\\\\\\+/", "/[^/#]*/"), "//", "/"), "/#/.*$", "(/.*)?/", "s"), "$"), "s")
+                && !(STRSTARTS(STR(?s), "$") && (STRSTARTS(CONCAT(STR(?f), "/"), "+/") || STRSTARTS(CONCAT(STR(?f), "/"), "#/"))))
+            }
+        """ ] .
+
+mroutes:RouteLoop a sh:NodeShape ;
+    sh:targetClass mroute:Route ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "A message this route sends on can come back to it: the route matches its own target on its own broker, or a route from the target broker back to the source broker matches its target and sends a topic this route matches. The bridge does not check this." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            {
+              $this mroute:sourceBroker ?from ; mroute:targetBroker ?to ; mroute:targetTopic ?t ; mroute:sourceFilter/mroute:filterText ?f .
+              FILTER (?from = ?to)
+              FILTER (REGEX(CONCAT("/", STR(?t), "/"), CONCAT("^", REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(CONCAT("/", STR(?f), "/"), "([\\\\\\\\.^$*+?()\\\\[\\\\]{}|])", "\\\\\\\\$1"), "/", "//"), "/\\\\\\\\\\\\+/", "/[^/]*/"), "//", "/"), "/#/.*$", "(/.*)?/", "s"), "$"), "s")
+                && !(STRSTARTS(STR(?t), "$") && (STRSTARTS(CONCAT(STR(?f), "/"), "+/") || STRSTARTS(CONCAT(STR(?f), "/"), "#/"))))
+            } UNION {
+              $this mroute:sourceBroker ?from ; mroute:targetBroker ?to ; mroute:targetTopic ?t ; mroute:sourceFilter/mroute:filterText ?f .
+              ?other a mroute:Route ; mroute:sourceBroker ?to ; mroute:targetBroker ?from ; mroute:targetTopic ?u ;
+                  mroute:sourceFilter/mroute:filterText ?g .
+              FILTER (?other != $this)
+              FILTER (REGEX(CONCAT("/", STR(?t), "/"), CONCAT("^", REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(CONCAT("/", STR(?g), "/"), "([\\\\\\\\.^$*+?()\\\\[\\\\]{}|])", "\\\\\\\\$1"), "/", "//"), "/\\\\\\\\\\\\+/", "/[^/]*/"), "//", "/"), "/#/.*$", "(/.*)?/", "s"), "$"), "s")
+                && !(STRSTARTS(STR(?t), "$") && (STRSTARTS(CONCAT(STR(?g), "/"), "+/") || STRSTARTS(CONCAT(STR(?g), "/"), "#/"))))
+              FILTER (REGEX(CONCAT("/", STR(?u), "/"), CONCAT("^", REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(CONCAT("/", STR(?f), "/"), "([\\\\\\\\.^$*+?()\\\\[\\\\]{}|])", "\\\\\\\\$1"), "/", "//"), "/\\\\\\\\\\\\+/", "/[^/]*/"), "//", "/"), "/#/.*$", "(/.*)?/", "s"), "$"), "s")
+                && !(STRSTARTS(STR(?u), "$") && (STRSTARTS(CONCAT(STR(?f), "/"), "+/") || STRSTARTS(CONCAT(STR(?f), "/"), "#/"))))
+            }
+            }
+        """ ] .
+
+mroutes:WildcardInTargetTopic a sh:NodeShape ;
+    sh:targetClass mroute:Route ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "A target topic should hold no + or #. The bridge does not check this." ;
+        sh:select """
+            PREFIX cco: <https://www.commoncoreontologies.org/>
+            PREFIX ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#>
+            PREFIX assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#>
+            PREFIX mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#>
+            SELECT DISTINCT $this WHERE {
+            $this mroute:targetTopic ?t .
+            FILTER (REGEX(?t, "[+#]"))
+            }
+        """ ] .

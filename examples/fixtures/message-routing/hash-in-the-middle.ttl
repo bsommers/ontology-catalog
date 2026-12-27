@@ -1,0 +1,6 @@
+# breaks: SourceFilterWellFormed
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:r a mroute:Route ; mroute:sourceFilter ex:r-filter .
+ex:r-filter a mroute:TopicFilter ; mroute:filterText "a/#/b" .

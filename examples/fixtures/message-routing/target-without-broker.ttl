@@ -1,0 +1,8 @@
+# breaks: RouteShape
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:in a mroute:BrokerConnection . ex:out a mroute:BrokerConnection .
+ex:r a mroute:Route ; mroute:sourceFilter ex:r-filter ;
+    mroute:sourceBroker ex:in ; mroute:targetTopic "b" .
+ex:r-filter a mroute:TopicFilter ; mroute:filterText "a" .

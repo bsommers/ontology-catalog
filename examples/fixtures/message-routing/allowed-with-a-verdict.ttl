@@ -1,0 +1,12 @@
+# breaks: VerdictOnlyWhenRefused
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:rule a mroute:IngressRule ; mroute:ruleType "max_payload_bytes" ; mroute:ruleAction mroute:rejectAction .
+ex:message a mroute:Message ; mroute:topicName "a/b" .
+ex:screening a mroute:MessageScreening ; mroute:screens ex:message ; mroute:action mroute:allowAction ;
+    cco:ont00001986 ex:verdict .
+ex:verdict a assess:Verdict ; assess:hasSubject ex:message ; assess:againstCriterion ex:rule ;
+    assess:hasValue assess:notMet ; assess:hasEvidence ex:message ; mroute:category mroute:oversizeCategory .

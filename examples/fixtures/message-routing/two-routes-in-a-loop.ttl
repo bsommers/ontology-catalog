@@ -1,0 +1,11 @@
+# breaks: RouteLoop
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:in a mroute:BrokerConnection . ex:out a mroute:BrokerConnection .
+ex:one a mroute:Route ; mroute:sourceFilter ex:one-filter ;
+    mroute:sourceBroker ex:in ; mroute:targetBroker ex:out ; mroute:targetTopic "y/1" .
+ex:one-filter a mroute:TopicFilter ; mroute:filterText "x/+" .
+ex:two a mroute:Route ; mroute:sourceFilter ex:two-filter ;
+    mroute:sourceBroker ex:out ; mroute:targetBroker ex:in ; mroute:targetTopic "x/2" .
+ex:two-filter a mroute:TopicFilter ; mroute:filterText "y/#" .

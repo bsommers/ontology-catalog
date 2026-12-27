@@ -179,7 +179,8 @@
       "iri": "https://bsommers.github.io/ontology-catalog/tier3/message-routing",
       "file": "ontologies/tier3/messaging/message-routing.ttl",
       "prefixes": {"mroute": "https://bsommers.github.io/ontology-catalog/tier3/message-routing#"},
-      "imports": ["assessment"]
+      "imports": ["assessment"],
+      "shapes": ["shapes/message-routing.shacl.ttl"]
     },
     {
       "id": "game-factory-lines",

@@ -1,0 +1,13 @@
+# breaks: DuplicateRoute
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:in a mroute:BrokerConnection . ex:out a mroute:BrokerConnection .
+ex:config a mroute:RoutingConfiguration ; mroute:unroutableAction mroute:nackUnroutable ;
+    mroute:hasBroker ex:in , ex:out ; mroute:hasRoute ex:one , ex:two .
+ex:one a mroute:Route ; mroute:sourceFilter ex:one-filter ;
+    mroute:sourceBroker ex:in ; mroute:targetBroker ex:out ; mroute:targetTopic "b" .
+ex:one-filter a mroute:TopicFilter ; mroute:filterText "a" .
+ex:two a mroute:Route ; mroute:sourceFilter ex:two-filter ;
+    mroute:sourceBroker ex:in ; mroute:targetBroker ex:out ; mroute:targetTopic "b" .
+ex:two-filter a mroute:TopicFilter ; mroute:filterText "a" .

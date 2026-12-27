@@ -1,0 +1,5 @@
+# breaks: ConfigurationShape
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:config a mroute:RoutingConfiguration .

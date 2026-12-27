@@ -1,0 +1,11 @@
+# breaks: RouteUnderDeny
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:rule a mroute:IngressRule ; mroute:ruleType "topic_shape" ; mroute:ruleAction mroute:rejectAction ; mroute:denies ex:deny .
+ex:deny a mroute:TopicFilter ; mroute:filterText "a/#" .
+ex:config a mroute:RoutingConfiguration ; mroute:unroutableAction mroute:nackUnroutable ; mroute:screensWith ex:chain ; mroute:hasRoute ex:r .
+ex:chain a mroute:RuleChain ; ia:hasPart ex:rule .
+ex:r a mroute:Route ; mroute:sourceFilter ex:r-filter .
+ex:r-filter a mroute:TopicFilter ; mroute:filterText "a/+" .

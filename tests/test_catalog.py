@@ -49,7 +49,8 @@ def test_declared_shapes_exist(cat):
                                "shapes/code-weakness.shacl.ttl",
                                "shapes/control-assurance.shacl.ttl",
                                "shapes/scholarly.shacl.ttl",
-                               "shapes/agent-capability.shacl.ttl"]
+                               "shapes/agent-capability.shacl.ttl",
+                               "shapes/message-routing.shacl.ttl"]
     assert all((cat.root / f).is_file() for f in cat.shape_files)
 
 

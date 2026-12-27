@@ -1,0 +1,11 @@
+# breaks: AllowedNotDenied
+@prefix mroute: <https://bsommers.github.io/ontology-catalog/tier3/message-routing#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:rule a mroute:IngressRule ; mroute:ruleType "topic_shape" ; mroute:ruleAction mroute:rejectAction ; mroute:denies ex:deny .
+ex:deny a mroute:TopicFilter ; mroute:filterText "a/#" .
+ex:config a mroute:RoutingConfiguration ; mroute:unroutableAction mroute:nackUnroutable ; mroute:screensWith ex:chain .
+ex:chain a mroute:RuleChain ; ia:hasPart ex:rule .
+ex:message a mroute:Message ; mroute:topicName "a/b" ; mroute:offeredTo ex:config .
+ex:screening a mroute:MessageScreening ; mroute:screens ex:message ; mroute:action mroute:allowAction .
