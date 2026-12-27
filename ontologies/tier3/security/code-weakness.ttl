@@ -20,7 +20,7 @@
         <https://bsommers.github.io/ontology-catalog/tier2/assessment> ;
     ocat:tier "3" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
-    owl:versionInfo "0.1.0" .
+    owl:versionInfo "0.1.1" .
 
 ### Scanning
 
@@ -192,8 +192,9 @@ cw:labels a owl:ObjectProperty , owl:FunctionalProperty ;
 
 cw:capabilityOf a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:subPropertyOf cco:ont00001982 ;
-    rdfs:label "capability of"@en ;
-    skos:definition "x capability of y iff the declared capability x states what the detector y finds."@en ;
+    rdfs:label "declared capability of"@en ;
+    skos:definition "x declared capability of y iff the declared capability x states what the detector y finds."@en ;
+    skos:scopeNote "Not the Common Core property labelled capability of, which relates an agent capability to the agent it inheres in. A declared capability is information about a detector, and a detector is software, not an agent."@en ;
     rdfs:domain cw:DeclaredCapability ;
     rdfs:range cw:Detector .
 

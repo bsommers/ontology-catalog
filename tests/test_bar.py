@@ -272,9 +272,21 @@ def test_item3_a_term_copied_under_its_own_label(catalog_copy):
     _assert_finding(found, 3, TURTLE, "scholarly#InformationContentEntity")
 
 
-def test_item3_a_property_with_an_imported_label_is_a_notice(cat, graphs):
-    assert any("capabilityOf" in n and "ont00001889" in n for n in bar.notices(cat, graphs))
-    assert not any("InformationContentEntity" in n for n in bar.notices(cat, graphs))
+def test_item3_a_property_with_an_imported_label_is_a_notice(catalog_copy):
+    _append(catalog_copy, TURTLE,
+            'sch:capabilityOf a owl:ObjectProperty ; rdfs:label "Capability  of"@en ; '
+            'skos:definition "x capability of y iff x is said of y."@en .')
+    cat = Catalog(catalog_copy)
+    graphs, parse = checks.parse_modules(cat)
+    assert parse == []
+    notices = bar.notices(cat, graphs)
+    assert any("scholarly#capabilityOf" in n and "ont00001889" in n for n in notices)
+    assert not any("copied" in f.message or "capabilityOf" in f.message
+                   for f in bar.check_module(cat, "scholarly", graphs, []))
+
+
+def test_the_catalog_has_no_notice(cat, graphs):
+    assert bar.notices(cat, graphs) == []
 
 
 # Item 7: addresses.
