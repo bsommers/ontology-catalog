@@ -1,0 +1,21 @@
+{
+"schema_version": 1,
+"suite": "inputs",
+"firewall_verdicts": {
+"rules": [
+{"type": "max_payload_bytes", "max_bytes": 64, "action": "reject"},
+{"type": "topic_shape", "deny": ["$SYS/#", "+/admin"], "action": "reject"},
+{"type": "rate_limit", "action": "drop"},
+{"type": "content_guard", "action": "reject"}
+],
+"cooldown": {"enforce": true}
+},
+"router_delivery": {
+"unroutable": {"source_broker": "src", "dlq_broker": "dlq_b", "topic": "unmatched/topic"},
+"fanout": {"source_broker": "mqtt_src", "source_topic": "telemetry/+", "message_topic": "telemetry/dev1",
+"routes": [
+{"target_broker": "amqp_t1", "target_topic": "amqp.telemetry"},
+{"target_broker": "kafka_t2", "target_topic": "kafka.telemetry"}
+]}
+}
+}

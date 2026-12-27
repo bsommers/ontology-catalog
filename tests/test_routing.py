@@ -1,4 +1,5 @@
 """`ocat convert-routing`: the mapping, what it refuses, and the committed data."""
+import collections
 import copy
 import json
 import os
@@ -9,7 +10,7 @@ import pytest
 from rdflib import RDF, Graph, Literal, Namespace
 
 from ontology_catalog import cli
-from ontology_catalog.checks import shacl_report
+from ontology_catalog.checks import rdfs_entail, shacl_report
 from ontology_catalog.routing import convert_routing, reduce_vectors
 from conftest import ROOT
 
@@ -333,3 +334,116 @@ def test_a_warning_is_listed_and_a_violation_refused(tmp_path, capsys, monkeypat
     out = tmp_path / "bad.ttl"
     assert cli.main(["convert-routing", str(paths[0]), "--validate", "--out", str(out)]) == 1
     assert not out.exists()
+
+
+# The committed data.
+
+VENDORED = ROOT / "vendor/postoffice"
+FILES = [VENDORED / f"{n}.json" for n in ("topic_matching", "firewall_verdicts", "router_delivery", "inputs")]
+OUTPUT = ROOT / "data/tier4/postoffice-routing.ttl"
+ATTRIBUTION = ("Source: the repository PostOffice at commit a9ccd3c, licensed Apache-2.0, "
+               "reduced to the fields that are mapped and converted.")
+
+
+@pytest.fixture(scope="module")
+def committed() -> Graph:
+    return Graph().parse(OUTPUT, format="turtle")
+
+
+@pytest.fixture(scope="module")
+def real(committed, merged) -> Graph:
+    return rdfs_entail(committed, merged)
+
+
+def _answers(real: Graph, number: int) -> list[list]:
+    path, = (ROOT / "queries/message-routing").glob(f"cq{number}-*.rq")
+    return [[None if v is None else str(v) for v in row] for row in real.query(path.read_text())]
+
+
+def test_the_committed_data_is_current(tmp_path):
+    out = tmp_path / "out.ttl"
+    args = ["convert-routing", *map(str, FILES), "--attribution", ATTRIBUTION, "--validate", "--out", str(out)]
+    assert cli.main(args) == 0
+    assert out.read_bytes() == OUTPUT.read_bytes()
+
+
+def test_the_vendored_vectors_are_in_reduced_form():
+    for path in FILES[:3]:
+        text, errors = reduce_vectors(json.loads(path.read_text()))
+        assert errors == [] and text == path.read_text(), path.name
+    assert (VENDORED / "LICENSE").read_text().lstrip().startswith("Apache License")
+
+
+def test_the_committed_data_passes_every_shape_with_no_result(cat, merged, committed):
+    conforms, results, report = shacl_report(cat, committed, merged)
+    assert conforms and not list(results.objects(None, SH.result)), report
+
+
+def test_the_committed_data_says_what_it_is():
+    head = " ".join(OUTPUT.read_text().split("@prefix")[0].replace("#", " ").split())
+    assert "PostOffice" in head and "a9ccd3c" in head and "Apache-2.0" in head
+    assert "not recorded traffic" in head and "cannot show the code wrong" in head
+
+
+@pytest.mark.parametrize("kind, count", [
+    (MR.Route, 11), (MR.TopicMessage, 27), (MR.MessageScreening, 13), (ASSESS.Verdict, 9),
+    (MR.DeliveryRecord, 4), (MR.RoutingConfiguration, 6),
+])
+def test_counts(committed, kind, count):
+    assert len(set(committed.subjects(RDF.type, kind))) == count
+
+
+def test_every_recorded_match_in_the_vectors_is_in_the_data(committed):
+    cases = json.loads(FILES[0].read_text())["trie_cases"]
+    recorded = sum(len(c["matched_routes"]) for c in cases)
+    fanout, = [c for c in json.loads(FILES[2].read_text())["cases"] if "policy" not in c]
+    published = sum(len(v) for k, v in fanout.items() if k.endswith("_published"))
+    assert (recorded, published) == (22, 2)
+    assert len(list(committed.subject_objects(MR.recordedMatch))) == 24
+
+
+def test_question_1_finds_the_recorded_matches_and_nothing_else(committed, real):
+    found = {(r[0], r[2]) for r in _answers(real, 1)}
+    recorded = {(str(m), str(r)) for m, r in committed.subject_objects(MR.recordedMatch)}
+    assert len(recorded) == 24 and found == recorded
+    assert len(_answers(real, 1)) == 24
+
+
+def test_question_1_agrees_with_the_pair_cases(merged):
+    pairs = json.loads(FILES[0].read_text())["pair_cases"]
+    assert len(pairs) == 8
+    path, = (ROOT / "queries/message-routing").glob("cq1-*.rq")
+    for case in pairs:
+        data = Graph().parse(format="turtle", data=f"""
+            @prefix mroute: <{MR}> . @prefix ex: <https://example.org/t/> .
+            ex:c mroute:hasRoute ex:r . ex:r mroute:sourceFilter ex:f . ex:f mroute:filterText "{case['pattern']}" .
+            ex:m a mroute:TopicMessage ; mroute:offeredTo ex:c ; mroute:topicName "{case['topic']}" .""")
+        assert bool(list(data.query(path.read_text()))) is case["matches"], case
+
+
+def test_the_invalid_patterns_of_the_vectors_break_the_rule(cat, merged):
+    bad = json.loads(FILES[0].read_text())["invalid_patterns"]
+    assert len(bad) == 3
+    for case in bad:
+        assert case["valid"] is False
+        data = Graph().parse(format="turtle", data=f"""
+            @prefix mroute: <{MR}> . @prefix ex: <https://example.org/t/> .
+            ex:r a mroute:Route ; mroute:sourceFilter ex:f . ex:f mroute:filterText "{case['pattern']}" .""")
+        conforms, _, report = shacl_report(cat, data, merged)
+        assert not conforms and "whole last level" in report, case
+
+
+def test_questions_2_to_4_on_the_real_data(real):
+    name = lambda iri: iri.rsplit("/", 1)[-1]
+    screened = _answers(real, 2)
+    assert len(screened) == 13
+    assert collections.Counter(r[2] for r in screened) == {"allow": 4, "reject": 7, "drop": 2}
+    assert collections.Counter(r[4] for r in screened) == {
+        None: 4, "malformed": 3, "forbidden topic": 2, "oversize": 1, "schema mismatch": 1, "rate exceeded": 1,
+        "cooled": 1}
+    assert [(name(r[0]), r[2], r[3], r[4], r[5]) for r in _answers(real, 3)] == [
+        ("unroutable_policy_dlq", "dead-letter", "true", "false", "1"),
+        ("unroutable_policy_drop", "discard", "true", "false", "0"),
+        ("unroutable_policy_nack", "negatively acknowledge", "false", "true", "0")]
+    assert [(r[1], r[2], r[3], r[4]) for r in _answers(real, 4)] == [
+        ("$SYS/#", "topic_shape", "reject", None), ("+/admin", "topic_shape", "reject", None)]

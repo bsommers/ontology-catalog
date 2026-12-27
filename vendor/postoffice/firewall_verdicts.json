@@ -1,0 +1,19 @@
+{
+"schema_version": 1,
+"suite": "firewall_verdicts",
+"steps": [
+{"broker": "mqtt_edge", "expected_verdict": {"action": "allow", "category": null, "rule": null}, "step": "valid_message_1", "topic": "devices/dev-a/telemetry"},
+{"broker": "mqtt_edge", "expected_verdict": {"action": "reject", "category": "oversize", "rule": "max_payload_bytes"}, "step": "oversize_payload", "topic": "devices/dev-b/telemetry"},
+{"broker": "mqtt_edge", "expected_verdict": {"action": "reject", "category": "forbidden_topic", "rule": "topic_shape"}, "step": "denied_topic_admin", "topic": "devices/admin"},
+{"broker": "mqtt_edge", "expected_verdict": {"action": "reject", "category": "forbidden_topic", "rule": "topic_shape"}, "step": "denied_sys_topic", "topic": "$SYS/broker/load"},
+{"broker": "mqtt_edge", "expected_verdict": {"action": "reject", "category": "schema_mismatch", "rule": "content_guard"}, "step": "content_out_of_range", "topic": "devices/dev-c/telemetry"},
+{"broker": "mqtt_edge", "expected_verdict": {"action": "allow", "category": null, "rule": null}, "step": "rate_limit_first_allowed", "topic": "devices/dev-r/telemetry"},
+{"broker": "mqtt_edge", "expected_verdict": {"action": "allow", "category": null, "rule": null}, "step": "rate_limit_second_allowed", "topic": "devices/dev-r/telemetry"},
+{"broker": "mqtt_edge", "expected_verdict": {"action": "drop", "category": "rate_exceeded", "rule": "rate_limit"}, "step": "rate_limit_exceeded_drop", "topic": "devices/dev-r/telemetry"},
+{"broker": "mqtt_edge", "expected_verdict": {"action": "reject", "category": "malformed", "rule": "content_guard"}, "step": "quarantine_strike_1", "topic": "devices/dev-q/telemetry"},
+{"broker": "mqtt_edge", "expected_verdict": {"action": "reject", "category": "malformed", "rule": "content_guard"}, "step": "quarantine_strike_2", "topic": "devices/dev-q/telemetry"},
+{"broker": "mqtt_edge", "expected_verdict": {"action": "reject", "category": "malformed", "rule": "content_guard"}, "step": "quarantine_strike_3_triggers_cooldown", "topic": "devices/dev-q/telemetry"},
+{"broker": "mqtt_edge", "expected_verdict": {"action": "drop", "category": "cooled", "rule": "cooldown"}, "step": "quarantined_sender_blocked_even_on_valid_payload", "topic": "devices/dev-q/telemetry"},
+{"broker": "mqtt_edge", "expected_verdict": {"action": "allow", "category": null, "rule": null}, "step": "quarantine_expired_after_cooldown", "topic": "devices/dev-q/telemetry"}
+]
+}
