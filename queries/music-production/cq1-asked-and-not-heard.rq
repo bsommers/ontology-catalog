@@ -1,0 +1,9 @@
+# Which instruments did a track ask for that no blind listener named?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX mprod: <https://bsommers.github.io/ontology-catalog/tier3/music-production#>
+SELECT ?track ?instrument WHERE {
+    ?t mprod:asksFor ?instrument ; rdfs:label ?track ; mprod:hasTune/^mprod:takeOf/^mprod:masteredFrom ?m .
+    FILTER EXISTS { ?r mprod:reportsOn ?m ; mprod:madeBlind true }
+    FILTER NOT EXISTS { ?r mprod:reportsOn ?m ; mprod:madeBlind true ; mprod:hears ?instrument }
+}
+ORDER BY ?track ?instrument

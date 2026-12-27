@@ -1,0 +1,7 @@
+# breaks: OneArchetype
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dprod: <https://bsommers.github.io/ontology-catalog/tier2/digital-production#> .
+@prefix mprod: <https://bsommers.github.io/ontology-catalog/tier3/music-production#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:p a dprod:PersonaSpecification ; dprod:hasArchetype dprod:maker , dprod:inspector .

@@ -1,0 +1,77 @@
+# Rules for music production data. Each rule is a named shape, so a result says which
+# rule was broken.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix mprod: <https://bsommers.github.io/ontology-catalog/tier3/music-production#> .
+@prefix mprods: <https://bsommers.github.io/ontology-catalog/shapes/music-production#> .
+
+mprods:AlbumShape a sh:NodeShape ;
+    sh:targetClass mprod:AlbumDesign ;
+    sh:property mprods:AlbumHasTrack .
+
+mprods:AlbumHasTrack a sh:PropertyShape ;
+    sh:path mprod:hasTrack ;
+    sh:minCount 1 ;
+    sh:message "An album design has at least one track design." .
+
+mprods:TrackShape a sh:NodeShape ;
+    sh:targetClass mprod:TrackDesign ;
+    sh:property mprods:TrackHasTune .
+
+mprods:TrackHasTune a sh:PropertyShape ;
+    sh:path mprod:hasTune ;
+    sh:minCount 1 ;
+    sh:message "A track design has at least one tune design." .
+
+mprods:TakeShape a sh:NodeShape ;
+    sh:targetClass mprod:MusicTake ;
+    sh:property mprods:TakeOfOneTune .
+
+mprods:TakeOfOneTune a sh:PropertyShape ;
+    sh:path mprod:takeOf ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:message "A music take is of exactly one tune design." .
+
+mprods:MasterShape a sh:NodeShape ;
+    sh:targetClass mprod:TrackMaster ;
+    sh:property mprods:MasterHasTake .
+
+mprods:MasterHasTake a sh:PropertyShape ;
+    sh:path mprod:masteredFrom ;
+    sh:minCount 1 ;
+    sh:message "A track master is mastered from at least one music take." .
+
+mprods:ReportShape a sh:NodeShape ;
+    sh:targetClass mprod:ListeningReport ;
+    sh:property mprods:ReportHasOneSubject , mprods:ReportSaysIfBlind .
+
+mprods:ReportHasOneSubject a sh:PropertyShape ;
+    sh:path mprod:reportsOn ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:message "A listening report is on exactly one information asset." .
+
+mprods:ReportSaysIfBlind a sh:PropertyShape ;
+    sh:path mprod:madeBlind ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:boolean ;
+    sh:message "A listening report states once whether its listener was told what was asked for." .
+
+mprods:AskedAndNotHeard a sh:NodeShape ;
+    sh:targetClass mprod:TrackDesign ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "No blind report on this track's master names an instrument the track asks for. It is a warning because listeners make mistakes: a person decides by ear." ;
+        sh:select """
+            PREFIX mprod: <https://bsommers.github.io/ontology-catalog/tier3/music-production#>
+            SELECT DISTINCT $this ?value WHERE {
+                $this mprod:asksFor ?value ; mprod:hasTune/^mprod:takeOf/^mprod:masteredFrom ?master .
+                ?some mprod:reportsOn ?master ; mprod:madeBlind true .
+                FILTER NOT EXISTS {
+                    $this mprod:hasTune/^mprod:takeOf/^mprod:masteredFrom ?m .
+                    ?report mprod:reportsOn ?m ; mprod:madeBlind true ; mprod:hears ?value .
+                }
+            }
+        """ ] .

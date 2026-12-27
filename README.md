@@ -7,15 +7,17 @@ both shares one set of meanings. The second domain is repository ecosystems: rep
 owners and packages, and the evidence for how they depend on one another. A third is
 code weakness: what detectors report about weaknesses in source code, and how a detector does on
 samples whose answer is known. A fourth is scholarly reading: works, reading lists, the links between
-works and what each statement cites.
+works and what each statement cites. A fifth is music production: album forges, their personas, and what
+listeners report. It shares a general module for digital factories with games.
 
 ## The stack
 
 | Tier | What | Modules |
 |---|---|---|
 | 1 upper | BFO 2020 | `vendor/bfo` |
-| 2 middle | CCO 2.x and the catalog's cross-domain extensions | `vendor/cco`, `information-asset` (`ia:`), `software-development` (`sd:`), `assessment` (`assess:`) |
+| 2 middle | CCO 2.x and the catalog's cross-domain extensions | `vendor/cco`, `information-asset` (`ia:`), `software-development` (`sd:`), `assessment` (`assess:`), `digital-production` (`dprod:`) |
 | 3 domain | games | `game-action` (`gact:`), `game-core` (`game:`), `game-asset` (`gasset:`), `game-production` (`gprod:`), `game-factory-lines` (the source packs) |
+| 3 domain | music | `music-production` (`mprod:`) |
 | 3 domain | repository ecosystems | `repo-ecosystem` (`reco:`) |
 | 3 domain | code weakness | `code-weakness` (`cw:`) |
 | 3 domain | control assurance | `control-assurance` (`ca:`) |
@@ -32,10 +34,13 @@ graph BT
   cco --> ia[information-asset]
   ia --> sd[software-development]
   ia --> assess[assessment]
+  sd --> dprod[digital-production]
+  dprod --> mprod[music-production]
   sd --> gact[game-action]
   gact --> game[game-core]
   game --> gasset[game-asset]
   gasset --> gprod[game-production]
+  dprod --> gprod
   sd --> reco[repo-ecosystem]
   assess --> reco
   sd --> cw[code-weakness]
@@ -60,7 +65,7 @@ uv run ocat modules          # list modules by tier
 uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 17 s)
                              # shapes come from the modules that declare them in catalog.json
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 1288 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 1325 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
@@ -93,7 +98,7 @@ or no Java).
 ## What is generated and what is hand-written
 
 Hand-written: `ontologies/meta.ttl`, `ontologies/tier2/*`, `game-core`, `game-asset`,
-`game-production`, `repo-ecosystem`, `code-weakness`, `control-assurance`, `scholarly`, `shapes/`,
+`game-production`, `repo-ecosystem`, `code-weakness`, `control-assurance`, `scholarly`, `music-production`, `shapes/`,
 `examples/tier4/` other than `knights.ttl`, `isometric-builder.ttl`, `lantern-ferry.ttl` and
 `alphascan-import.ttl`, `examples/game/`, `examples/sarif/`, `examples/fixtures/`,
 `queries/`, and `mappings/game-factory-lines.json` (the alignment table).
@@ -117,6 +122,9 @@ of them is stale. `examples/tier4/alphascan-import.ttl` is written by `ocat conv
   competency questions.
 - [docs/code-weakness.md](docs/code-weakness.md): the code weakness module, its rules and competency
   questions.
+- [docs/music-production.md](docs/music-production.md): albums, takes, masters and what listeners report.
+- [docs/digital-production.md](docs/digital-production.md): factories and forges in general, the persona
+  archetypes, and how the game modules use them.
 - [docs/scholarly.md](docs/scholarly.md): the scholarly module, its rules, competency questions and
   importer.
 - [docs/modeling-decisions.md](docs/modeling-decisions.md): why things sit where they do in BFO and CCO.

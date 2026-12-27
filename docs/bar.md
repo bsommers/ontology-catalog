@@ -1,8 +1,8 @@
 # The bar
 
 A new tier 3 module has to meet nine items. A module is held to them when its entry in
-`catalog.json` has `"bar": true`. That is so for `code-weakness`, `control-assurance` and
-`scholarly`. Older modules are not held to them.
+`catalog.json` has `"bar": true`. That is so for `code-weakness`, `control-assurance`,
+`music-production` and `scholarly`. Older modules are not held to them.
 
 `ocat check` fails on a finding for a held module. Each finding names the item, the module and the
 file. `ocat bar [MODULE]` prints every item for every tier 3 module, or for one. It exits 1 when a

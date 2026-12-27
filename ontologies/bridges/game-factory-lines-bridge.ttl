@@ -4,6 +4,7 @@
 @prefix ab: <https://bsommers.github.io/game-factory-lines/vocab/ab#> .
 @prefix cco: <https://www.commoncoreontologies.org/> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix dprod: <https://bsommers.github.io/ontology-catalog/tier2/digital-production#> .
 @prefix flx: <https://bsommers.github.io/game-factory-lines/vocab/flx#> .
 @prefix fm: <https://bsommers.github.io/game-factory-foreman/vocab/fm#> .
 @prefix gact: <https://bsommers.github.io/ontology-catalog/tier3/game-action#> .
@@ -32,17 +33,17 @@
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
     owl:versionInfo "0.2.0" .
 
-flx:Factory owl:equivalentClass gprod:GameFactory ;
+flx:Factory owl:equivalentClass dprod:Factory ;
     skos:closeMatch cco:ont00000192 ;
     ocat:alignment "revised" ;
     ocat:alignmentNote "Declared an independent continuant (close to cco:Facility). Everything a factory has (lines, stations, bindings, edges) is a plan its runs follow, so the catalog makes it a pipeline definition."@en .
 
-flx:Line owl:equivalentClass gprod:ProductionLine ;
+flx:Line owl:equivalentClass dprod:ProductionLine ;
     skos:closeMatch obo:BFO_0000027 ;
     ocat:alignment "revised" ;
     ocat:alignmentNote "Declared a BFO object aggregate, whose members must be material objects; stations are not. A line is part of the factory plan."@en .
 
-flx:Station owl:equivalentClass gprod:Station ;
+flx:Station owl:equivalentClass dprod:Station ;
     skos:closeMatch cco:ont00000323 ;
     skos:relatedMatch cco:ont00000228 ;
     ocat:alignment "revised" ;
@@ -61,7 +62,7 @@ flx:Artifact owl:equivalentClass gprod:ProductionArtifact ;
     skos:closeMatch cco:ont00000958 ;
     ocat:alignment "agrees" .
 
-flx:Run owl:equivalentClass gprod:ProductionRun ;
+flx:Run owl:equivalentClass dprod:ProductionRun ;
     skos:closeMatch cco:ont00000228 ;
     ocat:alignment "agrees" .
 
@@ -228,7 +229,7 @@ fm:OperationalRecord owl:equivalentClass gprod:RegisterRecord ;
     ocat:alignment "agrees" ;
     ocat:alignmentNote "The abstract parent of the eight foreman record types; it adds nothing to flx:Record."@en .
 
-fm:PersonaRole owl:equivalentClass gprod:PersonaRole ;
+fm:PersonaRole owl:equivalentClass dprod:PersonaRole ;
     ocat:alignment "agrees" .
 
 fm:Repo rdfs:subClassOf sd:SoftwareRepository ;
@@ -284,13 +285,13 @@ gf:Forge rdfs:subClassOf gprod:ProductionTool ;
 gf:ForgeDraft rdfs:subClassOf gprod:ProductionArtifact ;
     ocat:alignment "agrees" .
 
-flx:hasLine owl:equivalentProperty gprod:hasLine ;
+flx:hasLine owl:equivalentProperty dprod:hasLine ;
     ocat:alignment "mapped" .
 
-flx:hasStation owl:equivalentProperty gprod:hasStation ;
+flx:hasStation owl:equivalentProperty dprod:hasStation ;
     ocat:alignment "mapped" .
 
-flx:boundTo owl:equivalentProperty gprod:boundTo ;
+flx:boundTo owl:equivalentProperty dprod:boundTo ;
     ocat:alignment "mapped" .
 
 flx:hasPort owl:equivalentProperty gprod:hasPort ;

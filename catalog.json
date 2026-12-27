@@ -61,6 +61,15 @@
       "shapes": ["shapes/assessment.shacl.ttl"]
     },
     {
+      "id": "digital-production",
+      "tier": 2,
+      "iri": "https://bsommers.github.io/ontology-catalog/tier2/digital-production",
+      "file": "ontologies/tier2/digital-production.ttl",
+      "prefixes": {"dprod": "https://bsommers.github.io/ontology-catalog/tier2/digital-production#"},
+      "imports": ["software-development"],
+      "shapes": ["shapes/digital-production.shacl.ttl"]
+    },
+    {
       "id": "game-action",
       "tier": 3,
       "iri": "https://bsommers.github.io/ontology-catalog/tier3/game-action",
@@ -91,8 +100,18 @@
       "iri": "https://bsommers.github.io/ontology-catalog/tier3/game-production",
       "file": "ontologies/tier3/game/game-production.ttl",
       "prefixes": {"gprod": "https://bsommers.github.io/ontology-catalog/tier3/game-production#"},
-      "imports": ["game-asset"],
+      "imports": ["game-asset", "digital-production"],
       "shapes": ["shapes/game.shacl.ttl"]
+    },
+    {
+      "id": "music-production",
+      "tier": 3,
+      "iri": "https://bsommers.github.io/ontology-catalog/tier3/music-production",
+      "file": "ontologies/tier3/music/music-production.ttl",
+      "prefixes": {"mprod": "https://bsommers.github.io/ontology-catalog/tier3/music-production#"},
+      "imports": ["digital-production"],
+      "shapes": ["shapes/music-production.shacl.ttl"],
+      "bar": true
     },
     {
       "id": "repo-ecosystem",

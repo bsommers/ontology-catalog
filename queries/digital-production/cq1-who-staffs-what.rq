@@ -1,0 +1,9 @@
+# Which persona staffs each station, and what kind of duty is it?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX dprod: <https://bsommers.github.io/ontology-catalog/tier2/digital-production#>
+SELECT ?station ?persona ?archetype WHERE {
+    ?s dprod:staffedBy ?p ; rdfs:label ?station .
+    ?p dprod:hasArchetype ?a ; rdfs:label ?persona .
+    BIND (STRAFTER(STR(?a), "#") AS ?archetype)
+}
+ORDER BY ?station

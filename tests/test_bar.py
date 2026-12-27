@@ -11,7 +11,7 @@ from ontology_catalog import bar, bar_data, checks, cli, generate, logic
 from ontology_catalog.catalog import Catalog, CatalogError
 from conftest import ROOT
 
-HELD = ["code-weakness", "control-assurance", "scholarly"]
+HELD = ["music-production", "code-weakness", "control-assurance", "scholarly"]
 FIXTURES = "examples/fixtures/scholarly"
 QUERIES = "queries/scholarly"
 TURTLE = "ontologies/tier3/scholarly/scholarly.ttl"
@@ -44,7 +44,7 @@ def _assert_finding(found, item, rel, words):
     assert str(hits[0]).startswith(f"[bar item {item}] {hits[0].module}: {rel}: ")
 
 
-def test_only_the_three_new_modules_are_held_to_the_bar(cat):
+def test_only_the_newer_modules_are_held_to_the_bar(cat):
     assert [m.id for m in bar.held(cat)] == HELD
 
 

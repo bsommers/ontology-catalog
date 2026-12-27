@@ -1,0 +1,45 @@
+# Tier 4 example: an album forge, one invented album made with it, and what two listeners reported.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dprod: <https://bsommers.github.io/ontology-catalog/tier2/digital-production#> .
+@prefix mprod: <https://bsommers.github.io/ontology-catalog/tier3/music-production#> .
+@prefix ex: <https://example.org/forge/> .
+
+### The plan
+
+ex:factory a mprod:MusicFactory ; rdfs:label "Example music factory" ; dprod:hasLine ex:music , ex:check .
+ex:forge a mprod:AlbumForge ; rdfs:label "Example album forge" ; dprod:hasLine ex:music , ex:art , ex:check .
+ex:music a dprod:ProductionLine ; rdfs:label "Music" ; dprod:hasStation ex:write , ex:generate , ex:master .
+ex:art a dprod:ProductionLine ; rdfs:label "Artwork" ; dprod:hasStation ex:paint .
+ex:check a dprod:ProductionLine ; rdfs:label "Checking" ; dprod:hasStation ex:listen , ex:judge , ex:release .
+
+ex:write a dprod:Station ; rdfs:label "Write the tunes" ; dprod:staffedBy mprod:tunesmith .
+ex:generate a dprod:Station ; rdfs:label "Generate the takes" ; dprod:staffedBy mprod:sessionManager ; dprod:boundTo ex:generator .
+ex:master a dprod:Station ; rdfs:label "Join and master" ; dprod:staffedBy mprod:masteringEngineer .
+ex:paint a dprod:Station ; rdfs:label "Paint the covers" ; dprod:staffedBy mprod:artMaker .
+ex:listen a dprod:Station ; rdfs:label "Listen blind" ; dprod:staffedBy mprod:blindListener ; dprod:checksOutputOf ex:generate , ex:master .
+ex:judge a dprod:Station ; rdfs:label "Judge against the idea" ; dprod:staffedBy mprod:producer ; dprod:checksOutputOf ex:write .
+ex:release a dprod:Gate ; rdfs:label "Decide on release" ; dprod:staffedBy mprod:labelOwner ; dprod:checksOutputOf ex:master .
+ex:generator a dprod:ProductionTool ; rdfs:label "Example music generator" .
+
+ex:tunesmithRole a dprod:PersonaRole ; rdfs:label "the tunesmith's role in the example run" .
+mprod:tunesmith dprod:specifiesRole ex:tunesmithRole .
+
+### One album
+
+ex:profile a mprod:GenreProfile ; rdfs:label "Harbour folk" .
+ex:album a mprod:AlbumDesign ; rdfs:label "Nets at Noon" ; dprod:usesProfile ex:profile ; mprod:hasTrack ex:track1 .
+ex:track1 a mprod:TrackDesign ; rdfs:label "The Slow Buoy" ; mprod:hasTune ex:tune1 ; mprod:asksFor "fiddle" , "wooden flute" .
+ex:tune1 a mprod:TuneDesign ; rdfs:label "The Slow Buoy, a waltz" .
+
+ex:run a dprod:ProductionRun ; dprod:runOf ex:forge .
+ex:execution1 a dprod:StationExecution ; dprod:partOfRun ex:run ; dprod:executesStation ex:generate ; dprod:outputsArtifact ex:take1 .
+ex:execution2 a dprod:StationExecution ; dprod:partOfRun ex:run ; dprod:executesStation ex:generate ; dprod:outputsArtifact ex:take2 .
+ex:take1 a mprod:MusicTake ; rdfs:label "The Slow Buoy, take 1" ; mprod:takeOf ex:tune1 .
+ex:take2 a mprod:MusicTake ; rdfs:label "The Slow Buoy, take 2" ; mprod:takeOf ex:tune1 .
+ex:cover a mprod:ArtworkTake ; rdfs:label "Front cover, take 1" .
+ex:master1 a mprod:TrackMaster ; rdfs:label "The Slow Buoy, master" ; mprod:masteredFrom ex:take2 .
+
+### What was heard. The two reports disagree, and that is data and not an error.
+
+ex:report1 a mprod:ListeningReport ; rdfs:label "First listening" ; mprod:reportsOn ex:master1 ; mprod:madeBlind true ; mprod:hears "fiddle" , "zither" .
+ex:report2 a mprod:ListeningReport ; rdfs:label "Second listening" ; mprod:reportsOn ex:master1 ; mprod:madeBlind true ; mprod:hears "fiddle" .

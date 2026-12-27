@@ -1,0 +1,79 @@
+{
+ "cq1-who-staffs-what": [
+  [
+   "Decide on release",
+   "label owner",
+   "owner"
+  ],
+  [
+   "Generate the takes",
+   "session manager",
+   "supervisor"
+  ],
+  [
+   "Join and master",
+   "mastering engineer",
+   "maker"
+  ],
+  [
+   "Judge against the idea",
+   "producer",
+   "director"
+  ],
+  [
+   "Listen blind",
+   "blind listener",
+   "inspector"
+  ],
+  [
+   "Paint the covers",
+   "art maker",
+   "maker"
+  ],
+  [
+   "Write the tunes",
+   "tunesmith",
+   "maker"
+  ]
+ ],
+ "cq2-unchecked-stations": [
+  [
+   "Decide on release",
+   "owner"
+  ],
+  [
+   "Judge against the idea",
+   "director"
+  ],
+  [
+   "Listen blind",
+   "inspector"
+  ],
+  [
+   "Paint the covers",
+   "maker"
+  ]
+ ],
+ "cq3-checks-and-checkers": [
+  [
+   "Generate the takes",
+   "Listen blind",
+   "false"
+  ],
+  [
+   "Join and master",
+   "Decide on release",
+   "true"
+  ],
+  [
+   "Join and master",
+   "Listen blind",
+   "false"
+  ],
+  [
+   "Write the tunes",
+   "Judge against the idea",
+   "false"
+  ]
+ ]
+}

@@ -1,0 +1,69 @@
+# Rules for factory and forge data. Each rule is a named shape, so a result says which
+# rule was broken.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dprod: <https://bsommers.github.io/ontology-catalog/tier2/digital-production#> .
+@prefix dprods: <https://bsommers.github.io/ontology-catalog/shapes/digital-production#> .
+
+dprods:FactoryShape a sh:NodeShape ;
+    sh:targetClass dprod:Factory ;
+    sh:property dprods:FactoryHasLine .
+
+dprods:FactoryHasLine a sh:PropertyShape ;
+    sh:path dprod:hasLine ;
+    sh:minCount 1 ;
+    sh:message "A factory has at least one production line." .
+
+dprods:LineShape a sh:NodeShape ;
+    sh:targetClass dprod:ProductionLine ;
+    sh:property dprods:LineHasStation .
+
+dprods:LineHasStation a sh:PropertyShape ;
+    sh:path dprod:hasStation ;
+    sh:minCount 1 ;
+    sh:message "A production line has at least one station." .
+
+dprods:PersonaShape a sh:NodeShape ;
+    sh:targetClass dprod:PersonaSpecification ;
+    sh:property dprods:OneArchetype .
+
+dprods:OneArchetype a sh:PropertyShape ;
+    sh:path dprod:hasArchetype ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:message "A persona specification has exactly one archetype, the kind of duty it mainly states." .
+
+dprods:GateShape a sh:NodeShape ;
+    sh:targetClass dprod:Gate ;
+    sh:property dprods:GateChecksSomething .
+
+dprods:GateChecksSomething a sh:PropertyShape ;
+    sh:path dprod:checksOutputOf ;
+    sh:minCount 1 ;
+    sh:message "A gate states at least one station whose output it checks." .
+
+dprods:NoOneChecksTheirOwnWork a sh:NodeShape ;
+    sh:targetClass dprod:Station ;
+    sh:sparql [
+        sh:message "A station is not staffed by a persona that also staffs a station whose output it checks." ;
+        sh:select """
+            PREFIX dprod: <https://bsommers.github.io/ontology-catalog/tier2/digital-production#>
+            SELECT DISTINCT $this WHERE {
+                $this dprod:checksOutputOf ?made ; dprod:staffedBy ?persona .
+                ?made dprod:staffedBy ?persona .
+            }
+        """ ] .
+
+dprods:UncheckedMaker a sh:NodeShape ;
+    sh:targetClass dprod:Station ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "No station checks the output of this one, which a maker staffs." ;
+        sh:select """
+            PREFIX dprod: <https://bsommers.github.io/ontology-catalog/tier2/digital-production#>
+            SELECT DISTINCT $this WHERE {
+                $this dprod:staffedBy ?persona .
+                ?persona dprod:hasArchetype dprod:maker .
+                FILTER NOT EXISTS { ?check dprod:checksOutputOf $this }
+            }
+        """ ] .

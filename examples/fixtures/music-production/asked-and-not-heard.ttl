@@ -1,0 +1,11 @@
+# breaks: AskedAndNotHeard
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dprod: <https://bsommers.github.io/ontology-catalog/tier2/digital-production#> .
+@prefix mprod: <https://bsommers.github.io/ontology-catalog/tier3/music-production#> .
+@prefix ex: <https://example.org/fixture/> .
+
+ex:t a mprod:TrackDesign ; mprod:hasTune ex:u ; mprod:asksFor "wooden flute" .
+ex:u a mprod:TuneDesign .
+ex:k a mprod:MusicTake ; mprod:takeOf ex:u .
+ex:m a mprod:TrackMaster ; mprod:masteredFrom ex:k .
+ex:r a mprod:ListeningReport ; mprod:reportsOn ex:m ; mprod:madeBlind true ; mprod:hears "fiddle" .

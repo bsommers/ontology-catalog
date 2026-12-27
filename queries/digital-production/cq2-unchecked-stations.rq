@@ -1,0 +1,9 @@
+# Which stations does nobody check, whoever staffs them?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX dprod: <https://bsommers.github.io/ontology-catalog/tier2/digital-production#>
+SELECT ?station ?archetype WHERE {
+    ?s a dprod:Station ; rdfs:label ?station ; dprod:staffedBy/dprod:hasArchetype ?a .
+    BIND (STRAFTER(STR(?a), "#") AS ?archetype)
+    FILTER NOT EXISTS { ?c dprod:checksOutputOf ?s }
+}
+ORDER BY ?station

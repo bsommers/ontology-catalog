@@ -1,0 +1,9 @@
+# Which stations check which, and is the check a gate that stops the work?
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX dprod: <https://bsommers.github.io/ontology-catalog/tier2/digital-production#>
+SELECT ?checked ?check ?gate WHERE {
+    ?c dprod:checksOutputOf ?s ; rdfs:label ?check .
+    ?s rdfs:label ?checked .
+    BIND (EXISTS { ?c a dprod:Gate } AS ?gate)
+}
+ORDER BY ?checked ?check
