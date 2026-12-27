@@ -220,3 +220,73 @@ def test_two_services_may_use_one_capability_name_and_tags_count(merged):
     rows = _ask(merged, "cq5-providers", **{"labels.render": "do.it"})
     assert rows == [["do.it", "a", "a.go", "false"], ["do.it", "a", "a.later", "true"],
                     ["do.it", "b", "b.go", "false"]]
+
+
+# The decision rules on data unlike the fixtures: each case is a request that a decision allows.
+
+ALLOWED = """
+@prefix cco: <https://www.commoncoreontologies.org/> .
+@prefix assess: <https://bsommers.github.io/ontology-catalog/tier2/assessment#> .
+@prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+@prefix ex: <https://example.org/t/> .
+ex:svc a cap:Service ; cap:serviceId "svc" ; cap:offers ex:op .
+ex:op a cap:Capability ; cap:capabilityName "op" ; cap:qualifiedName "svc.op" ; {capability} .
+ex:policy a cap:Policy ; cap:defaultMode cap:fakeMode ; cap:restrictsServices false ;
+    cap:allowsMode cap:fakeMode , cap:offlineMode , cap:realMode ;
+    cap:allowsRisk cap:readRisk , cap:writeRisk , cap:netRisk ; {policy} .
+ex:request a cap:CallRequest ; cap:requests ex:op ; {request} .
+ex:decision a cap:PolicyDecision ; cap:decidesRequest ex:request ; cap:underPolicy ex:policy ; cap:allowed true ;
+    cco:ont00001986 ex:v .
+ex:v a assess:Verdict ; assess:hasSubject ex:request ; assess:againstCriterion cap:riskCheck ;
+    assess:hasValue assess:met ; assess:hasEvidence ex:policy .
+ex:grant a cap:ApprovalGrant ; cap:grantPattern "{grant}" .
+"""
+MODED = "cap:risk cap:writeRisk ; cap:riskWhenReal cap:execRisk ; cap:supportsMode cap:fakeMode , cap:realMode"
+PLAIN = "cap:risk cap:netRisk"
+NOTHING = "a cap:CallRequest"
+NO_RULE = "a cap:Policy"
+GRANTED = "cap:inMode cap:realMode ; cap:costCapUsd 1"
+LIMIT = ("cap:hasSurfaceLimit ex:l . ex:l a cap:SurfaceLimit ; cap:limitsSurface cap:mcpSurface ; "
+         "cap:surfaceAllowsRisk cap:writeRisk")
+FIXED = ("cap:risk cap:writeRisk ; cap:supportsMode cap:realMode ; cap:costModel cap:fixedCost ; "
+         "cap:fixedUsd 2.0 ; cap:billableIn cap:realMode")
+
+
+@pytest.mark.parametrize("capability, policy, request_, grant, broken", [
+    (MODED, NO_RULE, "cap:inMode cap:fakeMode", "x.y", []),
+    (MODED, NO_RULE, "cap:inMode cap:realMode", "x.y", ["AllowedByModeAndRisk"]),
+    ("cap:risk cap:writeRisk ; cap:riskWhenReal cap:execRisk", NO_RULE, NOTHING, "x.y", []),
+    (MODED.replace("execRisk", "netRisk"), LIMIT, "cap:inMode cap:realMode ; cap:onSurface cap:mcpSurface", "x.y",
+     ["AllowedOnSurface"]),
+    (MODED, LIMIT, "cap:onSurface cap:mcpSurface", "x.y", []),
+    (PLAIN, NO_RULE, "cap:inMode cap:realMode", "x.y", ["AllowedModeSupported"]),
+    (PLAIN, "cap:approvalForRisk cap:netRisk", NOTHING, "x.y", ["ApprovalHasGrant"]),
+    (PLAIN, "cap:approvalForRisk cap:netRisk", NOTHING, "svc.op", []),
+    (PLAIN, "cap:approvalForRisk cap:netRisk", NOTHING, "svc.*", []),
+    (PLAIN, "cap:approvalForRisk cap:netRisk", NOTHING, "*", []),
+    (PLAIN + " ; cap:approvalNeed cap:approvalNever", "cap:approvalForRisk cap:netRisk", NOTHING, "x.y", []),
+    (PLAIN + " ; cap:approvalNeed cap:approvalNever", 'cap:approvalPattern "svc.*"', NOTHING, "x.y",
+     ["ApprovalHasGrant"]),
+    (PLAIN + " ; cap:approvalNeed cap:approvalReal", NO_RULE, NOTHING, "x.y", []),
+    (MODED.replace("execRisk", "netRisk") + " ; cap:approvalNeed cap:approvalReal", NO_RULE,
+     "cap:inMode cap:realMode", "x.y", ["ApprovalHasGrant"]),
+    (MODED.replace("execRisk", "netRisk"), "cap:approvalForMode cap:fakeMode", NOTHING, "x.y", ["ApprovalHasGrant"]),
+    (MODED.replace("execRisk", "netRisk"), "cap:approvalForRisk cap:netRisk", "cap:inMode cap:realMode", "x.y",
+     ["ApprovalHasGrant"]),
+    (FIXED, "cap:perCallUsd 1.0", "cap:inMode cap:realMode", "x.y", ["EstimateWithinCap"]),
+    (FIXED, "cap:perCallUsd 5.0", GRANTED, "x.y", ["EstimateWithinCap"]),
+    (FIXED, 'cap:unknownCostRule "deny"', "cap:inMode cap:realMode ; cap:costCapUsd 2", "x.y", []),
+    (FIXED, "cap:perRunUsd 0", "cap:inMode cap:realMode ; cap:costCapUsd 2", "x.y", []),
+    (PLAIN, "cap:deniesService ex:svc", NOTHING, "x.y", ["AllowedNotDenied"]),
+])
+def test_an_allowed_decision_is_checked_as_the_gateway_checks_it(cat, merged, capability, policy, request_,
+                                                                 grant, broken):
+    text = ALLOWED
+    for key, value in (("capability", capability), ("policy", policy), ("request", request_), ("grant", grant)):
+        text = text.replace("{" + key + "}", value)
+    if grant != "x.y":
+        text += "ex:decision cap:presentsGrant ex:grant .\n"
+    data = Graph().parse(data=text, format="turtle")
+    _, results, report = shacl_report(cat, data, merged)
+    got = {str(o).removeprefix(RULES) for o in results.objects(None, SH.sourceShape)} - {"NetWithoutCost"}
+    assert got == set(broken), report
