@@ -8,7 +8,9 @@ owners and packages, and the evidence for how they depend on one another. A thir
 code weakness: what detectors report about weaknesses in source code, and how a detector does on
 samples whose answer is known. A fourth is scholarly reading: works, reading lists, the links between
 works and what each statement cites. A fifth is music production: album forges, their personas, and what
-listeners report. It shares a general module for digital factories with games.
+listeners report. It shares a general module for digital factories with games. A sixth is agent capability:
+what a service offers to a caller, what each call is declared to risk, need and cost, and which calls a
+policy lets through.
 
 ## The stack
 
@@ -22,6 +24,7 @@ listeners report. It shares a general module for digital factories with games.
 | 3 domain | code weakness | `code-weakness` (`cw:`) |
 | 3 domain | control assurance | `control-assurance` (`ca:`) |
 | 3 domain | scholarly | `scholarly` (`sch:`) |
+| 3 domain | agent capability | `agent-capability` (`cap:`) |
 | 4 instance | individual games, runs, fleets of repositories and scans | `examples/tier4/`, `data/tier4/` |
 | bridge | alignments | `bridge-game-factory-lines`, `bridge-action-catalog` |
 
@@ -48,6 +51,8 @@ graph BT
   sd --> ca[control-assurance]
   assess --> ca
   ia --> sch[scholarly]
+  sd --> cap[agent-capability]
+  assess --> cap
   cco --> lines[game-factory-lines packs]
   gprod --> b1[bridge: game-factory-lines]
   lines --> b1
@@ -65,7 +70,7 @@ uv run ocat modules          # list modules by tier
 uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 17 s)
                              # shapes come from the modules that declare them in catalog.json
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 1325 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 1452 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
@@ -84,6 +89,7 @@ to local files.
 | `ocat convert-sarif FILE [--base IRI] [--scan NAME] [--strip-prefix P] [--baseline IRI] [--out F] [--validate]` | Converts scan results in SARIF 2.1.0 to tier 4 Turtle under `code-weakness`. |
 | `ocat convert-controls FILE [--base IRI] [--out F] [--validate \| --reduce]` | Converts a JSON index of NIST SP 800-53 controls to tier 4 Turtle under `control-assurance`. `--reduce` writes the index from NIST's OSCAL catalog. |
 | `ocat convert-reading FILE... --base IRI [--taxonomy FILE] [--out F] [--validate]` | Converts corpus files of a reading collection to tier 4 Turtle under `scholarly`. |
+| `ocat convert-capabilities FILE... [--policy FILE] [--base IRI] [--attribution TEXT] [--out F] [--validate \| --reduce]` | Converts gateway service descriptors and a policy to tier 4 Turtle under `agent-capability`. `--reduce` writes one descriptor with only the mapped fields. |
 | `ocat logic MODULE [--out F] [--check]` | Writes a module's declarations for its OntoLogic logic companion. With `--check`, exits 1 if the file is stale or a `.logic` file of the module uses an undeclared name, or is malformed. A `.logic` file with only comments is malformed. See [control assurance](docs/control-assurance.md#logic-companion). |
 | `ocat validate FILES` | Checks Turtle instance files against every declared SHACL file. |
 | `ocat site [--out DIR]` | Builds the static site that serves each module at its IRI (`<iri>.html` with one anchor per term, and `<iri>.ttl`). |
@@ -98,7 +104,8 @@ or no Java).
 ## What is generated and what is hand-written
 
 Hand-written: `ontologies/meta.ttl`, `ontologies/tier2/*`, `game-core`, `game-asset`,
-`game-production`, `repo-ecosystem`, `code-weakness`, `control-assurance`, `scholarly`, `music-production`, `shapes/`,
+`game-production`, `repo-ecosystem`, `code-weakness`, `control-assurance`, `scholarly`, `music-production`,
+`agent-capability`, `shapes/`,
 `examples/tier4/` other than `knights.ttl`, `isometric-builder.ttl`, `lantern-ferry.ttl` and
 `alphascan-import.ttl`, `examples/game/`, `examples/sarif/`, `examples/fixtures/`,
 `queries/`, and `mappings/game-factory-lines.json` (the alignment table).
@@ -111,6 +118,8 @@ of them is stale. `examples/tier4/alphascan-import.ttl` is written by `ocat conv
 `examples/sarif/alphascan.sarif.json`, and a test fails when it is stale.
 `data/tier4/sp800-53-r5.ttl` is written by `ocat convert-controls` from
 `vendor/nist/sp800-53-r5-index.json`, and a test fails when it is stale.
+`data/tier4/game-factory-gateway-capabilities.ttl` is written by `ocat convert-capabilities` from
+`vendor/game-factory-gateway/`, and a test fails when it is stale.
 
 ## Further reading
 
@@ -127,6 +136,8 @@ of them is stale. `examples/tier4/alphascan-import.ttl` is written by `ocat conv
   archetypes, and how the game modules use them.
 - [docs/scholarly.md](docs/scholarly.md): the scholarly module, its rules, competency questions and
   importer.
+- [docs/agent-capability.md](docs/agent-capability.md): the agent capability module, its rules,
+  competency questions and importer.
 - [docs/modeling-decisions.md](docs/modeling-decisions.md): why things sit where they do in BFO and CCO.
 - [docs/architecture.md](docs/architecture.md): the tooling, the generation pipeline and the checks.
 - [docs/reports/game-factory-alignment.md](docs/reports/game-factory-alignment.md): every

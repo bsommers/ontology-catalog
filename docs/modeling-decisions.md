@@ -258,3 +258,27 @@ See [repo-ecosystem.md](repo-ecosystem.md).
   each would triple the size of fleet data and answer none of the competency questions; the scope
   note on `reco:directoryPath` gives the long form.
 
+## Tier 3: agent capability
+
+See [agent-capability.md](agent-capability.md).
+
+- **A capability is a specification.** It is under `sd:InterfaceSpecification`. A BFO disposition
+  is ruled out: it inheres in an independent continuant, and software is information. A CCO Agent
+  Capability is ruled out: software is not an agent. A descriptive claim about the software is ruled
+  out for what a descriptor says, because a gateway obeys these values and some describe operations
+  that do not exist yet. It is not `sd:InvocableOperation` either, which is the software itself.
+  A capability may be wrong about what the software does. Claims graded by evidence would be a later,
+  descriptive class about a capability.
+- **Risk class, mode, approval need and cost model are value individuals**, like verdict values.
+  Risk is not a severity scale: no order among the four is stated.
+- **A policy is directive information**, a CCO Process Regulation. Its list rules are properties. A
+  surface limit is a class because it pairs one surface with a set of risks, and a project policy is
+  a class because it has a rule of its own.
+- **A policy decision is an `assess:Assessment`**, with one `assess:Verdict` per check and the check
+  as its criterion. The subject is a call request and not an `sd:OperationInvocation`, because a
+  refused call never runs. A request directs what to run, so it is prescriptive.
+- **An approval grant is an Action Permission with no agent.** It is a name pattern from a command
+  line or an environment variable. `gprod:Approval`, which a person grants for one job, is left as
+  it is and not mapped.
+- **A cost cap is a number**, on a request or a policy. Nothing is said about a cap but its value.
+
