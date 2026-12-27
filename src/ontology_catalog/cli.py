@@ -223,6 +223,37 @@ def _cmd_convert_capabilities(cat: Catalog, args: argparse.Namespace) -> int:
     return _emit(text, args.out)
 
 
+def _cmd_convert_routing(cat: Catalog, args: argparse.Namespace) -> int:
+    from .checks import shacl_report
+    from .routing import convert_routing_files, reduce_vectors_file
+    if args.out and any(_is_same_file(args.out, f) for f in args.files):
+        print("error: --out is an input file, which would be overwritten", file=sys.stderr)
+        return 1
+    left_out: dict[str, int] = {}
+    if args.reduce:
+        if len(args.files) != 1 or args.base is not None or args.attribution is not None or args.validate:
+            print("error: --reduce takes one vector file and no --base, --attribution or --validate",
+                  file=sys.stderr)
+            return 1
+        text, errors = reduce_vectors_file(cat, Path(args.files[0]), left_out=left_out)
+    else:
+        text, errors = convert_routing_files(cat, [Path(f) for f in args.files], base=args.base,
+                                             attribution=args.attribution)
+    if errors:
+        for e in errors:
+            print(f"error: {e}", file=sys.stderr)
+        return 1
+    if args.validate:
+        ok, results, report = shacl_report(cat, Graph().parse(data=text, format="turtle"))
+        if not ok:
+            print(report, file=sys.stderr)
+            return 1
+        _print_warnings(results)
+    for what, n in sorted(left_out.items()):
+        print(f"left out: {n} x {what}", file=sys.stderr)
+    return _emit(text, args.out)
+
+
 def _print_warnings(results: Graph) -> None:
     """The warnings of a report that conforms: their number, then each rule and focus node."""
     from rdflib import Namespace
@@ -364,6 +395,15 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--reduce", action="store_true",
                    help="write one descriptor with only the mapped fields instead of Turtle, as kept under vendor/")
     s.set_defaults(fn=_cmd_convert_capabilities)
+    s = sub.add_parser("convert-routing",
+                       help="convert the conformance vectors of a message bridge to tier 4 Turtle")
+    s.add_argument("files", nargs="+", metavar="FILE")
+    s.add_argument("--base", help="IRI prefix for what is written (default: catalog base + data/postoffice/)")
+    s.add_argument("--attribution", metavar="TEXT", help="a line for the header: where the inputs come from")
+    s.add_argument("--out", help="write here instead of standard output")
+    s.add_argument("--validate", action="store_true", help="also check the result against the SHACL shapes")
+    s.add_argument("--reduce", action="store_true", help="write one vector file with only the kept fields")
+    s.set_defaults(fn=_cmd_convert_routing)
     s = sub.add_parser("validate", help="check Turtle instance files against the SHACL shapes")
     s.add_argument("files", nargs="+")
     s.set_defaults(fn=_cmd_validate)
