@@ -38,7 +38,7 @@ The alignment report lists every pack term that is not mapped.
 | `turtle.py` | Deterministic Turtle writer: sorted, declares only the prefixes used, so generated files diff cleanly. |
 | `sources.py` | Snapshots the inputs and verifies them against the lock. |
 | `generate.py` | Builds the generated modules, the bridges, the Protégé catalog and the alignment report. Refuses to run if a pack's namespace differs from `catalog.json`. |
-| `convert.py` | Converts game-factory/ontology@1 JSON to tier 4 Turtle. Checks the file against game-factory's schema and rules first, returns errors and never raises, invents nothing, and counts what it leaves out. A game name that is not a slug stays the label; the module says how its identifier is derived. |
+| `convert.py` | Converts game-factory/ontology@1 JSON to tier 4 Turtle. Checks the file against game-factory's schema and rules first, returns errors and never raises, invents nothing, and counts what it leaves out. See [convert-game](#convert-game). |
 | `sarif.py` | Converts SARIF 2.1.0 scan results to tier 4 Turtle under `code-weakness`. Checks the file first, invents nothing, and counts what it leaves out. |
 | `controls.py` | Converts a JSON index of NIST SP 800-53 controls to tier 4 Turtle under `control-assurance`, and reduces an index to NIST's facts. Checks the input first and counts what it leaves out. |
 | `reading.py` | Converts corpus and taxonomy files of a reading collection to tier 4 Turtle under `scholarly`. Checks the files first, invents nothing, copies no abstract or note, and counts what it leaves out. |
@@ -46,6 +46,28 @@ The alignment report lists every pack term that is not mapped.
 | `checks.py` | The structural checks and SHACL validation. |
 | `reason.py` | Merges the catalog to RDF/XML and runs HermiT through owlready2. |
 | `cli.py` | The `ocat` command. |
+
+## convert-game
+
+A file must hold what the source's schema asks for:
+
+- `version` (the number 1), `extends` (`game-factory/ontology@1`), `game` (a name that is not empty)
+  and `entities` (a list). No other property.
+- Each entity has `id`, `kind` and `name`, and may have `summary`, `tags` and `relations`. No other
+  property.
+- Kinds, relations and relation targets must pass the rules of `kinds.json`. A library asset is
+  `asset:` followed by at least one character that is not a line break.
+- Every key and value must be text that can be written as UTF-8.
+
+Unknown properties are rejected. Duplicate JSON keys are rejected too. This is stricter than the
+source on purpose: the source keeps the last value, which hides data. A file written for the older
+converter may need `"version": 1`. A file whose `extends` names something else gets one message that
+says it is not a game ontology.
+
+A game name that is a lowercase slug is the game's identifier. Any other name stays the label. Its
+identifier is the folded name, then `_`, then 8 hex digits of the SHA-256 of the name. A slug cannot
+hold `_`, so a derived identifier is never the same as a slug name. Two different names that are not
+slugs get one identifier only if both the folded text and the 8 hex digits agree.
 
 ## Checks
 

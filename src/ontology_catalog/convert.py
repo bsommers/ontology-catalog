@@ -3,6 +3,7 @@
 The input is checked first against the rules game-factory applies itself, and a file that fails
 yields errors and no output:
 
+- every text, at any depth, can be written as UTF-8;
 - the shape of spec/v4/schemas/ontology.schema.json (required and unknown properties, types);
 - the checks of `ontology.validate`: known kinds, id prefix equal to the kind, unique ids, allowed
   relations per kind, targets that exist and have the right kind, and action entities that name
@@ -14,8 +15,10 @@ counted in the header of the output.
 A game name that is a lowercase slug ([a-z0-9][a-z0-9-]*) is the game's identifier. Any other name
 keeps its text as the label, and its identifier is: the name in Unicode NFKD with non-ASCII
 characters dropped, lowercased, each run of other characters made one hyphen, hyphens trimmed, cut
-to 48 characters ("game" if nothing is left), then a hyphen and the first 8 hex digits of the
-SHA-256 of the name in UTF-8.
+to 48 characters ("game" if nothing is left), then "_" and the first 8 hex digits of the SHA-256
+of the name in UTF-8. A slug holds no "_" (neither does a source entity id), and "_" needs no
+escaping in an IRI, so a derived identifier is never the name of a slug-named game. Two names that
+are not slugs get one identifier only if both the folded text and the 8 hex digits agree.
 """
 from __future__ import annotations
 
@@ -70,6 +73,8 @@ CHARACTER_TAGS = {"boss": "game:Boss", "enemy": "game:Enemy", "player": "game:Pl
 ID_RE = re.compile(r"[a-z0-9]+\.[a-z0-9.-]+")
 KIND_RE = re.compile(r"[a-z][a-z0-9-]*")
 SLUG_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
+# the source's /^asset:./, where "." is any character but a line break
+LIBRARY_ASSET_RE = re.compile("asset:[^\n\r\u2028\u2029]")
 _TOP = ("version", "extends", "game", "entities")
 _ENTITY = ("id", "kind", "name", "summary", "tags", "relations")
 
@@ -84,20 +89,72 @@ def game_slug(name: str) -> str:
         return name
     ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
     folded = re.sub(r"[^a-z0-9]+", "-", ascii_name).strip("-")[:48].rstrip("-") or "game"
-    return f"{folded}-{hashlib.sha256(name.encode('utf-8')).hexdigest()[:8]}"
+    return f"{folded}_{hashlib.sha256(name.encode('utf-8')).hexdigest()[:8]}"
 
 
 def _strings(value) -> bool:
     return isinstance(value, list) and all(isinstance(v, str) for v in value)
 
 
+def _shown(value) -> str:
+    """A value for an error message: cut short, and safe for any size or depth."""
+    if isinstance(value, str):
+        return repr(value[:80])
+    if value is None or isinstance(value, (bool, float)) or (isinstance(value, int) and -10**12 < value < 10**12):
+        return repr(value)
+    return f"a {type(value).__name__}"
+
+
+def _writable(text: str) -> bool:
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def _path(parts: tuple | None) -> str:
+    """"entities[0].tags[1]" from the linked (parent, step) pairs `_text_errors` keeps."""
+    steps = []
+    while parts:
+        parts, step = parts
+        steps.append(f"[{step}]" if isinstance(step, int) else f".{step if len(step) <= 40 else step[:40] + '...'}")
+    return "".join(reversed(steps)).removeprefix(".") or "the file"
+
+
+def _text_errors(doc: dict) -> list[str]:
+    """Every key and value, at any depth, that cannot be written as UTF-8 (half of a surrogate pair).
+    Without recursion, so no depth of nesting raises."""
+    errors: list[str] = []
+    seen: set[int] = set()
+    todo: list[tuple[object, tuple | None]] = [(doc, None)]
+    while todo and len(errors) < 20:
+        value, at = todo.pop()
+        if isinstance(value, str):
+            if not _writable(value):
+                errors.append(f"{_path(at)}: holds text that cannot be written as UTF-8: {ascii(value[:40])}")
+        elif isinstance(value, (dict, list)) and id(value) not in seen:
+            seen.add(id(value))
+            inside = []
+            if isinstance(value, list):
+                inside = [(v, (at, i)) for i, v in enumerate(value)]
+            else:
+                for k, v in value.items():
+                    if not isinstance(k, str):
+                        errors.append(f"{_path(at)}: a key is not a text: {_shown(k)}")
+                    elif not _writable(k):
+                        errors.append(f"{_path(at)}: a key cannot be written as UTF-8: {ascii(k[:40])}")
+                    else:
+                        inside.append((v, (at, k)))
+            todo.extend(reversed(inside))
+    return errors
+
+
 def _schema_errors(doc: dict) -> list[str]:
     """What game-factory's ontology schema refuses."""
     errors = [f"{k}: unknown property" for k in doc if k not in _TOP]
     if type(doc.get("version")) not in (int, float) or doc.get("version") != 1:
-        errors.append(f"version: expected 1, got {doc.get('version')!r}")
-    if doc.get("extends") != EXTENDS:
-        errors.append(f"extends: expected {EXTENDS}, got {doc.get('extends')!r}")
+        errors.append(f"version: expected 1, got {_shown(doc.get('version'))}")
     if not (isinstance(doc.get("game"), str) and doc["game"]):
         errors.append("game: expected a name")
     if not isinstance(doc.get("entities"), list):
@@ -113,7 +170,7 @@ def _schema_errors(doc: dict) -> list[str]:
         if not (isinstance(e.get("id"), str) and ID_RE.fullmatch(e["id"])):
             errors.append(f"{where}: id must be <kind>.<slug> in lowercase [a-z0-9.-]")
         if not (isinstance(e.get("kind"), str) and KIND_RE.fullmatch(e["kind"])):
-            errors.append(f"{where}: kind {e.get('kind')!r} is not a kind name")
+            errors.append(f"{where}: kind {_shown(e.get('kind'))} is not a kind name")
         if not (isinstance(e.get("name"), str) and e["name"]):
             errors.append(f"{where}: name is missing or empty")
         if "summary" in e and not isinstance(e["summary"], str):
@@ -159,7 +216,7 @@ def _rule_errors(doc: dict, kinds: dict, actions: set[str]) -> tuple[dict[str, d
                     if not t:
                         errors.append(f"{eid}: {rel} has an empty path")
                     continue
-                if rel == "shownBy" and t.startswith("asset:") and len(t) > len("asset:"):
+                if rel == "shownBy" and LIBRARY_ASSET_RE.match(t):
                     continue
                 to = ["asset"] if rel == "shownBy" else targets_of[rel]
                 if t not in by_id:
@@ -175,6 +232,11 @@ def convert_game_ontology(cat: Catalog, doc, source: str, base: str | None = Non
         return "", ["not a game ontology: expected a JSON object"]
     if "extends" not in doc:
         return "", [f'not a game ontology: it has no "extends": "{EXTENDS}" (a design plan or other file)']
+    errors = _text_errors(doc)
+    if errors:
+        return "", errors
+    if doc["extends"] != EXTENDS:
+        return "", [f"not a game ontology: \"extends\" is {_shown(doc['extends'])}, expected {EXTENDS}"]
     errors = _schema_errors(doc)
     if errors:
         return "", errors
@@ -184,12 +246,9 @@ def convert_game_ontology(cat: Catalog, doc, source: str, base: str | None = Non
         return "", errors
 
     name = doc["game"]
-    try:
-        slug = game_slug(name)
-    except UnicodeEncodeError:
-        return "", ["game: the name cannot be written as UTF-8 (half of a surrogate pair)"]
+    slug = game_slug(name)
     base = base or f"{cat.base}data/{slug}/"
-    if not _IRI.fullmatch(base):
+    if not (isinstance(base, str) and _IRI.fullmatch(base)):
         return "", [f"base: {base!r} is not an IRI"]
 
     left_out: dict[str, int] = {}
@@ -273,10 +332,8 @@ def convert_game_ontology(cat: Catalog, doc, source: str, base: str | None = Non
         out.header += "\nLeft out, because the catalog has no place for it:"
         out.header += "".join(f"\n  {n} x {what}" for what, n in sorted(left_out.items()))
     text = out.render()
-    try:
-        text.encode("utf-8")
-    except UnicodeEncodeError:
-        return "", ["the file holds text that cannot be written as UTF-8 (half of a surrogate pair)"]
+    if not _writable(text):  # the file's own name or --base, which are not part of the file's content
+        return "", ["the source name or the base holds text that cannot be written as UTF-8"]
     return text, []
 
 

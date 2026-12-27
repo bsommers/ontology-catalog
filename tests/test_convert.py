@@ -1,6 +1,7 @@
 import copy
 import hashlib
 import json
+import re
 
 import pytest
 from rdflib import RDF, RDFS, Graph, Literal, URIRef
@@ -8,6 +9,7 @@ from rdflib import RDF, RDFS, Graph, Literal, URIRef
 from ontology_catalog import generate
 from ontology_catalog.catalog import Catalog
 from ontology_catalog.checks import shacl_validate
+from ontology_catalog.cli import main
 from ontology_catalog.convert import convert_file, convert_game_ontology
 from conftest import GACT, GAME, GPROD, ROOT
 
@@ -130,15 +132,92 @@ def test_beats_loops_tasks_and_their_relations(cat, merged):
 def test_a_name_that_is_not_a_slug_is_kept_as_the_label(cat, name, slug):
     text, errors = convert_game_ontology(cat, _doc(name), source="x")
     assert errors == []
-    slug = f"{slug}-{hashlib.sha256(name.encode()).hexdigest()[:8]}"
+    slug = f"{slug}_{hashlib.sha256(name.encode()).hexdigest()[:8]}"
     game = URIRef(f"{cat.base}data/{slug}/")
     g = Graph().parse(data=text, format="turtle")
     assert (game, RDFS.label, Literal(name)) in g
 
 
+def _identifier(cat, name):
+    """The identifier segment of the game's IRI, and nothing after it."""
+    text, errors = convert_game_ontology(cat, _doc(name), source="x")
+    assert errors == []
+    game = next(Graph().parse(data=text, format="turtle").subjects(RDF.type, GAME.GameDesign))
+    return str(game).removeprefix(f"{cat.base}data/").removesuffix("/")
+
+
 def test_two_names_with_one_folded_form_get_two_identifiers(cat):
-    a, b = (convert_game_ontology(cat, _doc(n), source="x")[0] for n in ("Reed Sound", "reed sound"))
-    assert a.split("data/")[1] != b.split("data/")[1]
+    assert _identifier(cat, "Reed Sound") != _identifier(cat, "reed sound")
+
+
+def test_a_derived_identifier_is_never_a_slug_name(cat):
+    derived = _identifier(cat, "Reed Sound")
+    look_alike = "reed-sound-" + hashlib.sha256(b"Reed Sound").hexdigest()[:8]
+    assert _identifier(cat, look_alike) == look_alike
+    assert derived != look_alike
+    assert not re.fullmatch(r"[a-z0-9][a-z0-9.-]*", derived)
+
+
+SURROGATE = "\ud800"
+
+
+@pytest.mark.parametrize("doc, where", [
+    (_doc(entities=[_entity("item.a", shownBy=["asset:" + SURROGATE])]), "entities[0].relations.shownBy[0]"),
+    (_doc(SURROGATE), "game"),
+    ({**_doc(), SURROGATE: 1}, "key"),
+    (_doc(entities=[{**_entity("item.a"), "relations": {SURROGATE: []}}]), "entities[0].relations"),
+    (_doc(entities=[{**_entity("item.a"), "tags": [[{"deep": SURROGATE}]]}]), "entities[0].tags[0][0].deep"),
+])
+def test_text_that_cannot_be_utf8_is_an_error_that_says_where(cat, tmp_path, capsys, doc, where):
+    text, errors = _convert(cat, doc)
+    assert text == "" and any(where in e and "UTF-8" in e for e in errors), errors
+    "".join(errors).encode("utf-8")
+    path = tmp_path / "x.ontology.json"
+    path.write_text(json.dumps(doc))
+    assert main(["convert-game", str(path)]) == 1
+    out = capsys.readouterr()
+    assert out.out == "" and where in out.err and "codec" not in out.err
+
+
+def _nested(depth):
+    value = []
+    for _ in range(depth):
+        value = [value]
+    return value
+
+
+@pytest.mark.parametrize("change", [
+    {"version": 10 ** 5000}, {"version": _nested(100_000)}, {"extends": _nested(100_000)},
+    {"extends": 10 ** 5000}, {"game": ["x"]}, {1: 2},
+    {"entities": [{"id": "item.a", "kind": 10 ** 5000, "name": "x"}]},
+    {"entities": [{"id": "item.a", "kind": _nested(100_000), "name": "x"}]},
+    {"entities": [{"id": "item.a", "kind": "item", "name": "x", "relations": {1: ["x"]}}]},
+    {"entities": [{"id": "item.a", "kind": "item", "name": "x", 2: 3}]},
+])
+def test_no_value_of_the_wrong_type_or_shape_raises(cat, change):
+    text, errors = _convert(cat, {**_doc(), **change})
+    assert text == "" and errors
+
+
+def test_a_base_that_is_not_a_text_is_an_error(cat):
+    text, errors = convert_game_ontology(cat, _doc(), source="x", base=3)
+    assert text == "" and "base" in errors[0]
+
+
+@pytest.mark.parametrize("end", ["\n", "\r", "\u2028", "\u2029"])
+def test_a_library_asset_needs_a_character_that_is_not_a_line_break(cat, end):
+    text, errors = _convert(cat, _doc(entities=[_entity("item.a", shownBy=["asset:" + end])]))
+    assert text == "" and "does not exist" in errors[0]
+
+
+@pytest.mark.parametrize("found", ["game-factory/ontology-vocabulary@1", "v" * 500, ["x"] * 500, None, 2])
+def test_another_kind_of_file_gets_one_message(cat, found):
+    pack = {"extends": found, "prefix": "gm", "classes": [], "schemes": []}
+    text, errors = convert_game_ontology(cat, pack, source="x")
+    assert text == "" and len(errors) == 1 and "not a game ontology" in errors[0], errors
+    assert len(errors[0]) < 200
+    if isinstance(found, str):
+        assert found[:80] in errors[0] and found[:81] + "v" not in errors[0]
 
 
 def test_what_is_left_out_is_counted(cat):
