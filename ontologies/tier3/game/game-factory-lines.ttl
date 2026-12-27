@@ -40,7 +40,7 @@
         "sources/game-factory/lines/vocab/gp.vocab.json d0fdd001c95ea1d67bcf0975626ea5225f605305d80e4f4144ea966284255393" ,
         "sources/game-factory/lines/vocab/gw.vocab.json 7980985b88535d8689b1cf3e325310e3faa781e89086a7bdddc8773b66c59fc4" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
-    owl:versionInfo "0.1.0" .
+    owl:versionInfo "0.2.0" .
 
 # pack aa (ai-audio 1.0.0)
 <https://bsommers.github.io/game-factory-lines/vocab/aa#> rdfs:label "ai-audio vocabulary"@en ;

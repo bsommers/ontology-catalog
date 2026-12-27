@@ -2,7 +2,7 @@
 import json
 
 import pytest
-from rdflib import OWL, RDF, RDFS, Graph, Literal, URIRef
+from rdflib import OWL, RDF, RDFS, Graph, Literal, Namespace, URIRef
 from rdflib.collection import Collection
 
 from ontology_catalog import generate, sources
@@ -11,6 +11,7 @@ from ontology_catalog.checks import shacl_validate
 from conftest import GACT, GAME, GPROD, ROOT
 
 EX = "https://example.org/test#"
+GASSET = Namespace("https://bsommers.github.io/ontology-catalog/tier3/game-asset#")
 NEW_CLASSES = [GAME.StoryBeat, GAME.GameplayLoop, GPROD.DesignTask]
 NEW_PROPERTIES = [GAME.features, GAME.nextBeat, GAME.leadsTo, GAME.usesAction, GAME.setIn,
                   GPROD.requiresForDelivery]
@@ -112,3 +113,101 @@ def test_gateway_definitions_say_which_source_they_follow(cat, merged, term, pac
     notes = [str(n) for n in merged.objects(term, URIRef("http://www.w3.org/2004/02/skos/core#scopeNote"))]
     assert len(notes) == 1
     assert pack_term in notes[0] and "game-factory-gateway" in notes[0]
+
+
+SKOS_DEFINITION = URIRef("http://www.w3.org/2004/02/skos/core#definition")
+SKOS_SCOPE = URIRef("http://www.w3.org/2004/02/skos/core#scopeNote")
+
+
+@pytest.mark.parametrize("module, version", [
+    ("game-core", "0.2.0"), ("game-production", "0.2.0"), ("game-action", "0.2.0"),
+    ("game-factory-lines", "0.2.0"), ("bridge-game-factory-lines", "0.2.0"),
+    ("game-asset", "0.1.0"), ("bridge-action-catalog", "0.1.0"),
+])
+def test_modules_that_gained_terms_raised_their_version(cat, graphs, module, version):
+    mod = cat.modules[module]
+    assert str(graphs[module].value(URIRef(mod.iri), OWL.versionInfo)) == version
+
+
+def _node(g, name, cls):
+    n = URIRef(EX + name)
+    g.add((n, RDF.type, cls))
+    g.add((n, RDFS.label, Literal("x")))
+    return n
+
+
+@pytest.mark.parametrize("prop, object_type, message", [
+    (GAME.setIn, GAME.GamePlace, "game:setIn is for a story beat or a gameplay loop"),
+    (GAME.nextBeat, GAME.StoryBeat, "game:nextBeat is for a story beat"),
+    (GAME.features, GAME.Character, "game:features is for a story beat"),
+    (GAME.usesAction, None, "game:usesAction is for a gameplay loop"),
+    (GAME.leadsTo, GAME.GamePlace, "game:leadsTo is for a game place"),
+])
+def test_a_wrong_subject_is_refused(cat, merged, prop, object_type, message):
+    g = Graph()
+    s = _node(g, "s", GAME.Character)
+    g.add((s, prop, GACT["ai.face"] if object_type is None else _node(g, "o", object_type)))
+    ok, text = shacl_validate(cat, g, merged)
+    assert not ok and message in text
+
+
+def _requires(cat, merged, subject_type, object_type):
+    g = Graph()
+    g.add((_node(g, "s", subject_type), GPROD.requiresForDelivery, _node(g, "o", object_type)))
+    return shacl_validate(cat, g, merged)
+
+
+@pytest.mark.parametrize("subject_type", [
+    GAME.StoryBeat, GAME.Character, GAME.PlayerCharacter, GAME.GamePlace, GAME.Level, GAME.GameplayLoop,
+    GPROD.DesignTask,
+])
+def test_what_can_require_something_for_delivery(cat, merged, subject_type):
+    ok, text = _requires(cat, merged, subject_type, GPROD.DesignTask)
+    assert ok, text
+
+
+@pytest.mark.parametrize("subject_type", [GAME.Faction, GAME.Item, GAME.Move])
+def test_what_cannot_require_something_for_delivery(cat, merged, subject_type):
+    ok, text = _requires(cat, merged, subject_type, GPROD.DesignTask)
+    assert not ok and "gprod:requiresForDelivery is for" in text
+
+
+@pytest.mark.parametrize("object_type, conforms", [
+    (GPROD.DesignTask, True), (GASSET.GameAsset, True),
+    (GAME.Faction, False), (GAME.Character, False),
+])
+def test_what_can_be_required_for_delivery(cat, merged, object_type, conforms):
+    ok, text = _requires(cat, merged, GAME.StoryBeat, object_type)
+    assert ok is conforms, text
+    assert conforms or "must point to a game asset or a design task" in text
+
+
+@pytest.mark.parametrize("prop, side, members", [
+    (GAME.setIn, RDFS.domain, {GAME.StoryBeat, GAME.GameplayLoop}),
+    (GPROD.requiresForDelivery, RDFS.domain,
+     {GAME.StoryBeat, GAME.Character, GAME.GamePlace, GAME.GameplayLoop, GPROD.DesignTask}),
+    (GPROD.requiresForDelivery, RDFS.range,
+     {GASSET.GameAsset, GPROD.DesignTask}),
+])
+def test_an_end_of_several_classes_is_a_named_union(merged, prop, side, members):
+    union = merged.value(prop, side)
+    assert isinstance(union, URIRef)
+    listed = merged.value(merged.value(union, OWL.equivalentClass), OWL.unionOf)
+    assert set(Collection(merged, listed)) == members
+
+
+def test_a_design_task_claims_no_station(merged):
+    assert "station" not in str(merged.value(GPROD.DesignTask, SKOS_DEFINITION))
+    note = str(merged.value(GPROD.DesignTask, SKOS_SCOPE))
+    for words in ("design plan", "done", "art or audio"):
+        assert words in note
+
+
+def test_the_gateway_job_note_speaks_of_dispatched_calls(merged):
+    assert "one job for each capability call it dispatches" in str(merged.value(GPROD.GatewayJob, SKOS_SCOPE))
+
+
+def test_why_an_entrance_is_a_prop_is_written_down():
+    text = (ROOT / "docs/modeling-decisions.md").read_text()
+    for term in ("gm:Entrance", "gm:Exit", "gm:WalkableSurface"):
+        assert term in text

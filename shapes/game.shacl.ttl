@@ -77,6 +77,8 @@ gs:AbilityShape a sh:NodeShape ;
 
 gs:FeaturesShape a sh:NodeShape ;
     sh:targetSubjectsOf game:features ;
+    sh:class game:StoryBeat ;
+    sh:message "game:features is for a story beat." ;
     sh:property [
         sh:path game:features ;
         sh:class game:Character ;
@@ -84,6 +86,8 @@ gs:FeaturesShape a sh:NodeShape ;
 
 gs:NextBeatShape a sh:NodeShape ;
     sh:targetSubjectsOf game:nextBeat ;
+    sh:class game:StoryBeat ;
+    sh:message "game:nextBeat is for a story beat." ;
     sh:property [
         sh:path game:nextBeat ;
         sh:class game:StoryBeat ;
@@ -91,6 +95,8 @@ gs:NextBeatShape a sh:NodeShape ;
 
 gs:SetInShape a sh:NodeShape ;
     sh:targetSubjectsOf game:setIn ;
+    sh:or ( [ sh:class game:StoryBeat ] [ sh:class game:GameplayLoop ] ) ;
+    sh:message "game:setIn is for a story beat or a gameplay loop." ;
     sh:property [
         sh:path game:setIn ;
         sh:class game:GamePlace ;
@@ -98,6 +104,8 @@ gs:SetInShape a sh:NodeShape ;
 
 gs:LeadsToShape a sh:NodeShape ;
     sh:targetSubjectsOf game:leadsTo ;
+    sh:class game:GamePlace ;
+    sh:message "game:leadsTo is for a game place." ;
     sh:property [
         sh:path game:leadsTo ;
         sh:class game:GamePlace ;
@@ -105,6 +113,8 @@ gs:LeadsToShape a sh:NodeShape ;
 
 gs:UsesActionShape a sh:NodeShape ;
     sh:targetSubjectsOf game:usesAction ;
+    sh:class game:GameplayLoop ;
+    sh:message "game:usesAction is for a gameplay loop." ;
     sh:property [
         sh:path game:usesAction ;
         sh:class gact:ActionType ;
@@ -112,6 +122,9 @@ gs:UsesActionShape a sh:NodeShape ;
 
 gs:RequiresForDeliveryShape a sh:NodeShape ;
     sh:targetSubjectsOf gprod:requiresForDelivery ;
+    sh:or ( [ sh:class game:StoryBeat ] [ sh:class game:Character ] [ sh:class game:GamePlace ]
+            [ sh:class game:GameplayLoop ] [ sh:class gprod:DesignTask ] ) ;
+    sh:message "gprod:requiresForDelivery is for a story beat, character, game place, gameplay loop or design task." ;
     sh:property [
         sh:path gprod:requiresForDelivery ;
         sh:or ( [ sh:class gasset:GameAsset ] [ sh:class gprod:DesignTask ] ) ;

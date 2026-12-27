@@ -134,6 +134,16 @@ disjoint, so a reasoner catches a design that makes a character an ability.
 - So a beat or a loop is placed with `game:setIn`, not `game:locatedIn`, which places game entities.
 - A task is a `gprod:DesignTask`, a kind of `sd:WorkItem` (a Plan). It is not a game element: it is
   not listed with `game:hasElement`, and its files are file paths, as an asset's are.
+- `game:setIn` places a beat or a loop, so its domain is the union `game:SituatedElement`. The catalog
+  writes an end of several classes as a named class that is equivalent to a union.
+- `gprod:requiresForDelivery` runs from a beat, character, place, loop or task to an asset or a task,
+  as the source's `kinds.json` allows. Its ends are the unions `gprod:DeliveryDependent` and
+  `gprod:DeliveryPrerequisite`. The shapes check both ends of each of these relations.
+- The source says a task belongs to a production station. Only the design plan holds that link, so
+  none is recorded.
+- The bridge makes `gm:Entrance`, `gm:Exit` and `gm:WalkableSurface` props. It follows the parents the
+  source gives and does not sort the source's terms again. An entrance or a floor is a thing in a
+  place, not the place.
 - `gprod:requiresForDelivery` is a need of production. It is not `gasset:usesAsset`, which is what the
   running game loads.
 - `game:nextBeat` and `game:leadsTo` are not transitive and may form loops.

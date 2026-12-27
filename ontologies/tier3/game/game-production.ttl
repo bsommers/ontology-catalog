@@ -25,7 +25,7 @@
     owl:imports <https://bsommers.github.io/ontology-catalog/tier3/game-asset> ;
     ocat:tier "3" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
-    owl:versionInfo "0.1.0" .
+    owl:versionInfo "0.2.0" .
 
 ### The factory plan
 
@@ -145,7 +145,7 @@ gprod:GatewayJob a owl:Class ;
     rdfs:subClassOf gprod:ProductionRun ;
     rdfs:label "gateway job"@en ;
     skos:definition "A Production Run that a gateway dispatches, spanning one or more station executions under one policy and budget."@en ;
-    skos:scopeNote "This definition follows the game-factory-lines vocabulary term gw:Job. The running game-factory-gateway differs: it emits one job for each capability call, not one that spans stations."@en .
+    skos:scopeNote "This definition follows the game-factory-lines vocabulary term gw:Job. The running game-factory-gateway differs: it emits one job for each capability call it dispatches, not one that spans stations."@en .
 
 gprod:CapabilityCall a owl:Class ;
     rdfs:subClassOf sd:OperationInvocation ;
@@ -157,7 +157,22 @@ gprod:CapabilityCall a owl:Class ;
 gprod:DesignTask a owl:Class ;
     rdfs:subClassOf sd:WorkItem ;
     rdfs:label "design task"@en ;
-    skos:definition "A Work Item that a game's design lists as planned work for a production station."@en .
+    skos:definition "A Work Item that a game's design lists as planned work."@en ;
+    skos:scopeNote "The source says a task belongs to a production station, but only the design plan holds that link, so none is recorded. The source states no condition under which the task is done. The work may be art or audio as well as code."@en .
+
+gprod:DeliveryDependent a owl:Class ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:unionOf ( game:StoryBeat game:Character game:GamePlace game:GameplayLoop gprod:DesignTask ) ] ;
+    rdfs:label "delivery dependent"@en ;
+    skos:definition "A story beat, character, game place, gameplay loop or design task, whose delivery can require an asset or a task."@en ;
+    skos:scopeNote "A union, not a kind: it names what the source lets require something."@en .
+
+gprod:DeliveryPrerequisite a owl:Class ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:unionOf ( gasset:GameAsset gprod:DesignTask ) ] ;
+    rdfs:label "delivery prerequisite"@en ;
+    skos:definition "A game asset or design task, which the delivery of something else can require."@en ;
+    skos:scopeNote "A union, not a kind: it names what the source lets be required."@en .
 
 ### Reports, records, policies
 
@@ -349,8 +364,10 @@ gprod:approves a owl:ObjectProperty ;
 
 gprod:requiresForDelivery a owl:ObjectProperty ;
     rdfs:label "requires for delivery"@en ;
-    skos:definition "x requires for delivery y iff the game asset or design task y is needed before the game element or design task x can be delivered."@en ;
-    skos:scopeNote "A need of production. Not gasset:usesAsset, which is what the running game loads."@en .
+    skos:definition "x requires for delivery y iff the game asset or design task y is needed before the story beat, character, game place, gameplay loop or design task x can be delivered."@en ;
+    skos:scopeNote "A need of production. Not gasset:usesAsset, which is what the running game loads."@en ;
+    rdfs:domain gprod:DeliveryDependent ;
+    rdfs:range gprod:DeliveryPrerequisite .
 
 ### Object properties: reports and records
 

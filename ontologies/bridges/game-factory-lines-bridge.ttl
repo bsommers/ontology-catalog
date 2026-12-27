@@ -30,7 +30,7 @@
     ocat:generatedBy "ocat generate" ;
     ocat:sourceFile "mappings/game-factory-lines.json" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
-    owl:versionInfo "0.1.0" .
+    owl:versionInfo "0.2.0" .
 
 flx:Factory owl:equivalentClass gprod:GameFactory ;
     skos:closeMatch cco:ont00000192 ;

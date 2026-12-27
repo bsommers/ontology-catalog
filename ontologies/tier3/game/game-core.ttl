@@ -26,7 +26,7 @@
     owl:imports <https://bsommers.github.io/ontology-catalog/tier3/game-action> ;
     ocat:tier "3" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
-    owl:versionInfo "0.1.0" .
+    owl:versionInfo "0.2.0" .
 
 ### The game as software and design
 
@@ -180,6 +180,13 @@ game:GameplayLoop a owl:Class ;
     rdfs:subClassOf game:GameElement ;
     rdfs:label "gameplay loop"@en ;
     skos:definition "A Game Element that prescribes a repeatable cycle of goal, action, feedback and progression."@en .
+
+game:SituatedElement a owl:Class ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:unionOf ( game:StoryBeat game:GameplayLoop ) ] ;
+    rdfs:label "situated element"@en ;
+    skos:definition "A story beat or gameplay loop, which a design can set in a game place."@en ;
+    skos:scopeNote "A union, not a kind: it names the two sorts of element that game:setIn places."@en .
 
 [] a owl:AllDisjointClasses ;
     owl:members ( game:GameEntity game:Ability game:Move game:StatusCondition game:GameResource game:GameRule game:GameMode game:GameObjective game:Dialogue game:StoryBeat game:GameplayLoop ) .
@@ -373,7 +380,7 @@ game:setIn a owl:ObjectProperty ;
     rdfs:label "set in"@en ;
     skos:definition "x set in y iff the design places the story beat or gameplay loop x in the game place y."@en ;
     skos:scopeNote "Separate from game:locatedIn, which places a thing of the game world. A beat or a loop is not such a thing."@en ;
-    rdfs:domain game:GameElement ;
+    rdfs:domain game:SituatedElement ;
     rdfs:range game:GamePlace .
 
 ### Object properties: the real side

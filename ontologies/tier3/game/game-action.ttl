@@ -18,7 +18,7 @@
     ocat:sourceFile "sources/game-factory/action-catalog/actions.json" ;
     ocat:sourceSha256 "sources/game-factory/action-catalog/actions.json b7c7c159b3a390afe34e7b944940fd09d50e01cf17f7cbf039f8f9626cbdeab3" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
-    owl:versionInfo "0.1.0" .
+    owl:versionInfo "0.2.0" .
 
 gact:ActionCategory a owl:Class ;
     rdfs:subClassOf cco:ont00000853 ;

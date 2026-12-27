@@ -83,7 +83,7 @@ def _header(mod: Module, inputs: list[str]) -> str:
 
 
 def _ontology_block(doc: TurtleDoc, cat: Catalog, mod: Module, label: str, definition: str,
-                    sources: list[tuple[str, str | None]]) -> None:
+                    sources: list[tuple[str, str | None]], version: str = "0.1.0") -> None:
     doc.add(f"<{mod.iri}>", [
         ("a", ["owl:Ontology"]),
         ("rdfs:label", [Lit(label, "en")]),
@@ -94,7 +94,7 @@ def _ontology_block(doc: TurtleDoc, cat: Catalog, mod: Module, label: str, defin
         ("ocat:sourceFile", [Lit(s) for s, _ in sources]),
         ("ocat:sourceSha256", [Lit(f"{s} {h}") for s, h in sources if h]),
         ("dcterms:license", [LICENSE]),
-        ("owl:versionInfo", [Lit("0.1.0")]),
+        ("owl:versionInfo", [Lit(version)]),
     ])
 
 
@@ -107,7 +107,7 @@ def gen_game_action(cat: Catalog, inp: Inputs) -> str:
     _ontology_block(doc, cat, mod, "game action catalog",
                     "The game-factory action catalog: the verbs a game character can perform, by category, "
                     "with which gameplay modules implement each one.",
-                    [(src, inp.shas.get(src))])
+                    [(src, inp.shas.get(src))], version="0.2.0")
     doc.add("gact:ActionCategory", [
         ("a", ["owl:Class"]), ("rdfs:subClassOf", ["cco:ont00000853"]),
         ("rdfs:label", [Lit("action category", "en")]),
@@ -203,7 +203,7 @@ def gen_lines_vocab(cat: Catalog, inp: Inputs) -> str:
                     "The flx/1 vocabulary packs of game-factory-lines (factory lines, mechanics, register, "
                     "gateway, pipeline and audio terms) as RDF under their published IRIs. Declared BFO parents "
                     "are kept as ocat:declaredParent annotations; the game-factory-lines bridge aligns the terms.",
-                    [(s, inp.shas.get(s)) for s in srcs])
+                    [(s, inp.shas.get(s)) for s in srcs], version="0.2.0")
     concepts: dict[str, dict] = {}
     for pack in inp.packs:
         prefix = pack["prefix"]
@@ -350,7 +350,7 @@ def gen_lines_bridge(cat: Catalog, inp: Inputs, core: Graph, report: BridgeRepor
     _ontology_block(doc, cat, mod, "bridge: game-factory-lines to the catalog",
                     "Aligns the game-factory-lines vocabulary packs with the catalog's tier 2 and tier 3 "
                     "modules, so that flx data and catalog data share one set of meanings.",
-                    [(src, None)])
+                    [(src, None)], version="0.2.0")
     classes, props = _lines_terms(cat, inp.packs)
     mapped_classes = {m["term"] for m in inp.mapping["classes"]}
     mapped_props = {m["term"] for m in inp.mapping["properties"]}
