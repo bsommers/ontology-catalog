@@ -1,0 +1,14 @@
+{
+"gw": 1,
+"defaultMode": "fake",
+"allowModes": ["fake", "offline", "real"],
+"allowRisks": ["read", "write", "exec", "net"],
+"surfaceRisks": {"http": ["read", "write"], "mcp": ["read", "write"]},
+"approval": {"modes": ["real"], "risks": ["net"], "capabilities": []},
+"budgets": {"perCallUsd": null, "perRunUsd": null, "perFactoryUsd": null, "perDayUsd": null},
+"unknownCost": "reserve",
+"allowServices": null,
+"denyServices": [],
+"denyCapabilities": [],
+"maxDepth": 3
+}

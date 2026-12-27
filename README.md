@@ -135,4 +135,4 @@ of them is stale. `examples/tier4/alphascan-import.ttl` is written by `ocat conv
 
 ## Licence
 
-The catalog's own modules are Apache-2.0. BFO is CC BY 4.0 and CCO is BSD-3-Clause; the NIST control facts are public domain in the United States and CC0 1.0 worldwide; see `vendor/`.
+The catalog's own modules are Apache-2.0. BFO is CC BY 4.0 and CCO is BSD-3-Clause; the NIST control facts are public domain in the United States and CC0 1.0 worldwide; see `vendor/`. The gateway descriptors under `vendor/game-factory-gateway/` and the data made from them are from the repository `game-factory-gateway` at commit `5499c52`, Apache-2.0, with fields left out.

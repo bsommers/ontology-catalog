@@ -189,6 +189,38 @@ def _cmd_convert_controls(cat: Catalog, args: argparse.Namespace) -> int:
     return _emit(text, args.out)
 
 
+def _cmd_convert_capabilities(cat: Catalog, args: argparse.Namespace) -> int:
+    from .capabilities import convert_capabilities_files, reduce_descriptor_file
+    from .checks import shacl_validate
+    inputs = [*args.files, *([args.policy] if args.policy else [])]
+    if args.out and any(_is_same_file(args.out, f) for f in inputs):
+        print("error: --out is an input file, which would be overwritten", file=sys.stderr)
+        return 1
+    left_out: dict[str, int] = {}
+    if args.reduce:
+        if len(args.files) != 1 or args.policy or args.base or args.attribution or args.validate:
+            print("error: --reduce takes one descriptor and no --policy, --base, --attribution or --validate",
+                  file=sys.stderr)
+            return 1
+        text, errors = reduce_descriptor_file(cat, Path(args.files[0]), left_out=left_out)
+    else:
+        text, errors = convert_capabilities_files(
+            cat, [Path(f) for f in args.files], Path(args.policy) if args.policy else None,
+            base=args.base, attribution=args.attribution)
+    if errors:
+        for e in errors:
+            print(f"error: {e}", file=sys.stderr)
+        return 1
+    if args.validate:
+        ok, report = shacl_validate(cat, Graph().parse(data=text, format="turtle"))
+        if not ok:
+            print(report, file=sys.stderr)
+            return 1
+    for what, n in sorted(left_out.items()):
+        print(f"left out: {n} x {what}", file=sys.stderr)
+    return _emit(text, args.out)
+
+
 def _cmd_convert_reading(cat: Catalog, args: argparse.Namespace) -> int:
     from .checks import shacl_validate
     from .reading import convert_reading_files
@@ -307,6 +339,18 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--out", help="write here instead of standard output")
     s.add_argument("--validate", action="store_true", help="also check the result against the SHACL shapes")
     s.set_defaults(fn=_cmd_convert_reading)
+    s = sub.add_parser("convert-capabilities",
+                       help="convert gateway service descriptors and a policy to tier 4 Turtle")
+    s.add_argument("files", nargs="+", metavar="FILE")
+    s.add_argument("--policy", metavar="FILE", help="a gateway policy file to convert with them")
+    s.add_argument("--base", help="IRI prefix, ending with /, for what is written "
+                                  "(default: catalog base + data/gateway/)")
+    s.add_argument("--attribution", help="one line for the header: where the inputs come from and on what terms")
+    s.add_argument("--out", help="write here instead of standard output")
+    s.add_argument("--validate", action="store_true", help="also check the result against the SHACL shapes")
+    s.add_argument("--reduce", action="store_true",
+                   help="write one descriptor with only the mapped fields instead of Turtle, as kept under vendor/")
+    s.set_defaults(fn=_cmd_convert_capabilities)
     s = sub.add_parser("validate", help="check Turtle instance files against the SHACL shapes")
     s.add_argument("files", nargs="+")
     s.set_defaults(fn=_cmd_validate)

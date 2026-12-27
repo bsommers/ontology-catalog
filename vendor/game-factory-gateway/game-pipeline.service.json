@@ -1,0 +1,13 @@
+{
+"gw": 1,
+"id": "game-pipeline",
+"version": "0.1.0",
+"kind": "cli",
+"capabilities": [
+{"name": "nodes", "risk": "read", "logical": ["pipeline.nodes"]},
+{"name": "validate", "risk": "read", "logical": ["pipeline.validate"]},
+{"name": "plan", "risk": "read", "modes": ["fake", "offline", "real"], "approval": "never", "logical": ["pipeline.plan"]},
+{"name": "inventory", "risk": "read", "modes": ["fake", "offline", "real"], "approval": "never"},
+{"name": "run", "risk": "exec", "riskByMode": {"real": "net"}, "modes": ["fake", "offline", "real"], "approval": "real", "cost": {"model": "estimated", "billableModes": ["real"], "estimator": {"capability": "plan"}}, "logical": ["pipeline.run"]}
+]
+}

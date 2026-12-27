@@ -1,0 +1,11 @@
+{
+"gw": 1,
+"id": "ai-audio",
+"version": "0.1.0",
+"kind": "cli",
+"capabilities": [
+{"name": "generate-music", "risk": "write", "riskByMode": {"real": "net"}, "modes": ["fake", "real"], "approval": "real", "cost": {"model": "unknown", "billableModes": ["real"]}, "logical": ["audio.generate-music"]},
+{"name": "verify-sync", "risk": "read", "modes": ["fake", "real"], "approval": "never", "logical": ["audio.verify-sync"]},
+{"name": "crossfade-loop", "risk": "write", "logical": ["audio.crossfade-loop"]}
+]
+}

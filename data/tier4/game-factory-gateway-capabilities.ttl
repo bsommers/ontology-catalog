@@ -1,0 +1,1303 @@
+# Tier 4: services, their capabilities and a call policy, converted by `ocat convert-capabilities` from
+#   vendor/game-factory-gateway/ai-audio.service.json
+#   vendor/game-factory-gateway/audio-build.service.json
+#   vendor/game-factory-gateway/default-policy.json
+#   vendor/game-factory-gateway/game-factory.service.json
+#   vendor/game-factory-gateway/game-pipeline.service.json
+# Source: the descriptors of the repository game-factory-gateway at commit 5499c52, licensed Apache-2.0, reduced to the fields that are mapped.
+@prefix cap: <https://bsommers.github.io/ontology-catalog/tier3/agent-capability#> .
+@prefix ia: <https://bsommers.github.io/ontology-catalog/tier2/information-asset#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/service/ai-audio> a cap:Service ;
+    rdfs:label "ai-audio" ;
+    cap:serviceId "ai-audio" ;
+    cap:serviceKind "cli" ;
+    ia:hasVersion <https://bsommers.github.io/ontology-catalog/data/gateway/version/ai-audio/0.1.0> ;
+    cap:offers <https://bsommers.github.io/ontology-catalog/data/gateway/capability/ai-audio/crossfade-loop> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/ai-audio/generate-music> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/ai-audio/verify-sync> .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/version/ai-audio/0.1.0> a ia:VersionIdentifier ;
+    ia:identifierText "0.1.0" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/ai-audio/crossfade-loop> a cap:Capability ;
+    rdfs:label "ai-audio.crossfade-loop" ;
+    cap:capabilityName "crossfade-loop" ;
+    cap:qualifiedName "ai-audio.crossfade-loop" ;
+    cap:risk cap:writeRisk ;
+    cap:logicalName "audio.crossfade-loop" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/ai-audio/generate-music> a cap:Capability ;
+    rdfs:label "ai-audio.generate-music" ;
+    cap:capabilityName "generate-music" ;
+    cap:qualifiedName "ai-audio.generate-music" ;
+    cap:risk cap:writeRisk ;
+    cap:riskWhenReal cap:netRisk ;
+    cap:supportsMode cap:fakeMode , cap:realMode ;
+    cap:approvalNeed cap:approvalReal ;
+    cap:costModel cap:unknownCost ;
+    cap:billableIn cap:realMode ;
+    cap:logicalName "audio.generate-music" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/ai-audio/verify-sync> a cap:Capability ;
+    rdfs:label "ai-audio.verify-sync" ;
+    cap:capabilityName "verify-sync" ;
+    cap:qualifiedName "ai-audio.verify-sync" ;
+    cap:risk cap:readRisk ;
+    cap:supportsMode cap:fakeMode , cap:realMode ;
+    cap:approvalNeed cap:approvalNever ;
+    cap:logicalName "audio.verify-sync" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/service/audio-build> a cap:Service ;
+    rdfs:label "audio-build" ;
+    cap:serviceId "audio-build" ;
+    cap:serviceKind "cli" ;
+    ia:hasVersion <https://bsommers.github.io/ontology-catalog/data/gateway/version/audio-build/0.1.1> ;
+    cap:offers <https://bsommers.github.io/ontology-catalog/data/gateway/capability/audio-build/build> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/audio-build/doctor> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/audio-build/gen> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/audio-build/plan> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/audio-build/probe> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/audio-build/providers> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/audio-build/usage> .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/version/audio-build/0.1.1> a ia:VersionIdentifier ;
+    ia:identifierText "0.1.1" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/audio-build/build> a cap:Capability ;
+    rdfs:label "audio-build.build" ;
+    cap:capabilityName "build" ;
+    cap:qualifiedName "audio-build.build" ;
+    cap:risk cap:netRisk ;
+    cap:supportsMode cap:realMode ;
+    cap:approvalNeed cap:approvalReal ;
+    cap:costModel cap:estimatedCost ;
+    cap:billableIn cap:realMode ;
+    cap:estimatedBy <https://bsommers.github.io/ontology-catalog/data/gateway/capability/audio-build/plan> ;
+    cap:logicalName "audio.build" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/audio-build/doctor> a cap:Capability ;
+    rdfs:label "audio-build.doctor" ;
+    cap:capabilityName "doctor" ;
+    cap:qualifiedName "audio-build.doctor" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/audio-build/gen> a cap:Capability ;
+    rdfs:label "audio-build.gen" ;
+    cap:capabilityName "gen" ;
+    cap:qualifiedName "audio-build.gen" ;
+    cap:risk cap:writeRisk ;
+    cap:riskWhenReal cap:netRisk ;
+    cap:supportsMode cap:fakeMode ,
+        cap:offlineMode ,
+        cap:realMode ;
+    cap:approvalNeed cap:approvalReal ;
+    cap:costModel cap:unknownCost ;
+    cap:billableIn cap:realMode ;
+    cap:logicalName "audio.gen" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/audio-build/plan> a cap:Capability ;
+    rdfs:label "audio-build.plan" ;
+    cap:capabilityName "plan" ;
+    cap:qualifiedName "audio-build.plan" ;
+    cap:risk cap:readRisk ;
+    cap:logicalName "audio.plan" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/audio-build/probe> a cap:Capability ;
+    rdfs:label "audio-build.probe" ;
+    cap:capabilityName "probe" ;
+    cap:qualifiedName "audio-build.probe" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/audio-build/providers> a cap:Capability ;
+    rdfs:label "audio-build.providers" ;
+    cap:capabilityName "providers" ;
+    cap:qualifiedName "audio-build.providers" ;
+    cap:risk cap:readRisk ;
+    cap:logicalName "audio.providers" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/audio-build/usage> a cap:Capability ;
+    rdfs:label "audio-build.usage" ;
+    cap:capabilityName "usage" ;
+    cap:qualifiedName "audio-build.usage" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/service/game-factory> a cap:Service ;
+    rdfs:label "game-factory" ;
+    cap:serviceId "game-factory" ;
+    cap:serviceKind "cli" ;
+    ia:hasVersion <https://bsommers.github.io/ontology-catalog/data/gateway/version/game-factory/0.1.1> ;
+    cap:offers <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/ai3d.simulate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/ai3d.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/anim.import> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/anim.inspect> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/anim.merge> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/anim.sample> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/animgraph.simulate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/animgraph.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/boss3d.balance> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/boss3d.fairness> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/boss3d.simulate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/boss3d.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/buildings.bake> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/buildings.facade> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/buildings.kit-gen> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/buildings.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/call> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/camera3d.simulate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/camera3d.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/capabilities> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/clients.generate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/combat3d.simulate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/combat3d.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/design.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/dialog.export> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/dialog.graph> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/dialog.import> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/dialog.simulate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/dialog.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/docs.learnings> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/fighter.simulate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/fighter.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/godot.detect> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/godot.export> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/godot.export-templates> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/godot.import-check> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/godot.shot> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/godot.test> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/guide.check> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/guide.explain> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/guide.index> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/guide.install> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/guide.plan> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/guide.route> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/guide.show> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/guide.skills> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/img2model.build> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/img2model.silhouette> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/img2model.verify> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/kits.add> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/kits.list> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/kits.show> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/languages.list> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/languages.show> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/level3d.bake> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/level3d.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.add> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.attribution> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.blobs-fetch> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.blobs-pack> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.blobs-publish> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.index> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.install> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.ip-review> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.license-audit> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.license-set> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.new> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.publish> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.verify> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/limb3d.simulate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/limb3d.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/locomotion3d.report> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/locomotion3d.simulate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/locomotion3d.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/mechanics.catalog> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/mechanics.check> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/meshy.generate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/meshy.import> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/meshy.mcp-doctor> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/meshy.mcp-intake> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/meshy.rig-map> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/meshy.split> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/meshy.status> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/meshy.verify> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/models.blender-check> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/models.convert> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/models.formats> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/models.generate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/models.inspect> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/models.print-prep> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/models.verify> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/mystery.simulate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/mystery.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/nav.bake> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/ontology.actions> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/ontology.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/package.shells> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/package.standalone> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/parity.run> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/pipeline.nodes> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/pipeline.plan> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/pipeline.run> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/pipeline.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/project.new> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/project.run> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/project.solo> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/project.swarmify> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/project.sync> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/props.ingest> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/props.plan> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/props.sheet> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/props.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/registry.add> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/registry.list> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/registry.refresh> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/registry.remove> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/registry.search> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/registry.show> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/remote.doctor> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/remote.run> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/render.info> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/render.trace> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/styles.apply> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/styles.list> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/styles.recommend> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/styles.show> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/styles.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/swarm.next> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/swarm.plan> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/swarm.status> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/swarm.track> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/textures.audit> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/textures.fetch> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/textures.from-image> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/textures.variant> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/vfx3d.sample> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/vfx3d.validate> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/web.botplay> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/web.serve> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/web.sheet> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/web.sprites> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/web.validate-level> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/web.verify> .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/version/game-factory/0.1.1> a ia:VersionIdentifier ;
+    ia:identifierText "0.1.1" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/ai3d.simulate> a cap:Capability ;
+    rdfs:label "game-factory.ai3d.simulate" ;
+    cap:capabilityName "ai3d.simulate" ;
+    cap:qualifiedName "game-factory.ai3d.simulate" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.stealth.detection_alert" ,
+        "gm:action.stealth.distract" ,
+        "gm:action.stealth.hide_in_cover" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/ai3d.validate> a cap:Capability ;
+    rdfs:label "game-factory.ai3d.validate" ;
+    cap:capabilityName "ai3d.validate" ;
+    cap:qualifiedName "game-factory.ai3d.validate" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.stealth.detection_alert" , "gm:action.stealth.distract" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/anim.import> a cap:Capability ;
+    rdfs:label "game-factory.anim.import" ;
+    cap:capabilityName "anim.import" ;
+    cap:qualifiedName "game-factory.anim.import" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/anim.inspect> a cap:Capability ;
+    rdfs:label "game-factory.anim.inspect" ;
+    cap:capabilityName "anim.inspect" ;
+    cap:qualifiedName "game-factory.anim.inspect" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/anim.merge> a cap:Capability ;
+    rdfs:label "game-factory.anim.merge" ;
+    cap:capabilityName "anim.merge" ;
+    cap:qualifiedName "game-factory.anim.merge" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/anim.sample> a cap:Capability ;
+    rdfs:label "game-factory.anim.sample" ;
+    cap:capabilityName "anim.sample" ;
+    cap:qualifiedName "game-factory.anim.sample" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/animgraph.simulate> a cap:Capability ;
+    rdfs:label "game-factory.animgraph.simulate" ;
+    cap:capabilityName "animgraph.simulate" ;
+    cap:qualifiedName "game-factory.animgraph.simulate" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/animgraph.validate> a cap:Capability ;
+    rdfs:label "game-factory.animgraph.validate" ;
+    cap:capabilityName "animgraph.validate" ;
+    cap:qualifiedName "game-factory.animgraph.validate" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/boss3d.balance> a cap:Capability ;
+    rdfs:label "game-factory.boss3d.balance" ;
+    cap:capabilityName "boss3d.balance" ;
+    cap:qualifiedName "game-factory.boss3d.balance" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.offense.area_attack" ,
+        "gm:action.offense.heavy_attack" ,
+        "gm:effect.damage" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/boss3d.fairness> a cap:Capability ;
+    rdfs:label "game-factory.boss3d.fairness" ;
+    cap:capabilityName "boss3d.fairness" ;
+    cap:qualifiedName "game-factory.boss3d.fairness" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.defense.dodge_iframes" ,
+        "gm:action.defense.evade" ,
+        "gm:action.offense.area_attack" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/boss3d.simulate> a cap:Capability ;
+    rdfs:label "game-factory.boss3d.simulate" ;
+    cap:capabilityName "boss3d.simulate" ;
+    cap:qualifiedName "game-factory.boss3d.simulate" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.defense.evade" ,
+        "gm:action.offense.area_attack" ,
+        "gm:action.offense.special_move" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/boss3d.validate> a cap:Capability ;
+    rdfs:label "game-factory.boss3d.validate" ;
+    cap:capabilityName "boss3d.validate" ;
+    cap:qualifiedName "game-factory.boss3d.validate" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.defense.armor_superarmor" ,
+        "gm:action.offense.area_attack" ,
+        "gm:action.offense.heavy_attack" ,
+        "gm:action.offense.special_move" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/buildings.bake> a cap:Capability ;
+    rdfs:label "game-factory.buildings.bake" ;
+    cap:capabilityName "buildings.bake" ;
+    cap:qualifiedName "game-factory.buildings.bake" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/buildings.facade> a cap:Capability ;
+    rdfs:label "game-factory.buildings.facade" ;
+    cap:capabilityName "buildings.facade" ;
+    cap:qualifiedName "game-factory.buildings.facade" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/buildings.kit-gen> a cap:Capability ;
+    rdfs:label "game-factory.buildings.kit-gen" ;
+    cap:capabilityName "buildings.kit-gen" ;
+    cap:qualifiedName "game-factory.buildings.kit-gen" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/buildings.validate> a cap:Capability ;
+    rdfs:label "game-factory.buildings.validate" ;
+    cap:capabilityName "buildings.validate" ;
+    cap:qualifiedName "game-factory.buildings.validate" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/call> a cap:Capability ;
+    rdfs:label "game-factory.call" ;
+    cap:capabilityName "call" ;
+    cap:qualifiedName "game-factory.call" ;
+    cap:risk cap:execRisk ;
+    cap:approvalNeed cap:approvalAlways .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/camera3d.simulate> a cap:Capability ;
+    rdfs:label "game-factory.camera3d.simulate" ;
+    cap:capabilityName "camera3d.simulate" ;
+    cap:qualifiedName "game-factory.camera3d.simulate" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/camera3d.validate> a cap:Capability ;
+    rdfs:label "game-factory.camera3d.validate" ;
+    cap:capabilityName "camera3d.validate" ;
+    cap:qualifiedName "game-factory.camera3d.validate" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/capabilities> a cap:Capability ;
+    rdfs:label "game-factory.capabilities" ;
+    cap:capabilityName "capabilities" ;
+    cap:qualifiedName "game-factory.capabilities" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/clients.generate> a cap:Capability ;
+    rdfs:label "game-factory.clients.generate" ;
+    cap:capabilityName "clients.generate" ;
+    cap:qualifiedName "game-factory.clients.generate" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/combat3d.simulate> a cap:Capability ;
+    rdfs:label "game-factory.combat3d.simulate" ;
+    cap:capabilityName "combat3d.simulate" ;
+    cap:qualifiedName "game-factory.combat3d.simulate" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.defense.block" ,
+        "gm:action.defense.dodge_iframes" ,
+        "gm:action.defense.parry" ,
+        "gm:action.offense.combo" ,
+        "gm:action.offense.melee_strike" ,
+        "gm:effect.blockstun" ,
+        "gm:effect.hitstun" ,
+        "gm:effect.knockback" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/combat3d.validate> a cap:Capability ;
+    rdfs:label "game-factory.combat3d.validate" ;
+    cap:capabilityName "combat3d.validate" ;
+    cap:qualifiedName "game-factory.combat3d.validate" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.defense.armor_superarmor" ,
+        "gm:action.defense.block" ,
+        "gm:action.defense.dodge_iframes" ,
+        "gm:action.defense.guard_break_resist" ,
+        "gm:action.defense.parry" ,
+        "gm:action.offense.combo" ,
+        "gm:action.offense.melee_strike" ,
+        "gm:action.offense.ranged_shot" ,
+        "gm:effect.damage" ,
+        "gm:effect.knockback" ,
+        "gm:effect.stagger" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/design.validate> a cap:Capability ;
+    rdfs:label "game-factory.design.validate" ;
+    cap:capabilityName "design.validate" ;
+    cap:qualifiedName "game-factory.design.validate" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/dialog.export> a cap:Capability ;
+    rdfs:label "game-factory.dialog.export" ;
+    cap:capabilityName "dialog.export" ;
+    cap:qualifiedName "game-factory.dialog.export" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/dialog.graph> a cap:Capability ;
+    rdfs:label "game-factory.dialog.graph" ;
+    cap:capabilityName "dialog.graph" ;
+    cap:qualifiedName "game-factory.dialog.graph" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/dialog.import> a cap:Capability ;
+    rdfs:label "game-factory.dialog.import" ;
+    cap:capabilityName "dialog.import" ;
+    cap:qualifiedName "game-factory.dialog.import" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/dialog.simulate> a cap:Capability ;
+    rdfs:label "game-factory.dialog.simulate" ;
+    cap:capabilityName "dialog.simulate" ;
+    cap:qualifiedName "game-factory.dialog.simulate" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.interaction.talk" ,
+        "gm:action.narrative.dialog_choice" ,
+        "gm:action.narrative.reveal_clue" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/dialog.validate> a cap:Capability ;
+    rdfs:label "game-factory.dialog.validate" ;
+    cap:capabilityName "dialog.validate" ;
+    cap:qualifiedName "game-factory.dialog.validate" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.interaction.talk" , "gm:action.narrative.dialog_choice" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/docs.learnings> a cap:Capability ;
+    rdfs:label "game-factory.docs.learnings" ;
+    cap:capabilityName "docs.learnings" ;
+    cap:qualifiedName "game-factory.docs.learnings" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/fighter.simulate> a cap:Capability ;
+    rdfs:label "game-factory.fighter.simulate" ;
+    cap:capabilityName "fighter.simulate" ;
+    cap:qualifiedName "game-factory.fighter.simulate" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.defense.block" ,
+        "gm:action.offense.combo" ,
+        "gm:action.offense.melee_strike" ,
+        "gm:effect.blockstun" ,
+        "gm:effect.hitstun" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/fighter.validate> a cap:Capability ;
+    rdfs:label "game-factory.fighter.validate" ;
+    cap:capabilityName "fighter.validate" ;
+    cap:qualifiedName "game-factory.fighter.validate" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.defense.block" ,
+        "gm:action.offense.combo" ,
+        "gm:action.offense.grab_throw" ,
+        "gm:action.offense.heavy_attack" ,
+        "gm:action.offense.melee_strike" ,
+        "gm:action.offense.special_move" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/godot.detect> a cap:Capability ;
+    rdfs:label "game-factory.godot.detect" ;
+    cap:capabilityName "godot.detect" ;
+    cap:qualifiedName "game-factory.godot.detect" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/godot.export> a cap:Capability ;
+    rdfs:label "game-factory.godot.export" ;
+    cap:capabilityName "godot.export" ;
+    cap:qualifiedName "game-factory.godot.export" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/godot.export-templates> a cap:Capability ;
+    rdfs:label "game-factory.godot.export-templates" ;
+    cap:capabilityName "godot.export-templates" ;
+    cap:qualifiedName "game-factory.godot.export-templates" ;
+    cap:risk cap:netRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/godot.import-check> a cap:Capability ;
+    rdfs:label "game-factory.godot.import-check" ;
+    cap:capabilityName "godot.import-check" ;
+    cap:qualifiedName "game-factory.godot.import-check" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/godot.shot> a cap:Capability ;
+    rdfs:label "game-factory.godot.shot" ;
+    cap:capabilityName "godot.shot" ;
+    cap:qualifiedName "game-factory.godot.shot" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/godot.test> a cap:Capability ;
+    rdfs:label "game-factory.godot.test" ;
+    cap:capabilityName "godot.test" ;
+    cap:qualifiedName "game-factory.godot.test" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/guide.check> a cap:Capability ;
+    rdfs:label "game-factory.guide.check" ;
+    cap:capabilityName "guide.check" ;
+    cap:qualifiedName "game-factory.guide.check" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/guide.explain> a cap:Capability ;
+    rdfs:label "game-factory.guide.explain" ;
+    cap:capabilityName "guide.explain" ;
+    cap:qualifiedName "game-factory.guide.explain" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/guide.index> a cap:Capability ;
+    rdfs:label "game-factory.guide.index" ;
+    cap:capabilityName "guide.index" ;
+    cap:qualifiedName "game-factory.guide.index" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/guide.install> a cap:Capability ;
+    rdfs:label "game-factory.guide.install" ;
+    cap:capabilityName "guide.install" ;
+    cap:qualifiedName "game-factory.guide.install" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/guide.plan> a cap:Capability ;
+    rdfs:label "game-factory.guide.plan" ;
+    cap:capabilityName "guide.plan" ;
+    cap:qualifiedName "game-factory.guide.plan" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/guide.route> a cap:Capability ;
+    rdfs:label "game-factory.guide.route" ;
+    cap:capabilityName "guide.route" ;
+    cap:qualifiedName "game-factory.guide.route" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/guide.show> a cap:Capability ;
+    rdfs:label "game-factory.guide.show" ;
+    cap:capabilityName "guide.show" ;
+    cap:qualifiedName "game-factory.guide.show" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/guide.skills> a cap:Capability ;
+    rdfs:label "game-factory.guide.skills" ;
+    cap:capabilityName "guide.skills" ;
+    cap:qualifiedName "game-factory.guide.skills" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/img2model.build> a cap:Capability ;
+    rdfs:label "game-factory.img2model.build" ;
+    cap:capabilityName "img2model.build" ;
+    cap:qualifiedName "game-factory.img2model.build" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/img2model.silhouette> a cap:Capability ;
+    rdfs:label "game-factory.img2model.silhouette" ;
+    cap:capabilityName "img2model.silhouette" ;
+    cap:qualifiedName "game-factory.img2model.silhouette" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/img2model.verify> a cap:Capability ;
+    rdfs:label "game-factory.img2model.verify" ;
+    cap:capabilityName "img2model.verify" ;
+    cap:qualifiedName "game-factory.img2model.verify" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/kits.add> a cap:Capability ;
+    rdfs:label "game-factory.kits.add" ;
+    cap:capabilityName "kits.add" ;
+    cap:qualifiedName "game-factory.kits.add" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/kits.list> a cap:Capability ;
+    rdfs:label "game-factory.kits.list" ;
+    cap:capabilityName "kits.list" ;
+    cap:qualifiedName "game-factory.kits.list" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/kits.show> a cap:Capability ;
+    rdfs:label "game-factory.kits.show" ;
+    cap:capabilityName "kits.show" ;
+    cap:qualifiedName "game-factory.kits.show" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/languages.list> a cap:Capability ;
+    rdfs:label "game-factory.languages.list" ;
+    cap:capabilityName "languages.list" ;
+    cap:qualifiedName "game-factory.languages.list" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/languages.show> a cap:Capability ;
+    rdfs:label "game-factory.languages.show" ;
+    cap:capabilityName "languages.show" ;
+    cap:qualifiedName "game-factory.languages.show" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/level3d.bake> a cap:Capability ;
+    rdfs:label "game-factory.level3d.bake" ;
+    cap:capabilityName "level3d.bake" ;
+    cap:qualifiedName "game-factory.level3d.bake" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/level3d.validate> a cap:Capability ;
+    rdfs:label "game-factory.level3d.validate" ;
+    cap:capabilityName "level3d.validate" ;
+    cap:qualifiedName "game-factory.level3d.validate" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.add> a cap:Capability ;
+    rdfs:label "game-factory.library.add" ;
+    cap:capabilityName "library.add" ;
+    cap:qualifiedName "game-factory.library.add" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.attribution> a cap:Capability ;
+    rdfs:label "game-factory.library.attribution" ;
+    cap:capabilityName "library.attribution" ;
+    cap:qualifiedName "game-factory.library.attribution" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.blobs-fetch> a cap:Capability ;
+    rdfs:label "game-factory.library.blobs-fetch" ;
+    cap:capabilityName "library.blobs-fetch" ;
+    cap:qualifiedName "game-factory.library.blobs-fetch" ;
+    cap:risk cap:netRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.blobs-pack> a cap:Capability ;
+    rdfs:label "game-factory.library.blobs-pack" ;
+    cap:capabilityName "library.blobs-pack" ;
+    cap:qualifiedName "game-factory.library.blobs-pack" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.blobs-publish> a cap:Capability ;
+    rdfs:label "game-factory.library.blobs-publish" ;
+    cap:capabilityName "library.blobs-publish" ;
+    cap:qualifiedName "game-factory.library.blobs-publish" ;
+    cap:risk cap:netRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.index> a cap:Capability ;
+    rdfs:label "game-factory.library.index" ;
+    cap:capabilityName "library.index" ;
+    cap:qualifiedName "game-factory.library.index" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.install> a cap:Capability ;
+    rdfs:label "game-factory.library.install" ;
+    cap:capabilityName "library.install" ;
+    cap:qualifiedName "game-factory.library.install" ;
+    cap:risk cap:netRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.ip-review> a cap:Capability ;
+    rdfs:label "game-factory.library.ip-review" ;
+    cap:capabilityName "library.ip-review" ;
+    cap:qualifiedName "game-factory.library.ip-review" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.license-audit> a cap:Capability ;
+    rdfs:label "game-factory.library.license-audit" ;
+    cap:capabilityName "library.license-audit" ;
+    cap:qualifiedName "game-factory.library.license-audit" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.license-set> a cap:Capability ;
+    rdfs:label "game-factory.library.license-set" ;
+    cap:capabilityName "library.license-set" ;
+    cap:qualifiedName "game-factory.library.license-set" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.new> a cap:Capability ;
+    rdfs:label "game-factory.library.new" ;
+    cap:capabilityName "library.new" ;
+    cap:qualifiedName "game-factory.library.new" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.publish> a cap:Capability ;
+    rdfs:label "game-factory.library.publish" ;
+    cap:capabilityName "library.publish" ;
+    cap:qualifiedName "game-factory.library.publish" ;
+    cap:risk cap:netRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.validate> a cap:Capability ;
+    rdfs:label "game-factory.library.validate" ;
+    cap:capabilityName "library.validate" ;
+    cap:qualifiedName "game-factory.library.validate" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/library.verify> a cap:Capability ;
+    rdfs:label "game-factory.library.verify" ;
+    cap:capabilityName "library.verify" ;
+    cap:qualifiedName "game-factory.library.verify" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/limb3d.simulate> a cap:Capability ;
+    rdfs:label "game-factory.limb3d.simulate" ;
+    cap:capabilityName "limb3d.simulate" ;
+    cap:qualifiedName "game-factory.limb3d.simulate" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/limb3d.validate> a cap:Capability ;
+    rdfs:label "game-factory.limb3d.validate" ;
+    cap:capabilityName "limb3d.validate" ;
+    cap:qualifiedName "game-factory.limb3d.validate" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/locomotion3d.report> a cap:Capability ;
+    rdfs:label "game-factory.locomotion3d.report" ;
+    cap:capabilityName "locomotion3d.report" ;
+    cap:qualifiedName "game-factory.locomotion3d.report" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.movement.dodge_roll" ,
+        "gm:action.movement.jump" ,
+        "gm:action.movement.run" ,
+        "gm:action.movement.walk" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/locomotion3d.simulate> a cap:Capability ;
+    rdfs:label "game-factory.locomotion3d.simulate" ;
+    cap:capabilityName "locomotion3d.simulate" ;
+    cap:qualifiedName "game-factory.locomotion3d.simulate" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.movement.dodge_roll" ,
+        "gm:action.movement.jump" ,
+        "gm:action.movement.run" ,
+        "gm:action.movement.walk" ,
+        "gm:effect.knockback" ,
+        "gm:effect.stun" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/locomotion3d.validate> a cap:Capability ;
+    rdfs:label "game-factory.locomotion3d.validate" ;
+    cap:capabilityName "locomotion3d.validate" ;
+    cap:qualifiedName "game-factory.locomotion3d.validate" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.movement.dodge_roll" ,
+        "gm:action.movement.jump" ,
+        "gm:action.movement.run" ,
+        "gm:action.movement.walk" ,
+        "gm:effect.knockback" ,
+        "gm:effect.stun" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/mechanics.catalog> a cap:Capability ;
+    rdfs:label "game-factory.mechanics.catalog" ;
+    cap:capabilityName "mechanics.catalog" ;
+    cap:qualifiedName "game-factory.mechanics.catalog" ;
+    cap:risk cap:readRisk ;
+    cap:proposed "true"^^xsd:boolean .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/mechanics.check> a cap:Capability ;
+    rdfs:label "game-factory.mechanics.check" ;
+    cap:capabilityName "mechanics.check" ;
+    cap:qualifiedName "game-factory.mechanics.check" ;
+    cap:risk cap:readRisk ;
+    cap:proposed "true"^^xsd:boolean .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/meshy.generate> a cap:Capability ;
+    rdfs:label "game-factory.meshy.generate" ;
+    cap:capabilityName "meshy.generate" ;
+    cap:qualifiedName "game-factory.meshy.generate" ;
+    cap:risk cap:netRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/meshy.import> a cap:Capability ;
+    rdfs:label "game-factory.meshy.import" ;
+    cap:capabilityName "meshy.import" ;
+    cap:qualifiedName "game-factory.meshy.import" ;
+    cap:risk cap:netRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/meshy.mcp-doctor> a cap:Capability ;
+    rdfs:label "game-factory.meshy.mcp-doctor" ;
+    cap:capabilityName "meshy.mcp-doctor" ;
+    cap:qualifiedName "game-factory.meshy.mcp-doctor" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/meshy.mcp-intake> a cap:Capability ;
+    rdfs:label "game-factory.meshy.mcp-intake" ;
+    cap:capabilityName "meshy.mcp-intake" ;
+    cap:qualifiedName "game-factory.meshy.mcp-intake" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/meshy.rig-map> a cap:Capability ;
+    rdfs:label "game-factory.meshy.rig-map" ;
+    cap:capabilityName "meshy.rig-map" ;
+    cap:qualifiedName "game-factory.meshy.rig-map" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/meshy.split> a cap:Capability ;
+    rdfs:label "game-factory.meshy.split" ;
+    cap:capabilityName "meshy.split" ;
+    cap:qualifiedName "game-factory.meshy.split" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/meshy.status> a cap:Capability ;
+    rdfs:label "game-factory.meshy.status" ;
+    cap:capabilityName "meshy.status" ;
+    cap:qualifiedName "game-factory.meshy.status" ;
+    cap:risk cap:netRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/meshy.verify> a cap:Capability ;
+    rdfs:label "game-factory.meshy.verify" ;
+    cap:capabilityName "meshy.verify" ;
+    cap:qualifiedName "game-factory.meshy.verify" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/models.blender-check> a cap:Capability ;
+    rdfs:label "game-factory.models.blender-check" ;
+    cap:capabilityName "models.blender-check" ;
+    cap:qualifiedName "game-factory.models.blender-check" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/models.convert> a cap:Capability ;
+    rdfs:label "game-factory.models.convert" ;
+    cap:capabilityName "models.convert" ;
+    cap:qualifiedName "game-factory.models.convert" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/models.formats> a cap:Capability ;
+    rdfs:label "game-factory.models.formats" ;
+    cap:capabilityName "models.formats" ;
+    cap:qualifiedName "game-factory.models.formats" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/models.generate> a cap:Capability ;
+    rdfs:label "game-factory.models.generate" ;
+    cap:capabilityName "models.generate" ;
+    cap:qualifiedName "game-factory.models.generate" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/models.inspect> a cap:Capability ;
+    rdfs:label "game-factory.models.inspect" ;
+    cap:capabilityName "models.inspect" ;
+    cap:qualifiedName "game-factory.models.inspect" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/models.print-prep> a cap:Capability ;
+    rdfs:label "game-factory.models.print-prep" ;
+    cap:capabilityName "models.print-prep" ;
+    cap:qualifiedName "game-factory.models.print-prep" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/models.verify> a cap:Capability ;
+    rdfs:label "game-factory.models.verify" ;
+    cap:capabilityName "models.verify" ;
+    cap:qualifiedName "game-factory.models.verify" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/mystery.simulate> a cap:Capability ;
+    rdfs:label "game-factory.mystery.simulate" ;
+    cap:capabilityName "mystery.simulate" ;
+    cap:qualifiedName "game-factory.mystery.simulate" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.narrative.accuse" , "gm:action.narrative.reveal_clue" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/mystery.validate> a cap:Capability ;
+    rdfs:label "game-factory.mystery.validate" ;
+    cap:capabilityName "mystery.validate" ;
+    cap:qualifiedName "game-factory.mystery.validate" ;
+    cap:risk cap:readRisk ;
+    cap:conceptTag "gm:action.narrative.accuse" , "gm:action.narrative.reveal_clue" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/nav.bake> a cap:Capability ;
+    rdfs:label "game-factory.nav.bake" ;
+    cap:capabilityName "nav.bake" ;
+    cap:qualifiedName "game-factory.nav.bake" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/ontology.actions> a cap:Capability ;
+    rdfs:label "game-factory.ontology.actions" ;
+    cap:capabilityName "ontology.actions" ;
+    cap:qualifiedName "game-factory.ontology.actions" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/ontology.validate> a cap:Capability ;
+    rdfs:label "game-factory.ontology.validate" ;
+    cap:capabilityName "ontology.validate" ;
+    cap:qualifiedName "game-factory.ontology.validate" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/package.shells> a cap:Capability ;
+    rdfs:label "game-factory.package.shells" ;
+    cap:capabilityName "package.shells" ;
+    cap:qualifiedName "game-factory.package.shells" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/package.standalone> a cap:Capability ;
+    rdfs:label "game-factory.package.standalone" ;
+    cap:capabilityName "package.standalone" ;
+    cap:qualifiedName "game-factory.package.standalone" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/parity.run> a cap:Capability ;
+    rdfs:label "game-factory.parity.run" ;
+    cap:capabilityName "parity.run" ;
+    cap:qualifiedName "game-factory.parity.run" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/pipeline.nodes> a cap:Capability ;
+    rdfs:label "game-factory.pipeline.nodes" ;
+    cap:capabilityName "pipeline.nodes" ;
+    cap:qualifiedName "game-factory.pipeline.nodes" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/pipeline.plan> a cap:Capability ;
+    rdfs:label "game-factory.pipeline.plan" ;
+    cap:capabilityName "pipeline.plan" ;
+    cap:qualifiedName "game-factory.pipeline.plan" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/pipeline.run> a cap:Capability ;
+    rdfs:label "game-factory.pipeline.run" ;
+    cap:capabilityName "pipeline.run" ;
+    cap:qualifiedName "game-factory.pipeline.run" ;
+    cap:risk cap:netRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/pipeline.validate> a cap:Capability ;
+    rdfs:label "game-factory.pipeline.validate" ;
+    cap:capabilityName "pipeline.validate" ;
+    cap:qualifiedName "game-factory.pipeline.validate" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/project.new> a cap:Capability ;
+    rdfs:label "game-factory.project.new" ;
+    cap:capabilityName "project.new" ;
+    cap:qualifiedName "game-factory.project.new" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/project.run> a cap:Capability ;
+    rdfs:label "game-factory.project.run" ;
+    cap:capabilityName "project.run" ;
+    cap:qualifiedName "game-factory.project.run" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/project.solo> a cap:Capability ;
+    rdfs:label "game-factory.project.solo" ;
+    cap:capabilityName "project.solo" ;
+    cap:qualifiedName "game-factory.project.solo" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/project.swarmify> a cap:Capability ;
+    rdfs:label "game-factory.project.swarmify" ;
+    cap:capabilityName "project.swarmify" ;
+    cap:qualifiedName "game-factory.project.swarmify" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/project.sync> a cap:Capability ;
+    rdfs:label "game-factory.project.sync" ;
+    cap:capabilityName "project.sync" ;
+    cap:qualifiedName "game-factory.project.sync" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/props.ingest> a cap:Capability ;
+    rdfs:label "game-factory.props.ingest" ;
+    cap:capabilityName "props.ingest" ;
+    cap:qualifiedName "game-factory.props.ingest" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/props.plan> a cap:Capability ;
+    rdfs:label "game-factory.props.plan" ;
+    cap:capabilityName "props.plan" ;
+    cap:qualifiedName "game-factory.props.plan" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/props.sheet> a cap:Capability ;
+    rdfs:label "game-factory.props.sheet" ;
+    cap:capabilityName "props.sheet" ;
+    cap:qualifiedName "game-factory.props.sheet" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/props.validate> a cap:Capability ;
+    rdfs:label "game-factory.props.validate" ;
+    cap:capabilityName "props.validate" ;
+    cap:qualifiedName "game-factory.props.validate" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/registry.add> a cap:Capability ;
+    rdfs:label "game-factory.registry.add" ;
+    cap:capabilityName "registry.add" ;
+    cap:qualifiedName "game-factory.registry.add" ;
+    cap:risk cap:netRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/registry.list> a cap:Capability ;
+    rdfs:label "game-factory.registry.list" ;
+    cap:capabilityName "registry.list" ;
+    cap:qualifiedName "game-factory.registry.list" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/registry.refresh> a cap:Capability ;
+    rdfs:label "game-factory.registry.refresh" ;
+    cap:capabilityName "registry.refresh" ;
+    cap:qualifiedName "game-factory.registry.refresh" ;
+    cap:risk cap:netRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/registry.remove> a cap:Capability ;
+    rdfs:label "game-factory.registry.remove" ;
+    cap:capabilityName "registry.remove" ;
+    cap:qualifiedName "game-factory.registry.remove" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/registry.search> a cap:Capability ;
+    rdfs:label "game-factory.registry.search" ;
+    cap:capabilityName "registry.search" ;
+    cap:qualifiedName "game-factory.registry.search" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/registry.show> a cap:Capability ;
+    rdfs:label "game-factory.registry.show" ;
+    cap:capabilityName "registry.show" ;
+    cap:qualifiedName "game-factory.registry.show" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/remote.doctor> a cap:Capability ;
+    rdfs:label "game-factory.remote.doctor" ;
+    cap:capabilityName "remote.doctor" ;
+    cap:qualifiedName "game-factory.remote.doctor" ;
+    cap:risk cap:netRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/remote.run> a cap:Capability ;
+    rdfs:label "game-factory.remote.run" ;
+    cap:capabilityName "remote.run" ;
+    cap:qualifiedName "game-factory.remote.run" ;
+    cap:risk cap:netRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/render.info> a cap:Capability ;
+    rdfs:label "game-factory.render.info" ;
+    cap:capabilityName "render.info" ;
+    cap:qualifiedName "game-factory.render.info" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/render.trace> a cap:Capability ;
+    rdfs:label "game-factory.render.trace" ;
+    cap:capabilityName "render.trace" ;
+    cap:qualifiedName "game-factory.render.trace" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/styles.apply> a cap:Capability ;
+    rdfs:label "game-factory.styles.apply" ;
+    cap:capabilityName "styles.apply" ;
+    cap:qualifiedName "game-factory.styles.apply" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/styles.list> a cap:Capability ;
+    rdfs:label "game-factory.styles.list" ;
+    cap:capabilityName "styles.list" ;
+    cap:qualifiedName "game-factory.styles.list" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/styles.recommend> a cap:Capability ;
+    rdfs:label "game-factory.styles.recommend" ;
+    cap:capabilityName "styles.recommend" ;
+    cap:qualifiedName "game-factory.styles.recommend" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/styles.show> a cap:Capability ;
+    rdfs:label "game-factory.styles.show" ;
+    cap:capabilityName "styles.show" ;
+    cap:qualifiedName "game-factory.styles.show" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/styles.validate> a cap:Capability ;
+    rdfs:label "game-factory.styles.validate" ;
+    cap:capabilityName "styles.validate" ;
+    cap:qualifiedName "game-factory.styles.validate" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/swarm.next> a cap:Capability ;
+    rdfs:label "game-factory.swarm.next" ;
+    cap:capabilityName "swarm.next" ;
+    cap:qualifiedName "game-factory.swarm.next" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/swarm.plan> a cap:Capability ;
+    rdfs:label "game-factory.swarm.plan" ;
+    cap:capabilityName "swarm.plan" ;
+    cap:qualifiedName "game-factory.swarm.plan" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/swarm.status> a cap:Capability ;
+    rdfs:label "game-factory.swarm.status" ;
+    cap:capabilityName "swarm.status" ;
+    cap:qualifiedName "game-factory.swarm.status" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/swarm.track> a cap:Capability ;
+    rdfs:label "game-factory.swarm.track" ;
+    cap:capabilityName "swarm.track" ;
+    cap:qualifiedName "game-factory.swarm.track" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/textures.audit> a cap:Capability ;
+    rdfs:label "game-factory.textures.audit" ;
+    cap:capabilityName "textures.audit" ;
+    cap:qualifiedName "game-factory.textures.audit" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/textures.fetch> a cap:Capability ;
+    rdfs:label "game-factory.textures.fetch" ;
+    cap:capabilityName "textures.fetch" ;
+    cap:qualifiedName "game-factory.textures.fetch" ;
+    cap:risk cap:netRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/textures.from-image> a cap:Capability ;
+    rdfs:label "game-factory.textures.from-image" ;
+    cap:capabilityName "textures.from-image" ;
+    cap:qualifiedName "game-factory.textures.from-image" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/textures.variant> a cap:Capability ;
+    rdfs:label "game-factory.textures.variant" ;
+    cap:capabilityName "textures.variant" ;
+    cap:qualifiedName "game-factory.textures.variant" ;
+    cap:risk cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/vfx3d.sample> a cap:Capability ;
+    rdfs:label "game-factory.vfx3d.sample" ;
+    cap:capabilityName "vfx3d.sample" ;
+    cap:qualifiedName "game-factory.vfx3d.sample" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/vfx3d.validate> a cap:Capability ;
+    rdfs:label "game-factory.vfx3d.validate" ;
+    cap:capabilityName "vfx3d.validate" ;
+    cap:qualifiedName "game-factory.vfx3d.validate" ;
+    cap:risk cap:readRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/web.botplay> a cap:Capability ;
+    rdfs:label "game-factory.web.botplay" ;
+    cap:capabilityName "web.botplay" ;
+    cap:qualifiedName "game-factory.web.botplay" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/web.serve> a cap:Capability ;
+    rdfs:label "game-factory.web.serve" ;
+    cap:capabilityName "web.serve" ;
+    cap:qualifiedName "game-factory.web.serve" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/web.sheet> a cap:Capability ;
+    rdfs:label "game-factory.web.sheet" ;
+    cap:capabilityName "web.sheet" ;
+    cap:qualifiedName "game-factory.web.sheet" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/web.sprites> a cap:Capability ;
+    rdfs:label "game-factory.web.sprites" ;
+    cap:capabilityName "web.sprites" ;
+    cap:qualifiedName "game-factory.web.sprites" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/web.validate-level> a cap:Capability ;
+    rdfs:label "game-factory.web.validate-level" ;
+    cap:capabilityName "web.validate-level" ;
+    cap:qualifiedName "game-factory.web.validate-level" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-factory/web.verify> a cap:Capability ;
+    rdfs:label "game-factory.web.verify" ;
+    cap:capabilityName "web.verify" ;
+    cap:qualifiedName "game-factory.web.verify" ;
+    cap:risk cap:execRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/service/game-pipeline> a cap:Service ;
+    rdfs:label "game-pipeline" ;
+    cap:serviceId "game-pipeline" ;
+    cap:serviceKind "cli" ;
+    ia:hasVersion <https://bsommers.github.io/ontology-catalog/data/gateway/version/game-pipeline/0.1.0> ;
+    cap:offers <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-pipeline/inventory> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-pipeline/nodes> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-pipeline/plan> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-pipeline/run> ,
+        <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-pipeline/validate> .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/version/game-pipeline/0.1.0> a ia:VersionIdentifier ;
+    ia:identifierText "0.1.0" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-pipeline/inventory> a cap:Capability ;
+    rdfs:label "game-pipeline.inventory" ;
+    cap:capabilityName "inventory" ;
+    cap:qualifiedName "game-pipeline.inventory" ;
+    cap:risk cap:readRisk ;
+    cap:supportsMode cap:fakeMode ,
+        cap:offlineMode ,
+        cap:realMode ;
+    cap:approvalNeed cap:approvalNever .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-pipeline/nodes> a cap:Capability ;
+    rdfs:label "game-pipeline.nodes" ;
+    cap:capabilityName "nodes" ;
+    cap:qualifiedName "game-pipeline.nodes" ;
+    cap:risk cap:readRisk ;
+    cap:logicalName "pipeline.nodes" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-pipeline/plan> a cap:Capability ;
+    rdfs:label "game-pipeline.plan" ;
+    cap:capabilityName "plan" ;
+    cap:qualifiedName "game-pipeline.plan" ;
+    cap:risk cap:readRisk ;
+    cap:supportsMode cap:fakeMode ,
+        cap:offlineMode ,
+        cap:realMode ;
+    cap:approvalNeed cap:approvalNever ;
+    cap:logicalName "pipeline.plan" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-pipeline/run> a cap:Capability ;
+    rdfs:label "game-pipeline.run" ;
+    cap:capabilityName "run" ;
+    cap:qualifiedName "game-pipeline.run" ;
+    cap:risk cap:execRisk ;
+    cap:riskWhenReal cap:netRisk ;
+    cap:supportsMode cap:fakeMode ,
+        cap:offlineMode ,
+        cap:realMode ;
+    cap:approvalNeed cap:approvalReal ;
+    cap:costModel cap:estimatedCost ;
+    cap:billableIn cap:realMode ;
+    cap:estimatedBy <https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-pipeline/plan> ;
+    cap:logicalName "pipeline.run" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/capability/game-pipeline/validate> a cap:Capability ;
+    rdfs:label "game-pipeline.validate" ;
+    cap:capabilityName "validate" ;
+    cap:qualifiedName "game-pipeline.validate" ;
+    cap:risk cap:readRisk ;
+    cap:logicalName "pipeline.validate" .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/policy/default-policy> a cap:Policy ;
+    rdfs:label "default-policy" ;
+    cap:defaultMode cap:fakeMode ;
+    cap:allowsMode cap:fakeMode ,
+        cap:offlineMode ,
+        cap:realMode ;
+    cap:allowsRisk cap:readRisk ,
+        cap:writeRisk ,
+        cap:execRisk ,
+        cap:netRisk ;
+    cap:hasSurfaceLimit <https://bsommers.github.io/ontology-catalog/data/gateway/policy/default-policy/surface/http> , <https://bsommers.github.io/ontology-catalog/data/gateway/policy/default-policy/surface/mcp> ;
+    cap:approvalForMode cap:realMode ;
+    cap:approvalForRisk cap:netRisk ;
+    cap:unknownCostRule "reserve" ;
+    cap:maxDepth "3"^^xsd:positiveInteger ;
+    cap:restrictsServices "false"^^xsd:boolean .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/policy/default-policy/surface/http> a cap:SurfaceLimit ;
+    cap:limitsSurface cap:httpSurface ;
+    cap:surfaceAllowsRisk cap:readRisk , cap:writeRisk .
+
+<https://bsommers.github.io/ontology-catalog/data/gateway/policy/default-policy/surface/mcp> a cap:SurfaceLimit ;
+    cap:limitsSurface cap:mcpSurface ;
+    cap:surfaceAllowsRisk cap:readRisk , cap:writeRisk .

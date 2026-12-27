@@ -1,0 +1,15 @@
+{
+"gw": 1,
+"id": "audio-build",
+"version": "0.1.1",
+"kind": "cli",
+"capabilities": [
+{"name": "providers", "risk": "read", "logical": ["audio.providers"]},
+{"name": "doctor", "risk": "read"},
+{"name": "usage", "risk": "read"},
+{"name": "probe", "risk": "read"},
+{"name": "plan", "risk": "read", "logical": ["audio.plan"]},
+{"name": "build", "risk": "net", "modes": ["real"], "approval": "real", "cost": {"model": "estimated", "billableModes": ["real"], "estimator": {"capability": "plan"}}, "logical": ["audio.build"]},
+{"name": "gen", "risk": "write", "riskByMode": {"real": "net"}, "modes": ["fake", "offline", "real"], "approval": "real", "cost": {"model": "unknown", "billableModes": ["real"]}, "logical": ["audio.gen"]}
+]
+}

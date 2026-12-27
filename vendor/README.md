@@ -37,3 +37,20 @@ uv run ocat convert-controls NIST_SP-800-53_rev5_catalog.json --reduce \
 Descriptive text and every other field were left out. So were the titles of the 182 withdrawn
 controls, and the links that say where they went: 166 `incorporated-into` and 34 `moved-to`. The
 module has no property for those links.
+
+| File | What it is | Source | Licence |
+|---|---|---|---|
+| `game-factory-gateway/*.service.json` | the four service descriptors, reduced to identifiers, versions, names, risks, modes, approval needs, cost models and amounts, estimators, logical names, concept tags and availability | `game-factory-gateway`, commit `5499c52` | Apache-2.0 |
+| `game-factory-gateway/default-policy.json` | the default policy, written by hand from `DEFAULT_POLICY` in `src/policy.mjs`, without the fields that are not mapped | the same | Apache-2.0 |
+
+The files were changed: descriptions, summaries, commands, arguments, endpoints, environment names,
+input schemas, paths and every other field were left out. Each descriptor is written from the
+source's file of the same name, from the repository root:
+
+```
+uv run ocat convert-capabilities SOURCE/services/game-pipeline.service.json --reduce \
+  --out vendor/game-factory-gateway/game-pipeline.service.json
+```
+
+The command prints what it leaves out. The data file is then written by the command in
+[agent capability](../docs/agent-capability.md#importing-gateway-descriptors).
