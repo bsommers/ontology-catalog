@@ -37,6 +37,12 @@ class Companion(NamedTuple):
     different: str
     # (right, wrong, the undeclared name) edits of policy.logic
     misspellings: tuple[tuple[str, str, str], ...]
+    # policy axioms that no conflict tests
+    untested: tuple[str, ...] = ()
+    # policy axioms that say what a helper means, so no SHACL rule has their name
+    helpers: tuple[str, ...] = ()
+    # (conflict, near miss) that rests on the file's own need and on no policy axiom
+    own_pairs: tuple[tuple[str, str], ...] = ()
 
 
 def _files(pairs: dict[str, tuple[str, str]], empty: tuple[str, ...]) -> dict[str, str | None]:
@@ -332,15 +338,18 @@ def test_results_record_each_file_and_prover_once(module):
 
 def test_every_policy_axiom_has_a_pair(module):
     shapes = (ROOT / f"shapes/{module}.shacl.ttl").read_text()
+    companion = COMPANIONS[module]
     names = _axiom_names(_dir(module) / "policy.logic")
-    assert names == list(COMPANIONS[module].pairs)
-    for name in names:
+    assert [n for n in names if n not in companion.untested] == list(companion.pairs)
+    assert set(companion.untested) <= set(names)
+    for name in set(names) - set(companion.helpers):
         assert f"{COMPANIONS[module].shapes_prefix}:{name} a sh:NodeShape" in shapes
 
 
-@pytest.mark.parametrize("module,axiom", _each("pairs"))
-def test_near_miss_differs_in_one_form(module, axiom):
-    conflict, near = COMPANIONS[module].pairs[axiom]
+@pytest.mark.parametrize("module,conflict,near", [
+    pytest.param(m, *pair, id=f"{m}-{pair[0]}") for m, c in COMPANIONS.items()
+    for pair in dict.fromkeys([*c.pairs.values(), *c.own_pairs])])
+def test_near_miss_differs_in_one_form(module, conflict, near):
     a, b = _code(_dir(module) / conflict), _code(_dir(module) / near)
     assert len(a) == len(b)
     assert sum(x != y for x, y in zip(a, b)) == 1
