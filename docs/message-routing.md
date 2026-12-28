@@ -30,8 +30,6 @@ Waiting:
 - Sender ledgers, sender reports, strikes and time windows. The cool-down is one rule here.
 - Dead-letter envelopes, budgets, fingerprints and retry limits.
 - Circuit breakers, message schemas and conversion.
-- A logic companion. One is planned for the two behaviours that the code does not check: a route
-  under a deny pattern, and two routes that feed each other.
 
 Out: control messages, signing, rollout, tracing, metrics, quality of service, sessions and delivery
 guarantees. The delivery states of MQTT QoS 2 are not modelled; nothing in the source records them.
@@ -216,6 +214,105 @@ No mapping is asserted, and this module imports neither.
 | `cap:Policy` (`agent-capability`) | `mroute:RoutingConfiguration`, `mroute:RuleChain` | A call policy limits which calls a gateway may make, by mode, risk, surface, name and budget. These say where messages go and which are refused. |
 | `cap:PolicyDecision` (`agent-capability`) | `mroute:MessageScreening` | A decision examines a call request before it runs, with a verdict for each check. A screening examines a message, with a verdict only when it is refused. |
 | `gprod:GatewayRoute` (`game-production`) | `mroute:Route` | It maps a logical name to a provider. It is not a topic route. |
+
+## Logic companion
+
+A routing configuration alone rarely contradicts itself: a deny pattern simply wins and a loop simply
+runs. The clash is between a configuration and what somebody needs from it. So each conflict file
+states that need, as a kind of message or route that must be able to exist, and a solver shows that
+the kind can have no instances.
+
+SHACL finds the same faults once data exists: `RouteUnderDeny` and `RouteLoop` are warnings, and the
+other rules are errors. The companion shows them from the configuration and the need alone, before any
+message is recorded. It is written in OntoLogic (public project bsommers/OntoLogic, release v1.8.3),
+in `logic/message-routing/`.
+
+| File | What it is |
+|---|---|
+| `declarations.logic` | Generated from the Turtle and shapes files by `ocat logic`. Do not edit it. |
+| `policy.logic` | Written by hand: the helpers, what `liesUnder` means, and parts of nine SHACL rules. |
+| `conflict-route-under-deny.logic` | Adds: messages must arrive by a route whose filter lies under a pattern that a reject rule denies to their broker. |
+| `near-route-under-deny.logic` | The same, but the rule applies to another broker. |
+| `conflict-route-loop.logic` | Adds: two routes feed each other, and the configuration must have a route that never gets back what it sent. |
+| `near-route-loop.logic` | The same, but only one route feeds the other. |
+| `conflict-reject-never-acknowledged.logic` | Adds: messages that a size rule refuses must be acknowledged, and the rule rejects. |
+| `near-reject-never-acknowledged.logic` | The same, but the rule drops, and a dropped message is acknowledged. |
+| `conflict-unrouted-dropped.logic` | Adds: unrouted messages must leave a dead letter, and the configuration discards them. |
+| `near-unrouted-dropped.logic` | The same, but the configuration dead-letters them. |
+| `results.txt` | The recorded exit code and answer for each file with Z3 and CVC5. |
+
+`policy.logic` and the four near misses are consistent and every class can have instances. Each
+conflict has one class that can have none:
+
+| Conflict | Empty class | Axioms of `policy.logic` that it needs |
+|---|---|---|
+| `conflict-route-under-deny.logic` | `ex:MustArrive` | `LiesUnderMeansTaken`, `RecordedMatchFits`, `AllowedNotDenied` |
+| `conflict-route-loop.logic` | `ex:SafeRoute` | none: the need of the file and the two facts clash by themselves |
+| `conflict-reject-never-acknowledged.logic` | `ex:RefusedButAcknowledged` | `ActionIsTheRules`, `RefusedIsNotRouted` |
+| `conflict-unrouted-dropped.logic` | `ex:UnroutedButKept` | `RecordActionIsTheConfigurations`, `UnroutedOutcomeFits` |
+
+Each of those seven axioms was taken out of `policy.logic` in turn, and its conflict then passed with
+Z3 and CVC5. Each near miss differs from its conflict in one form. `policy.logic` also says that a
+screening has one action, a configuration one unroutable action and a message one screening
+(`ScreeningShape`, `ConfigurationShape`, `MessageShape`). No conflict tests those three.
+
+That safe routes exist is the need of the loop file and not an axiom of `policy.logic`, because the
+bridge does not enforce it. In the same way nothing in `policy.logic` says that a covered route is an
+error.
+
+OntoLogic 1.8.3 does not compare strings or numbers in the solver. The SHACL rules compute the things
+below from filter texts, topic names and counts, and the logic states them as facts. They are names of
+the logic files, not terms of the ontology.
+
+| Helper | What it stands for |
+|---|---|
+| `mroute:takes` | the filter matches the topic of the message |
+| `mroute:liesUnder` | every topic the first filter takes, the second takes too |
+| `mroute:feeds` | the second route takes what the first sends, on the broker it sends to |
+| `mroute:wroteDeadLetter` | the dead letter count of the record is above zero |
+
+So the companion cannot find that a filter lies under a pattern, or that a route feeds another. SHACL
+computes both.
+
+The solver is open-world: what is not ruled out may be true. So the loop conflict states by hand that
+the configuration has two routes and no other.
+
+Each conflict and near miss also has an axiom `solver-hint`. It only says that some invented
+individuals are different things from the refusal categories and from each other, and some declare a
+screening that nothing else speaks of. CVC5 gave no answer within the time limit without it. Z3 finds
+each clash with the hint taken out.
+
+```bash
+uv run ocat logic message-routing --out logic/message-routing/declarations.logic
+uv run ocat logic message-routing --check
+ontologic-exe -i logic/message-routing/policy.logic --solve -p z3 -T 240
+ONTOLOGIC=ontologic-exe uv run pytest tests/test_logic.py -k message-routing
+```
+
+The results were recorded with a time limit of 240 seconds. CVC5 takes minutes on some of these files,
+and may give no answer on a slower machine. The solvers, the locale and how to read the output are as
+for [the control assurance companion](control-assurance.md#logic-companion).
+
+### Limits of the companion
+
+Most axioms state one case of their rule, the one a conflict needs:
+
+- `AllowedNotDenied`: only a rule whose action is reject, and only a rule that names the broker. A
+  rule that names none applies to all, which needs a closed world.
+- `RecordedMatchFits`: only that the filter takes the message, not the configuration or the source
+  broker.
+- `ActionIsTheRules`: not a rule that failed.
+- `RefusedIsNotRouted`: only that a rejected message is not acknowledged.
+- `RecordActionIsTheConfigurations`: only a configuration that states drop.
+- `UnroutedOutcomeFits`: only that a discarded message wrote no dead letter.
+- The other SHACL rules are not stated.
+
+CVC5 set three of these limits. It gave no answer on wider forms of `AllowedNotDenied` and
+`RecordActionIsTheConfigurations`. The recorded match part of `RefusedIsNotRouted` was cut while it
+was not answering on the conflicts, and was not tried again after the other changes.
+
+The four conflicts show that these four needs cannot be met. They do not show that the rules are
+complete or right, or that a configuration meets some other need.
 
 ## What the module does not see
 

@@ -73,7 +73,7 @@ uv run ocat modules          # list modules by tier
 uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 28 s)
                              # shapes come from the modules that declare them in catalog.json
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 2096 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 2182 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
@@ -94,7 +94,7 @@ to local files.
 | `ocat convert-reading FILE... --base IRI [--taxonomy FILE] [--out F] [--validate]` | Converts corpus files of a reading collection to tier 4 Turtle under `scholarly`. |
 | `ocat convert-capabilities FILE... [--policy FILE] [--base IRI] [--attribution TEXT] [--out F] [--validate \| --reduce]` | Converts gateway service descriptors and a policy to tier 4 Turtle under `agent-capability`. `--reduce` writes one descriptor with only the mapped fields. |
 | `ocat convert-routing FILE... [--base IRI] [--attribution TEXT] [--out F] [--validate \| --reduce]` | Converts the conformance vectors of a message bridge, with a file written by hand, to tier 4 Turtle under `message-routing`. `--reduce` writes one vector file with only the kept fields. |
-| `ocat logic MODULE [--out F] [--check]` | Writes a module's declarations for its OntoLogic logic companion. With `--check`, exits 1 if the file is stale or a `.logic` file of the module uses an undeclared name, or is malformed. A `.logic` file with only comments is malformed. Two modules have a companion: [control assurance](docs/control-assurance.md#logic-companion) and [agent capability](docs/agent-capability.md#logic-companion). |
+| `ocat logic MODULE [--out F] [--check]` | Writes a module's declarations for its OntoLogic logic companion. With `--check`, exits 1 if the file is stale or a `.logic` file of the module uses an undeclared name, or is malformed. A `.logic` file with only comments is malformed. Three modules have a companion: [control assurance](docs/control-assurance.md#logic-companion), [agent capability](docs/agent-capability.md#logic-companion) and [message routing](docs/message-routing.md#logic-companion). |
 | `ocat validate FILES` | Checks Turtle instance files against every declared SHACL file. |
 | `ocat site [--out DIR]` | Builds the static site that serves each module at its IRI (`<iri>.html` with one anchor per term, and `<iri>.ttl`). |
 
@@ -145,7 +145,7 @@ and a test fails when it is stale.
 - [docs/agent-capability.md](docs/agent-capability.md): the agent capability module, its rules,
   competency questions, importer and logic companion.
 - [docs/message-routing.md](docs/message-routing.md): the message routing module, its rules,
-  competency questions and importer.
+  competency questions, importer and logic companion.
 - [docs/modeling-decisions.md](docs/modeling-decisions.md): why things sit where they do in BFO and CCO.
 - [docs/architecture.md](docs/architecture.md): the tooling, the generation pipeline and the checks.
 - [docs/reports/game-factory-alignment.md](docs/reports/game-factory-alignment.md): every
