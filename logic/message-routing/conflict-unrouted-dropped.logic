@@ -1,0 +1,43 @@
+; Conflict: unrouted messages must leave a dead letter and the configuration discards them.
+; ex:UnroutedButKept can have no instances.
+(import "policy.logic")
+(namespace ex "https://example.org/message-routing-companion#")
+
+(def-individual ex:config mroute:RoutingConfiguration)
+
+; A kind of unrouted message that somebody needs to be kept: it has a record that states an
+; unroutable action and wrote a dead letter.
+(def-concept ex:UnroutedButKept mroute:TopicMessage)
+(def-axiom "kept"
+  (forall (m)
+    (implies (ex:UnroutedButKept m)
+      (and (mroute:offeredTo m ex:config)
+           (exists (d a)
+             (and (mroute:DeliveryRecord d) (mroute:records d m) (mroute:unroutableAction d a)
+                  (mroute:wroteDeadLetter d)))))))
+
+; Said only to help CVC5: without it CVC5 gave no answer within the time limit. These facts
+; name individuals that are different things: from the refusal categories by the declared
+; disjointness, and among themselves because they are two things. No clash rests on them.
+; A screening that no other line speaks of. It is here for the hint only.
+(def-individual ex:act mroute:MessageScreening)
+(def-axiom "solver-hint"
+  (and (not (= ex:config ex:act))
+       (not (= ex:config mroute:oversizeCategory))
+       (not (= ex:config mroute:malformedCategory))
+       (not (= ex:config mroute:rateExceededCategory))
+       (not (= ex:config mroute:forbiddenTopicCategory))
+       (not (= ex:config mroute:schemaMismatchCategory))
+       (not (= ex:config mroute:cooledCategory))
+       (not (= ex:config mroute:ruleErrorCategory))
+       (not (= ex:act mroute:oversizeCategory))
+       (not (= ex:act mroute:malformedCategory))
+       (not (= ex:act mroute:rateExceededCategory))
+       (not (= ex:act mroute:forbiddenTopicCategory))
+       (not (= ex:act mroute:schemaMismatchCategory))
+       (not (= ex:act mroute:cooledCategory))
+       (not (= ex:act mroute:ruleErrorCategory))))
+
+; The one detail: the configuration discards an unrouted message.
+(def-axiom "unrouted-action"
+  (mroute:unroutableAction ex:config mroute:dropUnroutable))

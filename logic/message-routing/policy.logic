@@ -1,0 +1,103 @@
+; Rules of the message routing module that are about how things relate, written by hand.
+; Each axiom but the first has the name of the SHACL rule it restates. The terms come from
+; declarations.logic.
+(import "declarations.logic")
+
+; A datatype property of the ontology is a property in OntoLogic. The generator declares object
+; properties only.
+(def-property mroute:acknowledged mroute:DeliveryRecord Boolean)
+
+; Four helpers of the logic files only. They are not terms of the ontology. Each stands for what a
+; SHACL rule computes from filter texts, topic names or counts, which are not sent to the solver.
+; The logic states them as facts and works none of them out.
+; The filter matches the topic of the message.
+(def-relation mroute:takes mroute:TopicFilter mroute:TopicMessage)
+; Every topic that the first filter takes, the second takes too.
+(def-relation mroute:liesUnder mroute:TopicFilter mroute:TopicFilter)
+; The second route takes what the first sends: its source broker is the first one's target broker
+; and its filter takes the first one's target topic.
+(def-relation mroute:feeds mroute:Route mroute:Route)
+; The dead letter count of the record is above zero.
+(def-property mroute:wroteDeadLetter mroute:DeliveryRecord Boolean)
+
+; What liesUnder means. It restates no SHACL rule.
+(def-axiom "LiesUnderMeansTaken"
+  (forall (f d m)
+    (implies (and (mroute:liesUnder f d) (mroute:takes f m))
+      (mroute:takes d m))))
+
+; A recorded match of a message names a route whose source filter takes the message. That the
+; route is one of the message's configuration, and that its source broker is the message's, is
+; left to SHACL.
+(def-axiom "RecordedMatchFits"
+  (forall (m r f)
+    (implies (and (mroute:TopicMessage m) (mroute:recordedMatch m r) (mroute:sourceFilter r f))
+      (mroute:takes f m))))
+
+; A message is not both allowed and taken by a deny pattern of a rejecting rule in its
+; configuration's chain that applies to the broker it came from. It is written with three variables
+; for all and the rest under exists, because written with one quantifier over all seven CVC5 gave
+; no answer. Only the case of a rule whose action is reject is stated: written for any action but
+; allow, with one more variable, CVC5 gave no answer. A rule that drops is left to SHACL, and so is
+; a rule that names no broker, which applies to all and needs a closed world.
+(def-axiom "AllowedNotDenied"
+  (forall (m u f)
+    (implies (and (mroute:denies u f) (mroute:takes f m) (mroute:ruleAction u mroute:rejectAction)
+                  (exists (b) (and (mroute:receivedFrom m b) (mroute:appliesTo u b)))
+                  (exists (c h) (and (mroute:offeredTo m c) (mroute:screensWith c h) (ia:hasPart h u))))
+      (not (exists (s) (and (mroute:MessageScreening s) (mroute:screens s m)
+                            (mroute:action s mroute:allowAction)))))))
+
+; A screening that refuses by a verdict that is not met has the action of that rule. A rule that
+; failed, with an inconclusive verdict, is left to SHACL.
+(def-axiom "ActionIsTheRules"
+  (forall (s a v u b)
+    (implies (and (mroute:MessageScreening s) (mroute:action s a) (not (= a mroute:allowAction))
+                  (cco:ont00001986 s v) (assess:Verdict v) (assess:hasValue v assess:notMet)
+                  (assess:againstCriterion v u) (mroute:ruleAction u b))
+      (= a b))))
+
+; A rejected message is not acknowledged. Only this case is stated. The rest of the rule, about
+; recorded matches, negative acknowledgements, unroutable actions and dead letters, is left to
+; SHACL. The recorded match part was cut while CVC5 was not answering on the conflict files.
+(def-axiom "RefusedIsNotRouted"
+  (forall (s m d)
+    (implies (and (mroute:MessageScreening s) (mroute:screens s m)
+                  (mroute:action s mroute:rejectAction) (mroute:DeliveryRecord d)
+                  (mroute:records d m))
+      (not (mroute:acknowledged d)))))
+
+; The unroutable action of a record is the one that the configuration of its message states. Only
+; the case of a configuration that states drop is stated: written for any two actions that must be
+; the same value, CVC5 gave no answer. The other two actions are left to SHACL.
+(def-axiom "RecordActionIsTheConfigurations"
+  (forall (d m c a)
+    (implies (and (mroute:records d m) (mroute:offeredTo m c)
+                  (mroute:unroutableAction c mroute:dropUnroutable) (mroute:unroutableAction d a))
+      (mroute:unroutableAction d mroute:dropUnroutable))))
+
+; A record whose unroutable action is drop wrote no dead letter. The rest of the rule, about the
+; acknowledgements and the other two actions, is left to SHACL.
+(def-axiom "UnroutedOutcomeFits"
+  (forall (d)
+    (implies (and (mroute:DeliveryRecord d)
+                  (mroute:unroutableAction d mroute:dropUnroutable))
+      (not (mroute:wroteDeadLetter d)))))
+
+; The last three restate the one-value part of three shapes: two values are the same value. No
+; conflict file needs them. The rest of each shape is left to SHACL.
+(def-axiom "ConfigurationShape"
+  (forall (c a b)
+    (implies (and (mroute:RoutingConfiguration c) (mroute:unroutableAction c a)
+                  (mroute:unroutableAction c b))
+      (= a b))))
+
+(def-axiom "ScreeningShape"
+  (forall (s a b)
+    (implies (and (mroute:MessageScreening s) (mroute:action s a) (mroute:action s b))
+      (= a b))))
+
+(def-axiom "MessageShape"
+  (forall (m s t)
+    (implies (and (mroute:TopicMessage m) (mroute:screens s m) (mroute:screens t m))
+      (= s t))))

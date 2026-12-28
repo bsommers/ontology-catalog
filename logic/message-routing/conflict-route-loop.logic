@@ -1,0 +1,66 @@
+; Conflict: two routes feed each other, and the configuration must have a safe route.
+; ex:SafeRoute can have no instances.
+(import "policy.logic")
+(namespace ex "https://example.org/message-routing-companion#")
+
+(def-individual ex:config mroute:RoutingConfiguration)
+(def-individual ex:out mroute:Route)
+(def-individual ex:back mroute:Route)
+
+; The configuration has these two routes and no other. This is closed by hand, because the solver
+; takes what is not ruled out to be possible.
+(def-axiom "two-routes"
+  (forall (r)
+    (iff (mroute:hasRoute ex:config r)
+         (or (= r ex:out) (= r ex:back)))))
+
+; A kind of route that somebody needs: a route of the configuration that is safe.
+(def-concept ex:SafeRoute mroute:Route)
+(def-axiom "safe-is-of-the-configuration"
+  (forall (r)
+    (implies (ex:SafeRoute r) (mroute:hasRoute ex:config r))))
+
+; Safe means that the route never gets back what it sent, directly or through one other route.
+; This is the need of this file, not a rule of policy.logic: the bridge does not enforce it, and
+; the SHACL rule RouteLoop is a warning.
+(def-axiom "safe-gets-nothing-back"
+  (forall (r)
+    (implies (ex:SafeRoute r)
+      (and (not (mroute:feeds r r))
+           (forall (o) (implies (mroute:feeds r o) (not (mroute:feeds o r))))))))
+
+(def-axiom "out-feeds-back"
+  (mroute:feeds ex:out ex:back))
+
+; Said only to help CVC5: without it CVC5 gave no answer within the time limit. These facts
+; name individuals that are different things: from the refusal categories by the declared
+; disjointness, and among themselves because they are two things. No clash rests on them.
+(def-axiom "solver-hint"
+  (and (not (= ex:config ex:out))
+       (not (= ex:config ex:back))
+       (not (= ex:out ex:back))
+       (not (= ex:config mroute:oversizeCategory))
+       (not (= ex:config mroute:malformedCategory))
+       (not (= ex:config mroute:rateExceededCategory))
+       (not (= ex:config mroute:forbiddenTopicCategory))
+       (not (= ex:config mroute:schemaMismatchCategory))
+       (not (= ex:config mroute:cooledCategory))
+       (not (= ex:config mroute:ruleErrorCategory))
+       (not (= ex:out mroute:oversizeCategory))
+       (not (= ex:out mroute:malformedCategory))
+       (not (= ex:out mroute:rateExceededCategory))
+       (not (= ex:out mroute:forbiddenTopicCategory))
+       (not (= ex:out mroute:schemaMismatchCategory))
+       (not (= ex:out mroute:cooledCategory))
+       (not (= ex:out mroute:ruleErrorCategory))
+       (not (= ex:back mroute:oversizeCategory))
+       (not (= ex:back mroute:malformedCategory))
+       (not (= ex:back mroute:rateExceededCategory))
+       (not (= ex:back mroute:forbiddenTopicCategory))
+       (not (= ex:back mroute:schemaMismatchCategory))
+       (not (= ex:back mroute:cooledCategory))
+       (not (= ex:back mroute:ruleErrorCategory))))
+
+; The one detail: the second route feeds the first.
+(def-axiom "back-and-out"
+  (mroute:feeds ex:back ex:out))

@@ -43,6 +43,10 @@ class Companion(NamedTuple):
     helpers: tuple[str, ...] = ()
     # (conflict, near miss) that rests on the file's own need and on no policy axiom
     own_pairs: tuple[tuple[str, str], ...] = ()
+    # the solver time limit in seconds that the results were recorded with
+    seconds: int = 60
+    # the name of an axiom of the conflict and near-miss files that is there only to help a solver
+    hint: str | None = None
 
 
 def _files(pairs: dict[str, tuple[str, str]], empty: tuple[str, ...]) -> dict[str, str | None]:
@@ -68,6 +72,19 @@ CAPABILITY_PAIRS = {
     "ApprovalHasGrant": _pair("approval-never-given"),
     "AllowedOnSurface": _pair("surface-forbids"),
     "EstimateWithinCap": _pair("zero-budget"),
+}
+DENY_PAIR = _pair("route-under-deny")
+REFUSED_PAIR = _pair("reject-never-acknowledged")
+UNROUTED_PAIR = _pair("unrouted-dropped")
+LOOP_PAIR = _pair("route-loop")
+ROUTING_PAIRS = {
+    "LiesUnderMeansTaken": DENY_PAIR,
+    "RecordedMatchFits": DENY_PAIR,
+    "AllowedNotDenied": DENY_PAIR,
+    "ActionIsTheRules": REFUSED_PAIR,
+    "RefusedIsNotRouted": REFUSED_PAIR,
+    "RecordActionIsTheConfigurations": UNROUTED_PAIR,
+    "UnroutedOutcomeFits": UNROUTED_PAIR,
 }
 COMPANIONS = {
     "control-assurance": Companion(
@@ -107,6 +124,32 @@ COMPANIONS = {
              "cap:approvalAllways"),                                              # an individual
             ("(cap:budgetIsZero p)", "(cap_budgetIsZero p)", "cap_budgetIsZero"),  # a lost prefix
         )),
+    "message-routing": Companion(
+        shapes_prefix="mroutes",
+        files={"declarations.logic": None, "policy.logic": None,
+               DENY_PAIR[0]: "ex:MustArrive", DENY_PAIR[1]: None,
+               LOOP_PAIR[0]: "ex:SafeRoute", LOOP_PAIR[1]: None,
+               REFUSED_PAIR[0]: "ex:RefusedButAcknowledged", REFUSED_PAIR[1]: None,
+               UNROUTED_PAIR[0]: "ex:UnroutedButKept", UNROUTED_PAIR[1]: None},
+        pairs=ROUTING_PAIRS,
+        minimal=(DENY_PAIR[0], LOOP_PAIR[0], REFUSED_PAIR[0], UNROUTED_PAIR[0]),
+        parents={"mroute:IngressRule": "assess:Criterion", "mroute:MessageScreening": "assess:Assessment"},
+        second_parent=None,  # no class it declares has two
+        relations=("mroute:sourceFilter", "mroute:recordedMatch", "ia:hasPart", "cco:ont00001986",
+                   "assess:againstCriterion"),
+        individual="(def-individual mroute:rejectAction mroute:IngressAction)",
+        different="(not (= mroute:dropAction mroute:rejectAction))",
+        misspellings=(
+            ("mroute:recordedMatch m r", "mroute:recordedMach m r", "mroute:recordedMach"),  # a relation
+            ("(mroute:DeliveryRecord d)", "(mroute:DeliveryRecrd d)", "mroute:DeliveryRecrd"),  # a class
+            ("mroute:dropUnroutable)", "mroute:dropUnrouteable)", "mroute:dropUnrouteable"),  # an individual
+            ("(mroute:takes f m)", "(mroute_takes f m)", "mroute_takes"),           # a lost prefix
+        ),
+        untested=("ConfigurationShape", "ScreeningShape", "MessageShape"),
+        helpers=("LiesUnderMeansTaken",),
+        own_pairs=(LOOP_PAIR,),
+        seconds=240,
+        hint="solver-hint"),
 }
 MODULES = tuple(COMPANIONS)
 
@@ -383,9 +426,9 @@ def _axiom_names(path) -> list[str]:
     return re.findall(r'^\(def-axiom "([^"]+)"', path.read_text(), re.M)
 
 
-def _solve(path, prover: str) -> tuple[int, str]:
+def _solve(path, prover: str, seconds: int = 60) -> tuple[int, str]:
     """Run OntoLogic on one file. Fail, and say so, if it gave no verdict or skipped an axiom."""
-    cmd = [*shlex.split(os.environ["ONTOLOGIC"]), "-i", str(path), "--solve", "-p", prover, "-T", "60"]
+    cmd = [*shlex.split(os.environ["ONTOLOGIC"]), "-i", str(path), "--solve", "-p", prover, "-T", str(seconds)]
     try:
         run = subprocess.run(cmd, capture_output=True, text=True, timeout=400)
     except (OSError, subprocess.TimeoutExpired) as exc:
@@ -445,7 +488,7 @@ needs_ontologic = pytest.mark.skipif(not os.environ.get("ONTOLOGIC"),
 @pytest.mark.parametrize("prover", PROVERS)
 @pytest.mark.parametrize("module,name", _each("files"))
 def test_solver(module, name, prover):
-    code, key = _solve(_dir(module) / name, prover)
+    code, key = _solve(_dir(module) / name, prover, COMPANIONS[module].seconds)
     empty = COMPANIONS[module].files[name]
     if empty is None:
         assert code == 0 and "All concepts are satisfiable" in key, key
@@ -455,18 +498,21 @@ def test_solver(module, name, prover):
     assert f"{name} [{prover}] exit {code}: {key}" in recorded
 
 
-def _solve_without(tmp_path, module: str, name: str, axiom: str, edited: str, prover: str) -> None:
-    """The conflict in `name` must be gone once `axiom` is taken out of the file `edited`."""
-    for f in ("declarations.logic", "policy.logic", name):
-        shutil.copy(_dir(module) / f, tmp_path / f)
-    target = tmp_path / edited
-    lines = target.read_text().splitlines(keepends=True)
+def _take_out(path, axiom: str) -> None:
+    lines = path.read_text().splitlines(keepends=True)
     start = next(i for i, line in enumerate(lines) if line.startswith(f'(def-axiom "{axiom}"'))
     end = start + 1
     while end < len(lines) and lines[end].startswith(" "):
         end += 1
-    target.write_text("".join(lines[:start] + lines[end:]))
-    code, key = _solve(tmp_path / name, prover)
+    path.write_text("".join(lines[:start] + lines[end:]))
+
+
+def _solve_without(tmp_path, module: str, name: str, axiom: str, edited: str, prover: str) -> None:
+    """The conflict in `name` must be gone once `axiom` is taken out of the file `edited`."""
+    for f in ("declarations.logic", "policy.logic", name):
+        shutil.copy(_dir(module) / f, tmp_path / f)
+    _take_out(tmp_path / edited, axiom)
+    code, key = _solve(tmp_path / name, prover, COMPANIONS[module].seconds)
     assert code == 0 and "All concepts are satisfiable" in key, f"{name} without {axiom}: {key}"
 
 
@@ -483,10 +529,34 @@ def test_conflict_passes_without_its_policy_axiom(tmp_path, module, axiom, prove
 @pytest.mark.parametrize("prover", PROVERS)
 @pytest.mark.parametrize("module,name", _each("minimal"))
 def test_conflict_needs_each_of_its_own_axioms(tmp_path, module, name, prover):
-    axioms = _axiom_names(_dir(module) / name)
+    axioms = [a for a in _axiom_names(_dir(module) / name) if a != COMPANIONS[module].hint]
     assert axioms
     for axiom in axioms:
         _solve_without(tmp_path, module, name, axiom, name, prover)
+
+
+HINTED = [(m, name) for m, c in COMPANIONS.items() if c.hint
+          for name in c.files if name.startswith(("conflict-", "near-"))]
+
+
+@pytest.mark.parametrize("module,name", HINTED)
+def test_a_solver_hint_only_says_that_things_differ(module, name):
+    hint = COMPANIONS[module].hint
+    form = next(f for f in _code(_dir(module) / name) if f.startswith(f'(def-axiom "{hint}"'))
+    fact = r"\(not \(= ex:\w+ (?:ex:\w+|mroute:\w+Category)\)\)"
+    assert re.fullmatch(rf'\(def-axiom "{hint}" \(and(?: {fact})+\s*\)\)', form), form
+
+
+@pytest.mark.ontologic
+@needs_ontologic
+@pytest.mark.parametrize("module,name", [p for p in HINTED if p[1].startswith("conflict-")])
+def test_a_clash_does_not_rest_on_its_solver_hint(tmp_path, module, name):
+    """Z3 only: CVC5 gives no answer on these files without the hint."""
+    for f in ("declarations.logic", "policy.logic", name):
+        shutil.copy(_dir(module) / f, tmp_path / f)
+    _take_out(tmp_path / name, COMPANIONS[module].hint)
+    code, key = _solve(tmp_path / name, "z3", COMPANIONS[module].seconds)
+    assert code == 1 and key.endswith(f"empty concept(s): {COMPANIONS[module].files[name]}"), key
 
 
 @pytest.mark.parametrize("text", ["(import)", "(def-concept)", "(def-relation)", "(def-property)",

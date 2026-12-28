@@ -181,7 +181,8 @@
       "prefixes": {"mroute": "https://bsommers.github.io/ontology-catalog/tier3/message-routing#"},
       "imports": ["assessment"],
       "shapes": ["shapes/message-routing.shacl.ttl"],
-      "bar": true
+      "bar": true,
+      "logic": true
     },
     {
       "id": "game-factory-lines",

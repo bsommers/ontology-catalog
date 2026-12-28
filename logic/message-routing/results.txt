@@ -1,0 +1,20 @@
+declarations.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+declarations.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+policy.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+policy.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+conflict-route-under-deny.logic [z3] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:MustArrive
+conflict-route-under-deny.logic [cvc5] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:MustArrive
+near-route-under-deny.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+near-route-under-deny.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+conflict-route-loop.logic [z3] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:SafeRoute
+conflict-route-loop.logic [cvc5] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:SafeRoute
+near-route-loop.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+near-route-loop.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+conflict-reject-never-acknowledged.logic [z3] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:RefusedButAcknowledged
+conflict-reject-never-acknowledged.logic [cvc5] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:RefusedButAcknowledged
+near-reject-never-acknowledged.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+near-reject-never-acknowledged.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+conflict-unrouted-dropped.logic [z3] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:UnroutedButKept
+conflict-unrouted-dropped.logic [cvc5] exit 1: SMT Satisfiable (SAT) Ontology is logically consistent. | Unsatisfiable / empty concept(s): ex:UnroutedButKept
+near-unrouted-dropped.logic [z3] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
+near-unrouted-dropped.logic [cvc5] exit 0: SMT Satisfiable (SAT) Ontology is logically consistent. | All concepts are satisfiable (0 empty concepts).
