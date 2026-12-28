@@ -70,10 +70,10 @@ Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/). The reasoner also needs
 ```bash
 uv sync                      # rdflib, pyshacl; add --all-extras for the HermiT reasoner
 uv run ocat modules          # list modules by tier
-uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 27 s)
+uv run ocat check            # structure, tiers, documentation, grounding, freshness, SHACL (about 28 s)
                              # shapes come from the modules that declare them in catalog.json
 uv run ocat reason           # HermiT: consistency and unsatisfiable classes
-uv run pytest                # 2012 tests; -m "not reasoner" skips the Java ones
+uv run pytest                # 2096 tests; -m "not reasoner" skips the Java ones
 ```
 
 Open `ontologies/tier3/game/game-production.ttl` in Protégé. `catalog-v001.xml` resolves all imports
