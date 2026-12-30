@@ -1,0 +1,46 @@
+; Conflict: messages that a size rule rejects must be acknowledged. ex:RefusedButAcknowledged
+; can have no instances.
+(import "policy.logic")
+(namespace ex "https://example.org/message-routing-companion#")
+
+(def-individual ex:sizeRule mroute:IngressRule)
+
+; A kind of message that the size rule refuses and that somebody needs to be acknowledged: it has
+; a screening that does not allow it, with a not met verdict against the rule, and an
+; acknowledged delivery record.
+(def-concept ex:RefusedButAcknowledged mroute:TopicMessage)
+(def-axiom "refused-and-acknowledged"
+  (forall (m)
+    (implies (ex:RefusedButAcknowledged m)
+      (and (exists (s a v)
+             (and (mroute:MessageScreening s) (mroute:screens s m) (mroute:action s a)
+                  (not (= a mroute:allowAction)) (cco:ont00001986 s v) (assess:Verdict v)
+                  (assess:hasValue v assess:notMet) (assess:againstCriterion v ex:sizeRule)))
+           (exists (d)
+             (and (mroute:DeliveryRecord d) (mroute:records d m) (mroute:acknowledged d)))))))
+
+; Said only to help CVC5: without it CVC5 gave no answer within the time limit. These facts
+; name individuals that are different things: from the refusal categories by the declared
+; disjointness, and among themselves because they are two things. No clash rests on them.
+; A screening that no other line speaks of. It is here for the hint only.
+(def-individual ex:act mroute:MessageScreening)
+(def-axiom "solver-hint"
+  (and (not (= ex:sizeRule ex:act))
+       (not (= ex:sizeRule mroute:oversizeCategory))
+       (not (= ex:sizeRule mroute:malformedCategory))
+       (not (= ex:sizeRule mroute:rateExceededCategory))
+       (not (= ex:sizeRule mroute:forbiddenTopicCategory))
+       (not (= ex:sizeRule mroute:schemaMismatchCategory))
+       (not (= ex:sizeRule mroute:cooledCategory))
+       (not (= ex:sizeRule mroute:ruleErrorCategory))
+       (not (= ex:act mroute:oversizeCategory))
+       (not (= ex:act mroute:malformedCategory))
+       (not (= ex:act mroute:rateExceededCategory))
+       (not (= ex:act mroute:forbiddenTopicCategory))
+       (not (= ex:act mroute:schemaMismatchCategory))
+       (not (= ex:act mroute:cooledCategory))
+       (not (= ex:act mroute:ruleErrorCategory))))
+
+; The one detail: the rule rejects.
+(def-axiom "size-rule-action"
+  (mroute:ruleAction ex:sizeRule mroute:rejectAction))

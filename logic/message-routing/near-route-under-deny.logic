@@ -1,0 +1,76 @@
+; Near miss of conflict-route-under-deny.logic: the rule applies to another broker. Consistent.
+(import "policy.logic")
+(namespace ex "https://example.org/message-routing-companion#")
+
+(def-individual ex:config mroute:RoutingConfiguration)
+(def-individual ex:chain mroute:RuleChain)
+(def-individual ex:rule mroute:IngressRule)
+(def-individual ex:intake mroute:BrokerConnection)
+(def-individual ex:otherBroker mroute:BrokerConnection)
+(def-individual ex:route mroute:Route)
+(def-individual ex:filter mroute:TopicFilter)
+(def-individual ex:pattern mroute:TopicFilter)
+
+; A kind of message that somebody needs to arrive: received from the intake broker, allowed, and
+; matched by the route.
+(def-concept ex:MustArrive mroute:TopicMessage)
+(def-axiom "must-arrive"
+  (forall (m)
+    (implies (ex:MustArrive m)
+      (and (mroute:offeredTo m ex:config) (mroute:receivedFrom m ex:intake)
+           (mroute:recordedMatch m ex:route)
+           (exists (s)
+             (and (mroute:MessageScreening s) (mroute:screens s m)
+                  (mroute:action s mroute:allowAction)))))))
+
+; The configuration screens with a chain that holds one rule. The rule rejects what it denies.
+(def-axiom "screens-with-chain"
+  (mroute:screensWith ex:config ex:chain))
+(def-axiom "chain-has-rule"
+  (ia:hasPart ex:chain ex:rule))
+(def-axiom "rule-rejects"
+  (mroute:ruleAction ex:rule mroute:rejectAction))
+(def-axiom "rule-denies"
+  (mroute:denies ex:rule ex:pattern))
+
+; The route's filter lies under the denied pattern. SHACL computes this from the two texts; here
+; it is stated.
+(def-axiom "route-filter"
+  (mroute:sourceFilter ex:route ex:filter))
+(def-axiom "filter-under-pattern"
+  (mroute:liesUnder ex:filter ex:pattern))
+
+; Said only to help CVC5: without it CVC5 gave no answer within the time limit. These facts
+; name individuals that are different things: from the refusal categories by the declared
+; disjointness, and among themselves because they are two things. No clash rests on them.
+; A screening that no other line speaks of. It is here for the hint only.
+(def-individual ex:act mroute:MessageScreening)
+(def-axiom "solver-hint"
+  (and (not (= ex:intake ex:otherBroker))
+       (not (= ex:intake ex:act))
+       (not (= ex:otherBroker ex:act))
+       (not (= ex:intake mroute:oversizeCategory))
+       (not (= ex:intake mroute:malformedCategory))
+       (not (= ex:intake mroute:rateExceededCategory))
+       (not (= ex:intake mroute:forbiddenTopicCategory))
+       (not (= ex:intake mroute:schemaMismatchCategory))
+       (not (= ex:intake mroute:cooledCategory))
+       (not (= ex:intake mroute:ruleErrorCategory))
+       (not (= ex:otherBroker mroute:oversizeCategory))
+       (not (= ex:otherBroker mroute:malformedCategory))
+       (not (= ex:otherBroker mroute:rateExceededCategory))
+       (not (= ex:otherBroker mroute:forbiddenTopicCategory))
+       (not (= ex:otherBroker mroute:schemaMismatchCategory))
+       (not (= ex:otherBroker mroute:cooledCategory))
+       (not (= ex:otherBroker mroute:ruleErrorCategory))
+       (not (= ex:act mroute:oversizeCategory))
+       (not (= ex:act mroute:malformedCategory))
+       (not (= ex:act mroute:rateExceededCategory))
+       (not (= ex:act mroute:forbiddenTopicCategory))
+       (not (= ex:act mroute:schemaMismatchCategory))
+       (not (= ex:act mroute:cooledCategory))
+       (not (= ex:act mroute:ruleErrorCategory))))
+
+; The one detail: the rule applies to another broker.
+(def-axiom "rule-applies"
+  (mroute:appliesTo ex:rule ex:otherBroker))
